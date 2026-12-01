@@ -1,0 +1,394 @@
+ 
+ 
+ 
+ 
+local ADDON, HPI = ...
+
+HPI.CARD_V = 4
+ 
+ 
+ 
+ 
+ 
+local PARTIAL_RETRY = 10  
+ 
+
+ 
+local SHORT = { Protection = "Prot", ["Shadow Magic"] = "Shadow", ["Feral Combat"] = "Feral",
+  ["Elemental Combat"] = "Elemental" }
+
+ 
+function HPI.SpecFor(rec)
+  if type(rec) ~= "table" then return nil, true end
+  local v = rec.verdict
+  if type(v) == "table" and type(v.spec) == "string" and v.spec ~= "" then return v.spec, v.specGuessed == true end
+  local row = HPI.Rubric and HPI.Rubric.classes and rec.class and HPI.Rubric.classes[rec.class]
+  local first = row and row.tree_order and row.tree_order[1]
+  return first, true
+end
+
+ 
+function HPI.SpecLabel(class, spec)
+  local cn = (HPI.Rules and HPI.Rules.CLASS_NAMES and HPI.Rules.CLASS_NAMES[class]) or tostring(class or "")
+  if not spec then return cn end
+  return (SHORT[spec] or spec) .. " " .. cn
+end
+
+ 
+function HPI.WeightsFor(class, spec)
+   
+  if HPI.WeightsMineFor then
+    local mw, mwords = HPI.WeightsMineFor(class, spec)
+    if mw then return mw, mwords end
+  end
+  local c = HPI.WEIGHTS and class and HPI.WEIGHTS[class]
+  local row = c and spec and c[spec]
+  if type(row) ~= "table" or type(row.w) ~= "table" then return nil, nil end
+  return row.w, HPI.WEIGHT_SOURCE_WORDS and HPI.WEIGHT_SOURCE_WORDS[row.src]
+end
+
+local function round(x) return math.floor(x + 0.5) end
+
+ 
+function HPI.StatPointsRaw(t, w)
+  local sum = 0
+  for k, wt in pairs(w or {}) do
+    local v = t and t[k]
+    if type(v) == "number" and v == v then sum = sum + v * wt end
+  end
+  return sum
+end
+
+function HPI.StatPointsOf(t, w) return round(HPI.StatPointsRaw(t, w)) end
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+HPI.BIS_ARMOR = {
+  [940] = 74, [2317] = 78, [2564] = 91, [3075] = 70, [8300] = 135, [8313] = 1890, [9484] = 63, [9640] = 318, [9652] = 122, [10019] = 41,
+  [10039] = 45, [10042] = 59, [10136] = 34, [10141] = 71, [10144] = 44, [10145] = 86, [10147] = 67, [10151] = 163, [10152] = 140, [10154] = 184,
+  [10158] = 1946, [10246] = 83, [10247] = 56, [10249] = 39, [10250] = 66, [10251] = 51, [10253] = 61, [10259] = 89, [10261] = 130, [10263] = 120,
+  [10264] = 165, [10270] = 231, [10784] = 311, [10835] = 1930, [11623] = 37, [11626] = 38, [11632] = 410, [11685] = 118, [11686] = 89, [11703] = 324,
+  [11726] = 369, [11731] = 233, [11735] = 132, [11746] = 477, [11782] = 61, [11787] = 417, [11822] = 58, [11823] = 147, [11874] = 109, [11915] = 1691,
+  [11925] = 132, [11927] = 522, [11930] = 43, [11962] = 34, [12083] = 42, [12462] = 86, [12546] = 34, [12553] = 115, [12554] = 52, [12555] = 397,
+  [12557] = 463, [12587] = 143, [12602] = 2153, [12603] = 172, [12604] = 69, [12618] = 657, [12619] = 575, [12620] = 526, [12626] = 37, [12633] = 509,
+  [12634] = 199, [12637] = 392, [12639] = 441, [12640] = 565, [12895] = 706, [12903] = 349, [12927] = 129, [12935] = 575, [12936] = 287, [12945] = 349,
+  [12963] = 154, [12965] = 78, [12967] = 45, [12968] = 45, [13007] = 41, [13072] = 392, [13083] = 2121, [13116] = 129, [13120] = 69, [13142] = 369,
+  [13168] = 627, [13170] = 75, [13184] = 107, [13185] = 65, [13205] = 2089, [13208] = 75, [13210] = 116, [13211] = 155, [13216] = 64, [13244] = 221,
+  [13252] = 95, [13253] = 53, [13258] = 107, [13259] = 438, [13282] = 58, [13314] = 96, [13340] = 45, [13346] = 89, [13358] = 132, [13359] = 301,
+  [13369] = 61, [13375] = 2057, [13376] = 42, [13384] = 341, [13386] = 43, [13389] = 76, [13390] = 70, [13395] = 105, [13397] = 43, [13400] = 270,
+  [13403] = 47, [13404] = 132, [13409] = 35, [13502] = 369, [13870] = 43, [13871] = 63, [13944] = 174, [13951] = 283, [13954] = 118, [13957] = 107,
+  [13958] = 37, [13959] = 353, [13961] = 127, [13963] = 221, [13967] = 247, [13969] = 157, [13986] = 73, [14002] = 2153, [14045] = 63, [14106] = 79,
+  [14107] = 62, [14111] = 61, [14112] = 60, [14136] = 81, [14138] = 85, [14139] = 65, [14140] = 71, [14144] = 66, [14146] = 60, [14152] = 96,
+  [14153] = 96, [14154] = 96, [14340] = 88, [14503] = 131, [14522] = 320, [14525] = 404, [14528] = 2121, [14536] = 360, [14538] = 66, [14545] = 152,
+  [14552] = 472, [14553] = 105, [14554] = 617, [14612] = 315, [14614] = 202, [14615] = 225, [14616] = 247, [14620] = 358, [14621] = 438, [14622] = 398,
+  [14623] = 557, [14624] = 637, [14636] = 97, [14637] = 172, [14638] = 150, [14640] = 107, [15051] = 266, [15062] = 148, [15063] = 103, [15065] = 142,
+  [15066] = 165, [15067] = 117, [15092] = 63, [15413] = 657, [15421] = 45, [15435] = 110, [15786] = 152, [15802] = 55, [15999] = 57, [16675] = 240,
+  [16678] = 315, [16682] = 58, [16684] = 52, [16688] = 89, [16689] = 64, [16690] = 89, [16692] = 52, [16693] = 71, [16694] = 76, [16695] = 64,
+  [16696] = 46, [16697] = 35, [16699] = 76, [16706] = 176, [16708] = 127, [16710] = 71, [16711] = 115, [16714] = 71, [16717] = 105, [16718] = 127,
+  [16720] = 141, [16721] = 176, [16723] = 341, [16727] = 526, [16728] = 557, [16729] = 470, [16730] = 657, [16731] = 526, [16733] = 470, [16734] = 424,
+  [16735] = 261, [16736] = 341, [16998] = 2121, [17007] = 209, [17714] = 141, [17718] = 1835, [17721] = 66, [17740] = 122, [17755] = 40, [17775] = 61,
+  [18102] = 61, [18306] = 47, [18307] = 52, [18309] = 105, [18312] = 617, [18322] = 114, [18327] = 47, [18337] = 33, [18346] = 68, [18349] = 204,
+  [18350] = 39, [18367] = 221, [18368] = 106, [18373] = 174, [18375] = 76, [18384] = 485, [18385] = 88, [18386] = 76, [18389] = 44, [18391] = 98,
+  [18393] = 202, [18405] = 54, [18407] = 55, [18408] = 55, [18409] = 55, [18421] = 301, [18450] = 77, [18458] = 141, [18459] = 249, [18475] = 44,
+  [18485] = 2089, [18486] = 87, [18493] = 470, [18495] = 45, [18496] = 43, [18497] = 37, [18503] = 647, [18504] = 98, [18506] = 120, [18507] = 60,
+  [18508] = 160, [18509] = 48, [18510] = 48, [18511] = 48, [18521] = 452, [18524] = 324, [18525] = 77, [18527] = 231, [18530] = 365, [18533] = 287,
+  [18681] = 65, [18686] = 274, [18689] = 44, [18690] = 566, [18692] = 424, [18720] = 67, [18721] = 202, [18722] = 404, [18727] = 68, [18735] = 60,
+  [18736] = 152, [18741] = 279, [18742] = 266, [18743] = 42, [18754] = 283, [18756] = 2121, [19044] = 93, [19047] = 46, [19049] = 107, [19050] = 65,
+  [19058] = 129, [19059] = 65, [19121] = 37, [19984] = 122, [20134] = 324, [20480] = 228, [20481] = 160, [20521] = 445, [21318] = 47, [21319] = 94,
+  [21994] = 380, [21995] = 470, [21996] = 296, [21997] = 684, [21998] = 393, [21999] = 556, [22001] = 507, [22002] = 102, [22003] = 127, [22004] = 79,
+  [22005] = 150, [22006] = 108, [22008] = 136, [22009] = 185, [22010] = 214, [22011] = 167, [22013] = 314, [22060] = 387, [22061] = 266, [22062] = 52,
+  [22064] = 64, [22065] = 75, [22069] = 93, [22078] = 52, [22079] = 40, [22080] = 75, [22081] = 54, [22083] = 93, [22084] = 64, [22086] = 380,
+  [22087] = 470, [22088] = 296, [22089] = 684, [22090] = 393, [22091] = 556, [22093] = 507, [22096] = 266, [22097] = 314, [22098] = 214, [22099] = 223,
+  [22101] = 286, [22102] = 387, [22112] = 136, [22204] = 74, [22205] = 261, [22223] = 469, [22232] = 202, [22234] = 57, [22241] = 122, [22242] = 187,
+  [22245] = 55, [22247] = 61, [22256] = 51, [22267] = 73, [22269] = 45, [22270] = 397, [22274] = 151, [22275] = 112, [22385] = 598, [22405] = 65,
+  [22409] = 176, [22410] = 231, [22411] = 534, [22412] = 67, [23084] = 56, [226831] = 127, [250552] = 361, [250553] = 361, [250562] = 376, [250563] = 376,
+  [250572] = 324, [250573] = 324, [250582] = 231, [250583] = 231, [250595] = 647, [250596] = 575, [250597] = 534, [250598] = 608, [250599] = 565, [250600] = 608,
+  [250601] = 695, [252468] = 104, [252469] = 104, [252474] = 89, [252476] = 89, [252483] = 187, [252484] = 187, [252486] = 164, [252540] = 64, [252561] = 152,
+  [252568] = 213, [252572] = 131, [252578] = 214, [252590] = 184, [252603] = 344, [252605] = 319, [252606] = 344, [254051] = 51, [254061] = 31, [254063] = 31,
+  [254065] = 31, [254067] = 31, [254069] = 31, [254083] = 42, [254085] = 42, [254087] = 42, [254089] = 42, [254095] = 49, [254109] = 54, [254111] = 54,
+  [254113] = 54, [254115] = 54, [254123] = 32, [260184] = 324, [260185] = 225, [260196] = 81, [260211] = 100, [260212] = 65, [272186] = 56, [272394] = 52,
+  [272395] = 104, [272396] = 104, [272397] = 217, [272399] = 217, [272401] = 104, [272403] = 385, [272404] = 385, [272405] = 385, [272410] = 217, [272413] = 46,
+  [274757] = 167, [275390] = 33, [275606] = 57, [275618] = 236, [275668] = 38, [275737] = 270, [275741] = 202, [276204] = 1580, [276334] = 1748, [277205] = 26,
+  [279253] = 160, [279256] = 182, [279257] = 260, [279262] = 2468, [279263] = 507, [279264] = 461, [279265] = 646, [279266] = 100, [279269] = 50, [281637] = 1994,
+}
+ 
+
+local BIS_LEVEL = 60
+local ONE = { head = 1, neck = 2, shoulder = 3, chest = 5, waist = 6, legs = 7, feet = 8, wrist = 9, hands = 10, back = 15 }
+local PAIR = { finger = { 11, 12 }, trinket = { 13, 14 } }
+
+ 
+local function bisItem(ref, id)
+  local B = HPI.BiS
+  local row = B and B.items and B.items[id]
+  local st = ref and ref.sx and ref.sx[id] or (row and row.st)
+  if type(st) ~= "table" then return nil end
+  local t = {}
+  for tok, v in pairs(st) do
+    if type(v) == "number" and tok ~= "WEAPON_DMG" then
+      t[tok] = (HPI.TOTAL_PCT and HPI.TOTAL_PCT[tok]) and v / HPI.TOTAL_PCT[tok] or v
+    end
+  end
+  local armor = HPI.BIS_ARMOR[id]
+  if armor then t.ARMOR = (t.ARMOR or 0) + armor end
+  if row and type(row.dps) == "number" then t.DPS = row.dps end
+  return t
+end
+
+ 
+local DPS_TOKEN = { [16] = "MH_DPS", [17] = "OH_DPS", [18] = "RANGED_DPS" }
+local function value(t, w, slot)
+  local v = 0
+  for tok, n in pairs(t or {}) do
+    if tok == "DPS" then
+      local k = DPS_TOKEN[slot]
+      if k and w[k] then v = v + n * w[k] end
+    elseif w[tok] then v = v + n * w[tok] end
+  end
+  return v
+end
+
+local function listOf(class, spec)
+  local B = HPI.BiS
+  local sp = B and B.specs and B.specs[class] and B.specs[class][spec]
+  local byLevel = sp and B.lists and B.lists[sp.slug]
+  return byLevel and byLevel[BIS_LEVEL]
+end
+
+ 
+local function bestOf(ref, w, slot, skip)
+  if type(ref) ~= "table" then return nil end
+  local bid, bt, bv
+  for _, id in ipairs(ref.ids or ref.best or {}) do
+    if id ~= skip then
+      local t = bisItem(ref, id)
+      if t then
+        local v = value(t, w, slot)
+        if not bv or v > bv then bid, bt, bv = id, t, v end
+      end
+    end
+  end
+  return bid, bt, bv
+end
+
+ 
+ 
+local kitCache = {}
+function HPI.BisKit(class, spec)
+  local w = HPI.WeightsFor(class, spec)
+  local list = listOf(class, spec)
+  if not (w and type(list) == "table" and type(list.slots) == "table") then return nil end
+  local ck = tostring(class) .. ":" .. tostring(spec) .. ":" .. tostring(HPI.WEIGHTS_VERSION)
+  if kitCache[ck] then return kitCache[ck] end
+  local S, kit = list.slots, {}
+  for name, slot in pairs(ONE) do
+    local id, t = bestOf(S[name], w, slot)
+    if id then kit[slot] = { id = id, totals = t } end
+  end
+  for name, two in pairs(PAIR) do
+    local id1, t1 = bestOf(S[name], w, two[1])
+    if id1 then
+      kit[two[1]] = { id = id1, totals = t1 }
+      local id2, t2 = bestOf(S[name], w, two[2], id1)
+      if id2 then kit[two[2]] = { id = id2, totals = t2 } end
+    end
+  end
+   
+  local rid, rt, rv = bestOf(S.ranged, w, 18)
+  local lid, lt, lv = bestOf(S.relic, w, 18)
+  if lid and (not rv or lv > rv) then rid, rt = lid, lt end
+  if rid then kit[18] = { id = rid, totals = rt } end
+   
+  local tid, tt, tv = bestOf(S["two-hand"], w, 16)
+  local mid, mt, mv = bestOf(S["main-hand"], w, 16)
+  local oid, ot, ov
+  for _, name in ipairs({ "off-hand", "shield", "held" }) do
+    local i, t, v = bestOf(S[name], w, 17)
+    if i and (not ov or v > ov) then oid, ot, ov = i, t, v end
+  end
+  local pair = mid and ((mv or 0) + (ov or 0)) or nil
+  if tid and (not pair or tv >= pair) then kit[16] = { id = tid, totals = tt }
+  elseif mid then
+    kit[16] = { id = mid, totals = mt }
+    if oid then kit[17] = { id = oid, totals = ot } end
+  end
+   
+  local bestE = {}
+  for _, e in ipairs(type(list.ench) == "table" and list.ench or {}) do
+    if type(e) == "table" and type(e.st) == "table" then
+      local v = value(e.st, w, 0)
+      for _, s in ipairs(e.slots or {}) do
+        if not bestE[s] or v > bestE[s].v then bestE[s] = { v = v, st = e.st, ids = e.ids } end
+      end
+    end
+  end
+  for slot, e in pairs(bestE) do
+    local k = kit[slot]
+    if k and e.v > 0 then
+      local t = {}
+      for tok, n in pairs(k.totals) do t[tok] = n end
+      for tok, n in pairs(e.st) do if type(n) == "number" and tok ~= "WEAPON_DMG" then t[tok] = (t[tok] or 0) + n end end
+      k.totals = t
+      k.ench = { ids = e.ids, st = e.st }  
+    end
+  end
+  kitCache[ck] = kit
+  return kit
+end
+
+ 
+function HPI.BisRaw(class, spec)
+  local kit = HPI.BisKit(class, spec)
+  local w = HPI.WeightsFor(class, spec)
+  if not (kit and w) then return nil end
+  local sum = 0
+  for slot, k in pairs(kit) do sum = sum + value(k.totals, w, slot) end
+  return sum > 0 and sum or nil
+end
+
+ 
+function HPI.ScoreOf(class, spec, raw)
+  if type(raw) ~= "number" then return nil end
+  local bis = HPI.BisRaw(class, spec)
+  if not bis then return nil end
+  return round(raw / bis * 1000)
+end
+
+ 
+function HPI.Thousands(n)
+  local s = tostring(round(tonumber(n) or 0))
+  local neg = s:sub(1, 1) == "-"
+  if neg then s = s:sub(2) end
+  local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+  if out:sub(1, 1) == "," then out = out:sub(2) end
+  return (neg and "-" or "") .. out
+end
+
+ 
+function HPI.PctText(x)
+  local v = round((tonumber(x) or 0) * 10) / 10
+  local s = string.format("%.1f", v):gsub("%.0$", "")
+  return s .. "%"
+end
+
+function HPI.BuildCard(rec, reader, enchCounted)
+  local insp = rec and rec.inspect
+  local class = rec and rec.class
+  local spec, guessed = HPI.SpecFor(rec)
+   
+  local util
+  if HPI.BestInspect and type(insp) == "table" then
+    local ok, best = pcall(HPI.BestInspect, rec, rec.key, { reader = reader, enchCounted = enchCounted, class = class,
+      spec = spec })
+    if ok and type(best) == "table" then insp, util = best, best.util end
+  end
+  local tot = HPI.GearTotals(insp, reader, enchCounted, { class = class, spec = spec })
+  local ilvl, ilvlPartial = HPI.AvgItemLevel(insp)
+  local x, y = HPI.EnchantSlots(class, insp)
+  local w, words = HPI.WeightsFor(class, spec)
+   
+   
+  local eb, ed
+  if HPI.EnchantBest then
+    local nb, d = HPI.EnchantBest(class, spec, insp)
+    eb, ed = nb, {}
+    for slot, e in pairs(d or {}) do
+      if e.missing then ed[slot] = { m = true }
+      elseif e.best == nil then ed[slot] = { i = e.id, u = true }
+      else ed[slot] = { i = e.id, b = e.best and 0 or e.better } end
+    end
+  end
+   
+   
+  local points, raw, bis
+  if not tot.partial and w then
+    local sum = HPI.StatPointsRaw(tot.t, w)
+    local b = HPI.BisRaw(class, spec)
+    raw, bis = round(sum), b and round(b) or nil
+    points = b and round(sum / b * 1000) or nil
+  end
+  return { v = HPI.CARD_V, wv = HPI.WEIGHTS_VERSION, ev = HPI.ENCHANT_DATA_VERSION, ec = enchCounted == true,
+    t = type(insp) == "table" and insp.t or nil, class = class, spec = spec, guessed = guessed, words = words,
+    points = points, raw = raw, bis = bis, partial = tot.partial, ilvl = ilvl, ilvlPartial = ilvlPartial, x = x, y = y,
+    eb = eb, ed = ed, totals = tot.t, need = tot.need, onUse = tot.onUse,
+    extra = next(tot.extra or {}) ~= nil and tot.extra or nil,
+    sx = HPI.CardStatExtras and HPI.CardStatExtras(insp, enchCounted) or nil,  
+    sxv = HPI.CARD_SXV,  
+    util = util and util[1] and util or nil, best = type(insp) == "table" and insp.bestN or nil }
+end
+
+ 
+ 
+ 
+ 
+HPI.CARD_SXV = 1
+function HPI.CardFillExtras(rec, card)
+  if type(card) ~= "table" or card.sxv == HPI.CARD_SXV or card.partial then return false end
+  local insp = type(rec) == "table" and rec.inspect
+  if type(insp) ~= "table" or type(insp.items) ~= "table" or not HPI.CardStatExtras then return false end
+  local ok, sx = pcall(HPI.CardStatExtras, insp, card.ec == true)
+  if not ok then return false end
+  card.sx, card.sxv = sx or nil, HPI.CARD_SXV
+  return true
+end
+
+ 
+function HPI.ShowTotals(card)
+  if type(card) ~= "table" or type(card.totals) ~= "table" then return nil end
+  if type(card.extra) ~= "table" and type(card.sx) ~= "table" then return card.totals end
+  local out = {}
+  for k, v in pairs(card.totals) do out[k] = v end
+  for k, v in pairs(type(card.extra) == "table" and card.extra or {}) do out[k] = (out[k] or 0) + v end
+   
+  for k, v in pairs(type(card.sx) == "table" and card.sx or {}) do
+    if type(v) == "number" then out[k] = (out[k] or 0) + v end
+  end
+  return out
+end
+
+function HPI.CardFresh(card, rec, enchCounted)
+  if type(card) ~= "table" or type(rec) ~= "table" or type(rec.inspect) ~= "table" then return false end
+  return card.v == HPI.CARD_V and card.wv == HPI.WEIGHTS_VERSION and card.ev == HPI.ENCHANT_DATA_VERSION and
+    card.ec == (enchCounted == true) and card.t == rec.inspect.t
+end
+
+ 
+ 
+function HPI.CardFor(rec, opts)
+  opts = opts or {}
+  if type(rec) ~= "table" or type(rec.inspect) ~= "table" or type(rec.inspect.items) ~= "table" then
+    return nil, "not inspected"
+  end
+  local card = rec.pts
+  local fresh = HPI.CardFresh(card, rec, opts.enchCounted)
+   
+  if fresh and card.partial and HPI.GaveUpHeld and HPI.GaveUpHeld(card) then return card end
+  if fresh and card.partial and opts.now and card.made and opts.now - card.made >= PARTIAL_RETRY then fresh = false end
+  if fresh then return card end
+  if not opts.canCompute then
+    if type(card) == "table" and card.v == HPI.CARD_V then return card end
+    return nil, "after the fight"
+  end
+  card = HPI.BuildCard(rec, opts.reader, opts.enchCounted)
+  card.made = opts.now
+  rec.pts = card
+  return card
+end
+
+ 
+ 
+function HPI.SpecWord(spec)
+  if type(spec) ~= "string" then return nil end
+  return SHORT[spec] or spec
+end

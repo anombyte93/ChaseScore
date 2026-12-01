@@ -1,0 +1,100 @@
+## Interface: 16001
+## Title: ChaseScore
+## IconTexture: Interface\AddOns\ChaseScore\Media\RatScoreLogo1
+## Notes: ChaseScore: every player's gear score from their spec's sim weights, records, PvP rank and a gear-and-spec verdict.
+## Author: ChaseScore
+## Version: 0.7.0-alpha2
+## X-License: All Rights Reserved
+## SavedVariables: ChaseScoreDB
+## SavedVariablesPerCharacter: ChaseScoreCharDB
+## OptionalDeps: TidyPlates_ThreatPlates
+
+Perf.lua
+Util.lua
+Rubric.lua
+RubricRules.lua
+DB.lua
+Flags.lua
+Relations.lua
+Seen.lua
+ItemRead.lua
+TalentRead.lua
+Inspect.lua
+Score.lua
+BiSData.lua
+WCLData.lua
+Points.lua
+Weights.lua
+WeightsEvidence.lua
+WeightsEdit.lua
+EnchantData.lua
+StatSourceData.lua
+TrinketUse.lua
+Totals.lua
+StatPoints.lua
+HealerSets.lua
+Healer.lua
+Records.lua
+Snaps.lua
+BoardModel.lua
+RoleBoard.lua
+History.lua
+PvPData.lua
+BossLootData.lua
+Intel.lua
+Runs.lua
+Groups.lua
+Vet.lua
+Ask.lua
+Sync.lua
+Format.lua
+Tooltip.lua
+EnemyLog.lua
+TargetBadge.lua
+CooldownData.lua
+Cooldowns.lua
+RecordPlates.lua
+ScorePlates.lua
+PointsPanel.lua
+Card.lua
+Toast.lua
+Hover.lua
+BoardFrame.lua
+Sheet.lua
+GuildView.lua
+TalentView.lua
+Probe.lua
+Meter.lua
+Rate.lua
+VetView.lua
+RunView.lua
+SyncBN.lua
+SyncWire.lua
+Slash.lua
+WhyView.lua
+InfoView.lua
+WeightsView.lua
+RoleView.lua
+HealerView.lua
+Logo.lua
+Minimap.lua
+Setup.lua
+SetupView.lua
+Zones.lua
+LayerAsk.lua
+ZonesView.lua
+Percentile.lua
+NativeTip.lua
+StatSources.lua
+GearSeen.lua
+ProfData.lua
+Profs.lua
+ItemLink.lua
+PlannerModel.lua
+PlannerView.lua
+PerfView.lua
+PublicShim.lua
+LFM.lua
+LFMView.lua
+Core.lua
+Feedback.lua

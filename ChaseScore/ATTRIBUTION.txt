@@ -1,0 +1,7 @@
+ChaseScore public alpha. All Rights Reserved.
+Game data sources retained from the addon: Forever client item/spell tables;
+wowsims Forever simulations and Pawn scales (Pawn by Vger-Azjol-Nerub, Forever scales curated by HawsJon;
+names, versions and dates in WeightsEvidence.lua);
+Icy Veins WoW Forever guides; Forever Dungeon Journal; AtlasLootClassic
+boss/profession/recipe tables; game tooltips.
+AtlasLootClassic is an optional third-party item viewer, not a private service.

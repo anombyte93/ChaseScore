@@ -1,0 +1,377 @@
+ 
+local ADDON, HPI = ...
+_G.ChaseScore = HPI
+HPI.ADDON = ADDON
+HPI.VERSION = "0.7.0-alpha2"
+HPI.PUBLIC = true
+HPI.FEEDBACK_URL = "https://www.curseforge.com/wow/addons/chasescore"  
+HPI.INTERFACE = 16001
+
+ 
+function HPI.IsSecret(v)
+  if type(issecretvalue) == "function" then
+    local ok, s = pcall(issecretvalue, v)
+    return not ok or s == true
+  end
+  if type(canaccessvalue) == "function" then
+    local ok, s = pcall(canaccessvalue, v)
+    return not ok or s ~= true
+  end
+  return false
+end
+
+ 
+ 
+local select = select
+local function checked(ok, ...)
+  if not ok then return nil end
+  local n = select("#", ...)
+  if n == 0 then return end
+  local IsSecret = HPI.IsSecret
+  if n == 1 then
+    local a = ...
+    if a ~= nil and IsSecret(a) then return nil end
+    return a
+  end
+  if n == 2 then
+    local a, b = ...
+    if (a ~= nil and IsSecret(a)) or (b ~= nil and IsSecret(b)) then return nil end
+    return a, b
+  end
+  for i = 1, n do
+    local v = select(i, ...)
+    if v ~= nil and IsSecret(v) then return nil end
+  end
+  return ...
+end
+
+ 
+function HPI.Safe(fn, ...)
+  if type(fn) ~= "function" then return nil end
+  return checked(pcall(fn, ...))
+end
+
+ 
+function HPI.Plain(v, want)
+  if v == nil or HPI.IsSecret(v) then return nil end
+  if want and type(v) ~= want then return nil end
+  return v
+end
+
+ 
+function HPI.ItemString(link)
+  if type(link) ~= "string" then return nil end
+  return link:match("item:%-?%d+[%-%d:]*")
+end
+
+ 
+ 
+function HPI.ChatLinkFor(link)
+  if type(link) ~= "string" then return nil end
+  if link:find("|Hitem:", 1, true) then return link end
+  local str = HPI.ItemString(link)
+  if not str then return nil end
+  local CI = HPI.Global("C_Item")
+  local get = (type(CI) == "table" and CI.GetItemInfo) or HPI.Global("GetItemInfo")
+  local _, full = HPI.Safe(get, str)
+  if type(full) == "string" and full:find("|Hitem:", 1, true) then return full end
+  return nil
+end
+
+local function index(t, k) return t[k] end
+ 
+function HPI.Field(t, k)
+  if type(t) ~= "table" or HPI.IsSecret(t) then return nil end
+  local ok, v = pcall(index, t, k)  
+  if not ok or HPI.IsSecret(v) then return nil end
+  return v
+end
+
+ 
+function HPI.Global(path)
+  local cur = _G
+  for part in string.gmatch(path, "[^%.]+") do
+    if type(cur) ~= "table" then return nil end
+    cur = rawget(cur, part) or cur[part]
+    if cur == nil then return nil end
+  end
+  return cur
+end
+
+function HPI.Now() return (type(time) == "function" and time()) or 0 end
+function HPI.Clock() return (type(GetTime) == "function" and GetTime()) or 0 end
+ 
+function HPI.ServerNow()
+  local t = HPI.Plain(HPI.Safe(GetServerTime), "number")
+  if t and t > 0 then return t end
+  return HPI.Now()
+end
+
+function HPI.Key(name, realm)
+  if type(name) ~= "string" or name == "" then return nil end
+  if type(realm) ~= "string" or realm == "" then return nil end
+  return name .. "-" .. realm
+end
+
+function HPI.IsForever()
+  local ok, a, b, c, iface = pcall(GetBuildInfo)
+  return ok and iface == HPI.INTERFACE
+end
+
+ 
+ 
+ 
+ 
+function HPI.PvpRank(v)
+  if type(v) ~= "number" or v ~= v or (HPI.IsSecret and HPI.IsSecret(v)) then return nil end
+  v = math.floor(v)
+  if v > 14 and v <= 18 then v = v - 4 end
+  if v < 1 or v > 14 then return nil end
+  return v
+end
+
+ 
+ 
+HPI.PVP_IMPRESSIVE_RANK = 10
+function HPI.PvpImpressive(rank)
+  local r = HPI.PvpRank(rank)
+  return r ~= nil and r >= HPI.PVP_IMPRESSIVE_RANK
+end
+
+HPI.COLORS = { good = "40c040", ok = "e0e0e0", weak = "ff9a30", bad = "ff4040", unknown = "8a8a90" }
+
+function HPI.RGB(hex)
+  hex = hex or "ffffff"
+  return tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255
+end
+
+ 
+ 
+ 
+ 
+HPI.BRAND = "ChaseScore"
+HPI.BRAND_SHORT = "CS"  
+HPI.BRAND_SLASH = "/cs"  
+HPI.BRAND_BANG = "!cs"  
+
+function HPI.Print(msg)
+  local line = "|cff40c0ff" .. HPI.BRAND .. "|r " .. tostring(msg)
+  local f = DEFAULT_CHAT_FRAME
+  if f and f.AddMessage then f:AddMessage(line) else print(line) end
+end
+
+function HPI.After(sec, fn)
+  if C_Timer and C_Timer.After then HPI.PerfAfter("Util", sec, fn) end
+end
+
+ 
+ 
+ 
+ 
+ 
+HPI.STAGGER_ROWS, HPI.STAGGER_GAP, HPI.STAGGER_MS = 1500, 0.02, 0.3
+local bigAt, big = nil, false
+function HPI.BigSave()
+  local now = HPI.Clock()
+  if bigAt == nil or now - bigAt >= 60 or now < bigAt then
+    bigAt, big = now, false
+    local players = HPI.db and HPI.db.players
+    if type(players) == "table" then
+      local n = 0
+      for _ in pairs(players) do
+        n = n + 1
+        if n >= HPI.STAGGER_ROWS then big = true; break end
+      end
+    end
+  end
+  return big
+end
+function HPI.StaggerOn()
+  return HPI.STAGGER_ROWS ~= false and C_Timer ~= nil and type(C_Timer.After) == "function" and HPI.BigSave()
+end
+ 
+function HPI.Stagger(module, steps, first)
+  if not HPI.StaggerOn() then
+    for i = 1, #steps do pcall(steps[i]) end
+    return false
+  end
+  local clk = type(debugprofilestop) == "function" and debugprofilestop or nil
+  local i = 0
+  local function run()
+    while true do
+      i = i + 1
+      local f = steps[i]
+      if not f then return end
+      local t0 = clk and clk()
+      pcall(f)
+      if steps[i + 1] and (not clk or clk() - t0 >= HPI.STAGGER_MS) then
+        return HPI.PerfAfter(module, HPI.STAGGER_GAP, run)
+      end
+    end
+  end
+  if first then HPI.PerfAfter(module, HPI.STAGGER_GAP, run) else run() end
+  return true
+end
+
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+HPI.PACE_OVER, HPI.PACE_REST, HPI.PACE_MAX = 8, 3, 2
+function HPI.Paced(state)
+  local u = state.restUntil
+  if not u then return false end
+  local now = HPI.Clock()
+  if now < u and now >= u - HPI.PACE_MAX - 1 then return true end
+  state.restUntil = nil
+  return false
+end
+function HPI.Pace(state, ms)
+  if type(ms) ~= "number" or ms <= HPI.PACE_OVER then return end
+  state.restUntil = HPI.Clock() + math.min(HPI.PACE_MAX, ms * HPI.PACE_REST / 1000)
+  state.rests = (state.rests or 0) + 1
+end
+
+ 
+function HPI.PlayerGUID()
+  if not HPI.myGUID then HPI.myGUID = HPI.Plain(HPI.Safe(UnitGUID, "player"), "string") end
+  return HPI.myGUID
+end
+
+ 
+ 
+ 
+ 
+ 
+function HPI.NameSep()
+  local C = HPI.Global("Constants")
+  local c = type(C) == "table" and C.CharacterNameSeparatorConsts
+  local s = type(c) == "table" and c.CHARACTERNAME_SURNAME_SEPARATOR
+  if type(s) == "string" and not HPI.IsSecret(s) then return s end
+  return " "
+end
+
+ 
+function HPI.FullName(p, sep)
+  if type(p) ~= "table" then return nil end
+  local first = p.name
+  if type(first) ~= "string" or first == "" then return nil end
+  local sur = p.sur
+  if type(sur) == "string" and sur ~= "" then return first .. (sep or HPI.NameSep()) .. sur end
+  return first
+end
+
+ 
+function HPI.RealRealm()
+  local r = HPI.Plain(HPI.Safe(GetNormalizedRealmName), "string")
+  if r and r ~= "" then return r end
+  return nil
+end
+
+ 
+function HPI.NameParts(name, second)
+  local real = HPI.RealRealm()
+  local part, sur = real, nil
+  if type(second) == "string" and second ~= "" then
+    part = second
+    if second ~= real then sur = second end
+  end
+  return HPI.Key(name, part), sur, real
+end
+
+ 
+function HPI.SenderName(sender)
+  if type(sender) ~= "string" or sender == "" or HPI.IsSecret(sender) then return nil end
+  local p = HPI.db and HPI.db.players and HPI.db.players[sender]
+  local full = type(p) == "table" and HPI.FullName(p)
+  if full then return full end
+  local first, rest = sender:match("^([^%-]+)%-(.+)$")
+  if first and not first:find(" ", 1, true) then return first .. HPI.NameSep() .. rest end
+  return sender
+end
+
+ 
+function HPI.OwnFullName()
+  local okn, name, second = pcall(UnitName, "player")
+  if not okn or HPI.IsSecret(name) or HPI.IsSecret(second) or type(name) ~= "string" or name == "" then return nil end
+  local _, sur = HPI.NameParts(name, second)
+  return HPI.FullName({ name = name, sur = sur })
+end
+
+ 
+ 
+function HPI.Identity(unit)
+  if not unit then return nil end
+  if HPI.Safe(UnitIsPlayer, unit) ~= true then return nil end
+  local guid = HPI.Plain(HPI.Safe(UnitGUID, unit), "string")
+  if not guid then return nil end
+  if guid == HPI.PlayerGUID() then return nil end
+  local okn, name, second = pcall(UnitName, unit)
+  if not okn or HPI.IsSecret(name) or HPI.IsSecret(second) then return nil end
+  if type(name) ~= "string" or name == "" or name == UNKNOWNOBJECT then return nil end
+  local key, sur, realm = HPI.NameParts(name, second)  
+  if not key then return nil end
+  local _, class = HPI.Safe(UnitClass, unit)
+  local okl, level = pcall(UnitLevel, unit)
+  local levelSecret = okl and HPI.IsSecret(level)
+  local skull = okl and not levelSecret and level == -1 or nil  
+  if not okl or levelSecret or type(level) ~= "number" or level <= 0 then level = nil end
+   
+  local _, race = HPI.Safe(UnitRace, unit)
+  local sex = HPI.Plain(HPI.Safe(UnitSex, unit), "number")
+  if sex ~= 2 and sex ~= 3 then sex = nil end
+  race = HPI.Plain(race, "string")
+  if race and not race:match("^%a+$") then race = nil end
+  return { name = name, sur = sur, realm = realm, guid = guid, key = key, class = HPI.Plain(class, "string"), level = level,
+    levelSecret = levelSecret, faction = HPI.Plain(HPI.Safe(UnitFactionGroup, unit), "string"), race = race, sex = sex,
+    skull = skull }
+end
+
+ 
+function HPI.OwnKey()
+  if HPI.ownKey then return HPI.ownKey end
+  local okn, name, realm = pcall(UnitName, "player")
+  if not okn or HPI.IsSecret(name) or HPI.IsSecret(realm) or type(name) ~= "string" or name == "" then return nil end
+  if type(realm) ~= "string" or realm == "" then realm = HPI.Plain(HPI.Safe(GetNormalizedRealmName), "string") end
+  local key = HPI.Key(name, realm)
+  if key then HPI.ownKey = key end
+  return key
+end
+
+ 
+ 
+function HPI.OwnKeys()
+  local forms = {}
+  local key = HPI.OwnKey()
+  if key then forms[#forms + 1] = key end
+  local okn, name = pcall(UnitName, "player")
+  if okn and type(name) == "string" and not HPI.IsSecret(name) and name ~= "" then
+    local C = HPI.Global("Constants")
+    local c = type(C) == "table" and C.CharacterNameSeparatorConsts
+    local sep = type(c) == "table" and type(c.CHARACTERNAME_SURNAME_SEPARATOR) == "string" and
+      c.CHARACTERNAME_SURNAME_SEPARATOR or " "
+    local i = sep ~= "" and string.find(name, sep, 1, true)
+    if i then forms[#forms + 1] = string.sub(name, 1, i - 1) .. "-" .. string.sub(name, i + #sep) end
+    forms.raw = name
+  end
+  return forms
+end
+
+ 
+ 
+HPI.CLASS_HEX = { WARRIOR = "c79c6e", PALADIN = "f58cba", HUNTER = "abd473", ROGUE = "fff569", PRIEST = "ffffff",
+  SHAMAN = "0070de", MAGE = "69ccf0", WARLOCK = "9482c9", DRUID = "ff7d0a" }
+function HPI.ClassHex(class) return HPI.CLASS_HEX[class] or "ffffff" end
+function HPI.ColorName(name, class) return "|cff" .. HPI.ClassHex(class) .. tostring(name or "?") .. "|r" end
+
+ 
+function HPI.DayText(t)
+  if type(t) ~= "number" then return "?" end
+  local d = (type(date) == "function" and date) or (os and os.date)
+  local ok, s = pcall(d, "%d %b", t)
+  if not ok or type(s) ~= "string" then return "?" end
+  return (s:gsub("^0", ""))
+end
