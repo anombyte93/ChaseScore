@@ -1,39 +1,39 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local function num(v) return type(v) == "number" and v == v end
 local function n0(v) return num(v) and v or 0 end
 local function hexText(h, s) return "|cff" .. h .. tostring(s) .. "|r" end
 
- 
-local NEW_DEFAULTS = { bestGear = true, srcOverlay = true, srcSets = true, srcPopout = true, srcTipSets = true }  
+
+local NEW_DEFAULTS = { bestGear = true, srcOverlay = true, srcSets = true, srcPopout = true, srcTipSets = true }
 local NEW_SPEC = { bestGear = { kind = "bool" }, srcOverlay = { kind = "bool" }, srcSets = { kind = "bool" },
   srcPopout = { kind = "bool" }, srcTipSets = { kind = "bool" } }
 local NEW_ORDER = { "bestGear", "srcOverlay", "srcSets", "srcPopout", "srcTipSets" }
@@ -54,7 +54,7 @@ local function setting(k)
   return NEW_DEFAULTS[k]
 end
 
- 
+
 if type(HPI.BADGE_STAT_ICON) == "table" then
   local add = { FIRE_RES = "Spell_Fire_FireArmor", NATURE_RES = "Spell_Nature_ProtectionformNature",
     FROST_RES = "Spell_Frost_FrostWard", SHADOW_RES = "Spell_Shadow_AntiShadow", ARCANE_RES = "Spell_Nature_StarFall",
@@ -62,7 +62,7 @@ if type(HPI.BADGE_STAT_ICON) == "table" then
   for k, v in pairs(add) do if HPI.BADGE_STAT_ICON[k] == nil then HPI.BADGE_STAT_ICON[k] = v end end
 end
 
- 
+
 HPI.SRC_STATS = { "STR", "AGI", "STA", "INT", "SPI", "ATTACK_POWER", "AP_TOTAL", "SPELL_POWER", "HEALING", "CRIT", "HIT",
   "DEFENSE", "ARMOR", "FIRE_RES", "NATURE_RES", "FROST_RES", "SHADOW_RES", "ARCANE_RES", "EXPERTISE", "WEAPON_SKILL",
   "points" }
@@ -87,15 +87,15 @@ end
 HPI.SrcValText = valText
 local function signed(tok, v) return (v < 0 and "-" or "+") .. valText(tok, math.abs(v)) end
 
- 
+
 local CLICK = {}
 for _, t in ipairs(HPI.SRC_STATS) do CLICK[t] = true end
 function HPI.SrcClickable(k) return type(k) == "string" and CLICK[k] == true end
 
- 
- 
- 
- 
+
+
+
+
 function HPI.IsUtility(it)
   if type(it) ~= "table" then return nil end
   local id, e = tonumber(it.id), tonumber(it.ench)
@@ -111,7 +111,7 @@ function HPI.IsUtility(it)
   return nil
 end
 
- 
+
 local UTIL_SLOT = { [1] = "Head", [2] = "Neck", [3] = "Shoulder", [4] = "Shirt", [5] = "Chest", [6] = "Waist", [7] = "Legs",
   [8] = "Feet", [9] = "Wrist", [10] = "Hands", [11] = "Ring", [12] = "Ring", [13] = "Trinket", [14] = "Trinket",
   [15] = "Back", [16] = "Main hand", [17] = "Off hand", [18] = "Ranged", [19] = "Tabard" }
@@ -130,9 +130,9 @@ function HPI.SheetUtilRows(util)
   return out
 end
 
- 
- 
- 
+
+
+
 local SET_SLOTS = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }
 function HPI.SetsWorn(items)
   local by, out = {}, {}
@@ -162,12 +162,12 @@ function HPI.SetsWorn(items)
   return out
 end
 
- 
+
 local function skillsOf(id) return (HPI.EQUIP_SKILL or {})[tonumber(id) or -1] end
 
- 
- 
- 
+
+
+
 function HPI.CardStatExtras(insp, enchCounted)
   local items = type(insp) == "table" and insp.items
   if type(items) ~= "table" then return nil end
@@ -195,8 +195,8 @@ function HPI.CardStatExtras(insp, enchCounted)
   return any and sx or nil
 end
 
- 
- 
+
+
 function HPI.RecordStatValue(card, tok)
   if type(card) ~= "table" or type(card.totals) ~= "table" then return nil end
   local function get(k)
@@ -210,17 +210,17 @@ function HPI.RecordStatValue(card, tok)
     if type(f) ~= "table" then return nil end
     return get("ATTACK_POWER") + get("STR") * f.str + get("AGI") * f.agi
   end
-   
+
   if tok == "EXPERTISE" then return type(card.sx) == "table" and n0(card.sx.EXPERTISE) or 0 end
   return get(tok)
 end
 
- 
+
 local SINGLE = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 15, 18 }
 local PAIRS = { { 11, 12 }, { 13, 14 } }
 local codeCache, codeN = {}, 0
- 
- 
+
+
 local function itemsOfCode(code, cachedOnly)
   if type(code) ~= "string" then return nil end
   local c = codeCache[code]
@@ -251,7 +251,7 @@ local function itemsOfCode(code, cachedOnly)
   return out
 end
 
- 
+
 local function history(key)
   local out = {}
   local db = HPI.db
@@ -272,12 +272,12 @@ local function history(key)
 end
 
 local bestCache = setmetatable({}, { __mode = "k" })
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 function HPI.BestInspect(rec, key, opts)
   local insp = type(rec) == "table" and rec.inspect
   if type(insp) ~= "table" or type(insp.items) ~= "table" then return insp end
@@ -317,12 +317,12 @@ function HPI.BestInspect(rec, key, opts)
   end
   local items, from, bestN = {}, {}, 0
   local function usable(it) return type(it) == "table" and not HPI.IsUtility(it) end
-   
+
   for _, slot in ipairs(SINGLE) do
     local it = cur[slot]
     local best, bv
     if usable(it) then best, bv = it, value(it, slot) end
-    if not (best and bv == nil) then  
+    if not (best and bv == nil) then
       for _, lk in ipairs(looks) do
         local x = lk.items[slot]
         if usable(x) then
@@ -333,7 +333,7 @@ function HPI.BestInspect(rec, key, opts)
     end
     items[slot] = best
   end
-   
+
   for _, pr in ipairs(PAIRS) do
     local a, b = cur[pr[1]], cur[pr[2]]
     local stuck = (usable(a) and value(a, pr[1]) == nil) or (usable(b) and value(b, pr[2]) == nil)
@@ -364,7 +364,7 @@ function HPI.BestInspect(rec, key, opts)
       end
     end
   end
-   
+
   do
     local mh, oh = cur[16], cur[17]
     local bm, bo, bv, bt
@@ -394,9 +394,9 @@ function HPI.BestInspect(rec, key, opts)
   local np, ne = {}, {}
   for _, slot in ipairs(HPI.Rules.READ_SLOTS) do
     if items[slot] then np[slot] = true
-    elseif type(cur[slot]) == "table" and HPI.IsUtility(cur[slot]) then ne[slot] = true  
-    elseif present[slot] and cur[slot] == nil then np[slot] = true  
-    elseif empty[slot] then ne[slot] = true end  
+    elseif type(cur[slot]) == "table" and HPI.IsUtility(cur[slot]) then ne[slot] = true
+    elseif present[slot] and cur[slot] == nil then np[slot] = true
+    elseif empty[slot] then ne[slot] = true end
   end
   for slot in pairs(from) do if items[slot] then bestN = bestN + 1 end end
   out.items, out.present, out.empty, out.util, out.from, out.bestN = items, np, ne, util, from, bestN > 0 and bestN or nil
@@ -404,7 +404,7 @@ function HPI.BestInspect(rec, key, opts)
   return out
 end
 
- 
+
 function HPI.ScoredGearCode(rec, key)
   if type(rec) ~= "table" or type(rec.inspect) ~= "table" then return nil end
   local spec = HPI.SpecFor and HPI.SpecFor(rec) or nil
@@ -419,9 +419,9 @@ function HPI.OwnScoredGearCode()
   return best and HPI.GearCode and HPI.GearCode(best) or nil
 end
 
- 
- 
- 
+
+
+
 function HPI.BestGear(id)
   local own = id == "player" or (HPI.PlayerGUID and id == HPI.PlayerGUID()) or (HPI.OwnKey and id == HPI.OwnKey())
   local rec, key
@@ -440,8 +440,8 @@ function HPI.BestGear(id)
   return { key = key, items = best.items, from = best.from or {}, util = best.util or {}, class = rec.class, spec = spec }
 end
 
- 
- 
+
+
 function HPI.OwnGearSettled()
   if HPI.Safe and HPI.Safe(IsMounted) == true then return false, "mounted" end
   local at = HPI.ownGearChangedAt
@@ -450,14 +450,14 @@ function HPI.OwnGearSettled()
     local link = HPI.Plain(HPI.Safe(GetInventoryItemLink, "player", slot), "string")
     local p = link and HPI.ParseLink(link)
     local why = p and HPI.IsUtility({ id = p.id, ench = p.ench })
-     
+
     if why and why ~= "commission" and why ~= "shirt" and why ~= "tabard" then return false, why end
   end
   return true
 end
 
- 
- 
+
+
 function HPI.RevalueCards(db)
   local out = {}
   for key, p in pairs(type(db) == "table" and type(db.players) == "table" and db.players or {}) do
@@ -482,7 +482,7 @@ function HPI.RevalueCards(db)
   return out
 end
 
- 
+
 local function mapped(raw)
   if type(raw) ~= "table" then return nil end
   local st, dps, ok, show = HPI.MapItemStats(raw)
@@ -498,7 +498,7 @@ local function withDps(t, dps, slot, it)
   end
   return t
 end
- 
+
 local function plainLink(link)
   local id = type(link) == "string" and link:match("item:(%d+)")
   return id and ("item:" .. id) or nil
@@ -520,12 +520,12 @@ local function pick(t, tok, class, w)
   return n0(t[tok])
 end
 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 function HPI.StatSourceModel(items, tok, opts)
   opts = opts or {}
   local reader = opts.reader or HPI.ReadRawStats
@@ -570,7 +570,7 @@ function HPI.StatSourceModel(items, tok, opts)
           if b then withDps(b, bdps, slot, it); baseV = pick(b, tok, class, w) end
         end
         row.base, row.suffix, row.ench = baseV, itemV - baseV, enchV
-         
+
         if HPI.TrinketOnUse then
           local okU, u = pcall(HPI.TrinketOnUse, it, slot, { class = class, spec = opts.spec })
           if okU and type(u) == "table" and type(u.stats) == "table" then
@@ -596,7 +596,7 @@ function HPI.StatSourceModel(items, tok, opts)
     res.skill = bestK
     for slot, v in pairs(bestK and kindRows[bestK] or {}) do rowBy[slot].equip = v end
   end
-   
+
   for _, s in ipairs(HPI.SetsWorn(items)) do
     local v = 0
     local lines = {}
@@ -634,7 +634,7 @@ function HPI.StatSourceModel(items, tok, opts)
   return res
 end
 
- 
+
 function HPI.RecordOf(class, tok, id, key)
   local r = HPI.db and HPI.db.records
   if type(r) ~= "table" then return nil end
@@ -644,11 +644,11 @@ function HPI.RecordOf(class, tok, id, key)
   return nil, R
 end
 
- 
+
 local KIT_PAIRS = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 }
- 
- 
- 
+
+
+
 HPI.BIS_NEAR = 950
 function HPI.BisTier(class, spec, items, points)
   local kit = HPI.BisKit and HPI.BisKit(class, spec)
@@ -666,10 +666,10 @@ function HPI.BisTier(class, spec, items, points)
       local e = tonumber(it.ench) or 0
       local hit = false
       for _, x in ipairs(k.ench.ids or {}) do if x == e then hit = true end end
-       
+
       if not hit and e > 0 and not (k.ench.ids and k.ench.ids[1]) then hit = true end
       if not hit and e > 0 and not hit then
-         
+
         local mine = (HPI.ENCHANT_STATS or {})[e] or {}
         hit = true
         for t, v in pairs(k.ench.st or {}) do if t ~= "WEAPON_DMG" and n0(mine[t]) < v then hit = false end end
@@ -685,13 +685,13 @@ function HPI.BisTier(class, spec, items, points)
   return { tier = tier, match = match, of = of, short = short }
 end
 
- 
+
 function HPI.BisBadge(t, points)
   if type(t) ~= "table" or not t.tier then return nil end
   if t.tier == "pure" then return "[Pure BiS]" end
   return "[Near BiS " .. (HPI.Thousands and HPI.Thousands(points) or tostring(points)) .. "]"
 end
- 
+
 if type(HPI.Badges) == "function" and not HPI.pin21Badges then
   HPI.pin21Badges = HPI.Badges
   HPI.Badges = function(rec, ctx)
@@ -709,15 +709,15 @@ if type(HPI.Badges) == "function" and not HPI.pin21Badges then
   end
 end
 
- 
+
 local GREEN, GREY_C, OWNED, HEAD = { 0.1, 1, 0.1 }, { 0.5, 0.5, 0.5 }, { 1, 1, 0.6 }, { 1, 0.82, 0 }
- 
+
 local INV_SLOT = { [1] = 1, [2] = 2, [3] = 3, [5] = 5, [20] = 5, [6] = 6, [7] = 7, [8] = 8, [9] = 9, [10] = 10,
   [11] = 11, [12] = 13, [16] = 15, [13] = 16, [17] = 16, [21] = 16, [22] = 17, [14] = 17, [23] = 17, [15] = 18,
   [25] = 18, [26] = 18, [28] = 18 }
- 
- 
- 
+
+
+
 function HPI.SetTipFix(lines, id, items)
   local sid = (HPI.ITEM_SET_OF or {})[tonumber(id) or -1]
   local S = sid and (HPI.ITEM_SETS or {})[sid]
@@ -766,14 +766,14 @@ function HPI.SetTipFix(lines, id, items)
   return worn
 end
 
- 
+
 if not (HPI.IsForever and HPI.IsForever()) then return end
 
 local SLOT_NAME = { [1] = "HeadSlot", [2] = "NeckSlot", [3] = "ShoulderSlot", [5] = "ChestSlot", [6] = "WaistSlot",
   [7] = "LegsSlot", [8] = "FeetSlot", [9] = "WristSlot", [10] = "HandsSlot", [11] = "Finger0Slot", [12] = "Finger1Slot",
   [13] = "Trinket0Slot", [14] = "Trinket1Slot", [15] = "BackSlot", [16] = "MainHandSlot", [17] = "SecondaryHandSlot",
   [18] = "RangedSlot" }
- 
+
 local SET_COLOURS = { { 0.2, 0.85, 0.35 }, { 0.3, 0.6, 1 }, { 0.75, 0.4, 1 }, { 1, 0.55, 0.15 }, { 1, 0.3, 0.4 } }
 local STAT_HEX = { STR = "ff7d5a", AGI = "6cff6c", STA = "ffd24d", INT = "6cb6ff", SPI = "c8a2ff", ATTACK_POWER = "ff9d5c",
   AP_TOTAL = "ff9d5c", SPELL_POWER = "b38cff", HEALING = "7dffb0", CRIT = "ff5c5c", HIT = "ffe066", DEFENSE = "a0c8ff",
@@ -788,7 +788,7 @@ local pop, overlays = nil, {}
 local function inCombat() return HPI.Safe(InCombatLockdown) ~= false end
 local function rgbOf(h) return tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255 end
 
- 
+
 local function slotFrames(kind)
   local out = {}
   if kind == "sheet" then
@@ -827,9 +827,9 @@ local function overlayFor(b)
   o.edge[3]:SetPoint("TOPLEFT", o, "TOPLEFT", -2, 2); o.edge[3]:SetPoint("BOTTOMLEFT", o, "BOTTOMLEFT", -2, -2); o.edge[3]:SetWidth(2)
   o.edge[4]:SetPoint("TOPRIGHT", o, "TOPRIGHT", 2, 2); o.edge[4]:SetPoint("BOTTOMRIGHT", o, "BOTTOMRIGHT", 2, -2); o.edge[4]:SetWidth(2)
   o.slotButton = b
-  o.pin = {}  
+  o.pin = {}
   overlays[b] = o
-   
+
   if b.HookScript then
     b:HookScript("OnEnter", function() if o.pin.setId and o:IsShown() then HPI.SrcLightSet(o.pin.setId, true) end end)
     b:HookScript("OnLeave", function() if o.pin.setId and o:IsShown() then HPI.SrcLightSet(o.pin.setId, false) end end)
@@ -863,7 +863,7 @@ function HPI.SrcLightSet(setId, on)
   end
 end
 
- 
+
 local function resolve(id, tok)
   local own = id == "player" or (HPI.PlayerGUID and id == HPI.PlayerGUID()) or (HPI.OwnKey and id == HPI.OwnKey())
   local st = { tok = tok, own = own }
@@ -887,7 +887,7 @@ local function resolve(id, tok)
   local best = HPI.BestInspect(st.rec, st.key, { class = st.class, spec = st.spec })
   st.items, st.util, st.from = best and best.items or st.rec.inspect.items, best and best.util or {}, best and best.from or {}
   st.now = tok == "points" and (st.card and st.card.points) or (st.card and HPI.RecordStatValue(st.card, tok))
-   
+
   if tok ~= "points" then
     local R = HPI.RecordOf(st.class, tok, st.guid, st.key)
     if R then
@@ -937,7 +937,7 @@ local function paintOverlay(st, kind)
   st.setColour = setColour
 end
 
- 
+
 local COLS = { { "slot", 58 }, { "item", 132 }, { "base", 36 }, { "suffix", 38 }, { "ench", 38 }, { "set", 34 },
   { "total", 44 } }
 local function makePop()
@@ -962,7 +962,7 @@ local function makePop()
   f.close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
   f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 2, 2)
   f.close:SetScript("OnClick", function() HPI.HideStatSources() end)
-   
+
   f.prev = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
   f.prev:SetSize(22, 18); f.prev:SetText("<")
   f.prev:SetPoint("TOPRIGHT", f, "TOPRIGHT", -78, -8)
@@ -1019,8 +1019,8 @@ local function itemName(it)
   return l or ("item " .. tostring(it.id))
 end
 
- 
- 
+
+
 function HPI.StatSourceLines(st)
   local tok, m = st.tok, st.model
   local word = HPI.SrcWord(tok)
@@ -1028,7 +1028,7 @@ function HPI.StatSourceLines(st)
   out.title = "Where " .. (st.own and "your" or ((st.name or "their") .. "'s")) .. " " .. word .. " comes from"
   if tok == "WEAPON_SKILL" and m.skill then out.title = out.title .. " (" .. m.skill .. ")" end
   local SN = HPI.Rules and HPI.Rules.SLOT_NAMES or {}
-   
+
   local shown = {}
   if tok == "points" then
     local want = math.floor(m.total + 0.5)
@@ -1054,8 +1054,8 @@ function HPI.StatSourceLines(st)
         r.unread and "not loaded" or valText(tok, shown[i]), slot = r.slot, setId = r.setId }
     end
   end
-   
-   
+
+
   out.onUse = {}
   local function two(tok, v)
     if not num(v) then return "-" end
@@ -1174,8 +1174,8 @@ local function paintPop(st)
   pop:Show()
 end
 
- 
- 
+
+
 local function pickDoll(st)
   local cf = HPI.Global and HPI.Global("CharacterFrame") or nil
   if st.own and type(cf) == "table" and cf.IsShown and cf:IsShown() then return "character" end
@@ -1193,8 +1193,8 @@ local function pickDoll(st)
   return "sheet"
 end
 
- 
- 
+
+
 function HPI.ShowStatSources(id, tok)
   if inCombat() then return nil, "in combat" end
   tok = tok or "points"
@@ -1205,7 +1205,7 @@ function HPI.ShowStatSources(id, tok)
   view.kind = kind
   local okO, eO = pcall(paintOverlay, st, kind)
   local okP, eP = pcall(paintPop, st)
-  view.err = (not okO and tostring(eO)) or (not okP and tostring(eP)) or nil  
+  view.err = (not okO and tostring(eO)) or (not okP and tostring(eP)) or nil
   return st
 end
 
@@ -1216,9 +1216,9 @@ function HPI.HideStatSources()
 end
 function HPI.StatSourcesView() return view end
 
- 
- 
- 
+
+
+
 local function itemsForOwner(owner)
   if type(owner) ~= "table" then return nil end
   if type(owner.pin21Items) == "table" then return owner.pin21Items end
@@ -1237,8 +1237,8 @@ local function itemsForOwner(owner)
   end
   local sh = HPI.SheetFrame and HPI.SheetFrame()
   if type(sh) == "table" and type(sh.slots) == "table" and type(owner.slot) == "number" and sh.slots[owner.slot] == owner then
-    local sv = HPI.SheetView and HPI.SheetView()  
-    if type(sv) == "table" and sv.pin21Own then return nil end  
+    local sv = HPI.SheetView and HPI.SheetView()
+    if type(sv) == "table" and sv.pin21Own then return nil end
     return type(sv) == "table" and type(sv.pin21Items) == "table" and sv.pin21Items or nil
   end
   return nil

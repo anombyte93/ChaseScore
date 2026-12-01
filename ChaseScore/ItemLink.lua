@@ -1,22 +1,22 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 HPI.ITEM_URL_BASE = "https://www.wowhead.com/forever/item="
 HPI.ITEM_CLICK_HINT = "Ctrl-click: open link   Alt-click: try on   Shift-click: link in chat"
 HPI.LINK_NONE_HINT = "Tip: install Forever Codex to look items up in game."
 
- 
+
 function HPI.ItemIdOf(x)
   if type(x) == "number" then return x > 0 and math.floor(x) or nil end
   if type(x) ~= "string" then return nil end
@@ -37,7 +37,7 @@ local function loaded(addon)
   local ok, a = pcall(f, addon)
   return ok and a == true
 end
- 
+
 local function nameOf(link)
   local CI = G("C_Item")
   local get = (type(CI) == "table" and CI.GetItemInfo) or G("GetItemInfo")
@@ -46,7 +46,7 @@ local function nameOf(link)
   return type(link) == "string" and link:match("|h%[(.-)%]|h") or nil
 end
 
- 
+
 HPI.LINK_TARGETS = {
   { key = "journal", addon = "ForeverDungeonJournal", label = "Dungeon Journal", open = function(id)
       local F = G("ForeverDungeonJournal_NS")
@@ -72,14 +72,14 @@ HPI.LINK_TARGETS = {
     end },
 }
 
- 
+
 function HPI.LinkTargets()
   local out = {}
   for _, t in ipairs(HPI.LINK_TARGETS) do if loaded(t.addon) then out[#out + 1] = t end end
   return out
 end
 
- 
+
 local box
 local function build()
   local f = CreateFrame("Frame", "ChaseScoreLinkBox", UIParent)
@@ -109,7 +109,7 @@ local function build()
   e:SetSize(396, 20)
   e:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -30)
   pcall(e.SetAutoFocus, e, false)
-   
+
   e:SetScript("OnTextChanged", function(self, user)
     if user and f.want and self:GetText() ~= f.want then self:SetText(f.want); pcall(self.HighlightText, self) end
   end)
@@ -147,7 +147,7 @@ local function build()
   return f
 end
 
- 
+
 function HPI.OpenItemLink(link)
   local id = HPI.ItemIdOf(link)
   if not id then return nil end
@@ -169,7 +169,7 @@ function HPI.OpenItemLink(link)
   return box
 end
 
- 
+
 local function down(name)
   local f = G(name)
   if type(f) ~= "function" then return false end
@@ -177,7 +177,7 @@ local function down(name)
   return ok and v == true
 end
 
- 
+
 function HPI.ItemClick(link, button)
   if not HPI.ItemIdOf(link) then return nil end
   local ctrl, alt, shift = down("IsControlKeyDown"), down("IsAltKeyDown"), down("IsShiftKeyDown")
@@ -190,7 +190,7 @@ function HPI.ItemClick(link, button)
   if shift then
     local ins = G("ChatEdit_InsertLink")
     local ok, r = false, nil
-    HPI.itemLinkFromUs = true  
+    HPI.itemLinkFromUs = true
     if type(ins) == "function" then ok, r = pcall(ins, full) end
     HPI.itemLinkFromUs = nil
     if not (ok and r) then

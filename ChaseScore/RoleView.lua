@@ -1,17 +1,17 @@
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local function num(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
 local function th(x) return HPI.Thousands and HPI.Thousands(x) or tostring(math.floor(x + 0.5)) end
 local GOLD, SILVER, BRONZE, WHITE, GREY, DIM = "ffd100", "c7c7cf", "d08a4a", "e8e8e8", "8a8a90", "6a6a70"
 
- 
+
 HPI.ROLEVIEW_COLS = {
   tank = {
     { key = "rank", x = 4, w = 24, justify = "RIGHT", head = "#" },
@@ -55,7 +55,7 @@ HPI.ROLEVIEW_TITLE = {
 HPI.ROLEVIEW_HOW = {
   tank = "Tank weights: Prot Warrior wowsims Forever; Prot Paladin and Feral bear the published Forever scales.",
   dps = HPI.BRAND .. " 1,000 = the spec's level-60 best-in-slot kit.",
-  heal = nil,  
+  heal = nil,
 }
 HPI.ROLEVIEW_EMPTY = {
   tank = "Tanks you look at show here: Prot warriors and paladins, Feral druids.",
@@ -63,7 +63,7 @@ HPI.ROLEVIEW_EMPTY = {
   heal = "Healers you look at show here: Holy and Discipline priests, Holy paladins, Restoration druids and shamans.",
 }
 
- 
+
 function HPI.RoleCells(row, role, now)
   local c, h = {}, {}
   row = type(row) == "table" and row or {}
@@ -92,14 +92,14 @@ function HPI.RoleCells(row, role, now)
   local cells = HPI.BoardCells and HPI.BoardCells(row, "points", now) or {}
   c.seen, h.seen = cells.seenIn or "", GREY
   c.seenTip, c.seenByTip, c.inspectedText = cells.seenTip, cells.seenByTip, cells.inspectedText
-  if row.unknown then  
+  if row.unknown then
     for k in pairs(h) do h[k] = DIM end
     c.name = "|cff" .. DIM .. tostring(row.name or "?") .. "|r"
   end
   return c, h
 end
 
- 
+
 function HPI.RoleTipLines(row, role)
   local out = {}
   if type(row) ~= "table" then return out end
@@ -134,7 +134,7 @@ function HPI.RoleTipLines(row, role)
   return out
 end
 
- 
+
 function HPI.RoleFooter(role, meta)
   meta = type(meta) == "table" and meta or {}
   local t = tostring(meta.shown or 0) .. " " .. (HPI.ROLE_PLURAL[role] or "players")
@@ -148,7 +148,7 @@ HPI.ROLEVIEW_FOOT = {
   dps = HPI.BRAND .. " 1,000 = the spec's level-60 BiS kit.",
 }
 
- 
+
 local function rdb()
   local d = HPI.BoardDB and HPI.BoardDB() or (HPI.db and HPI.db.board) or {}
   if type(d.roles) ~= "table" then d.roles = {} end
@@ -158,8 +158,8 @@ local function rdb()
 end
 HPI.RoleViewDB = rdb
 
- 
- 
+
+
 function HPI.RoleViewDefault()
   local r = rdb()
   if HPI.ROLE_LABEL[r.role] then return r.role end
@@ -176,7 +176,7 @@ function HPI.RoleViewDefault()
   return "heal"
 end
 
- 
+
 if not (HPI.IsForever and HPI.IsForever()) or not HPI.WindowAddTab then return end
 
 local B = HPI.BOARD
@@ -272,7 +272,7 @@ local function paint()
   if mine and not ownVisible then
     local r = {}
     for k, v in pairs(mine) do r[k] = v end
-    r.rank = V.meta.ownRank  
+    r.rank = V.meta.ownRank
     fill(page.pinned, r)
     page.pinned:Show()
   else page.pinned.data = false; page.pinned:Hide() end
@@ -299,7 +299,7 @@ local function buildRows()
 end
 HPI.RoleViewRefresh = buildRows
 
- 
+
 function HPI.RoleBoardPick(role)
   if not HPI.ROLE_LABEL[role] then return false end
   V.role = role
@@ -309,7 +309,7 @@ function HPI.RoleBoardPick(role)
   return true
 end
 function HPI.RoleBoardCurrent() return V.role end
- 
+
 function HPI.RoleBoardOpen(role)
   if role then HPI.RoleBoardPick(role) end
   if HPI.WindowShow then return HPI.WindowShow("healers") end
@@ -357,7 +357,7 @@ local CLASS_WORD = { WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter"
 local function build(pg)
   page = pg
   V.role = V.role or HPI.RoleViewDefault()
-   
+
   pg.roleChips = {}
   local x = 12
   for _, role in ipairs(HPI.ROLE_ORDER) do
@@ -391,7 +391,7 @@ local function build(pg)
   search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
   pg.search = search
   hover(search, "Search names", { "Type part of a name or guild to find them." }, nil, { hint = "Click to type" })
-   
+
   pg.bandChips = {}
   x = 12
   for _, band in ipairs(HPI.ROLE_BANDS) do
@@ -408,7 +408,7 @@ local function build(pg)
     pg.bandChips[#pg.bandChips + 1] = b
     x = x + w + 3
   end
-   
+
   pg.classX = x + 14
   pg.classChips = {}
   local function classChip(class)
@@ -488,7 +488,7 @@ local function build(pg)
   end
   pg.rows = {}
   for i = 1, RV.ROWS do pg.rows[i] = makeRow(pg, -RV.TOP - (i - 1) * RV.ROW_H, i % 2 == 0) end
-   
+
   pg.pinLine = solid(pg:CreateTexture(nil, "ARTWORK"), B.LINE)
   pg.pinLine:SetPoint("TOPLEFT", pg, "TOPLEFT", 8, -RV.PIN_Y + 3); pg.pinLine:SetPoint("TOPRIGHT", pg, "TOPRIGHT", -8, -RV.PIN_Y + 3)
   pg.pinLine:SetHeight(1)

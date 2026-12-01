@@ -1,23 +1,23 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local LA = { PREFIX = "RSZ1", LS_PREFIX = "LayerSwap", ASK_GAP = 30, ASK_WINDOW = 600, ASK_MAX = 5, ZONE_GAP = 60,
@@ -29,7 +29,7 @@ local Z = HPI.Zones
 local function num(v) return type(v) == "number" and v == v end
 local function str(v) return type(v) == "string" and v ~= "" and not HPI.IsSecret(v) end
 
- 
+
 local function clean(s, max)
   if not str(s) then return "" end
   s = s:gsub("|", "/"):gsub("[%c]", "")
@@ -44,7 +44,7 @@ function LA.AnswerMsg(zone, level, profCode, accepts)
 end
 function LA.ReplyMsg(kind, why) return "1|" .. kind .. (why and ("|" .. clean(why, 12)) or "") end
 
- 
+
 function LA.Parse(text)
   if type(text) ~= "string" or #text > 255 or HPI.IsSecret(text) then return nil end
   local f = {}
@@ -69,7 +69,7 @@ function LA.Parse(text)
   return nil
 end
 
- 
+
 function LA.RateWait(times, now, gap, window, max)
   local keep = {}
   for _, t in ipairs(times) do if now - t < window then keep[#keep + 1] = t end end
@@ -82,7 +82,7 @@ function LA.RateWait(times, now, gap, window, max)
   return math.ceil(wait)
 end
 
- 
+
 function LA.KindOf(user)
   if type(user) ~= "table" or not str(user.s) then return nil end
   if num(user.rs) or num(user.rsz) then return "rs" end
@@ -90,7 +90,7 @@ function LA.KindOf(user)
   return nil
 end
 
- 
+
 local st = { asks = {}, zoneAsks = {}, whoTimes = {}, inTimes = {}, inBy = {}, answered = {}, pending = nil,
   prompt = nil, who = nil, status = nil, statusAt = nil, sent = {} }
 LA.st = st
@@ -108,7 +108,7 @@ local function say(text)
 end
 function LA.Status() return st.status, st.statusAt end
 
- 
+
 local function inCombat()
   return HPI.Safe(InCombatLockdown) == true or HPI.Safe(UnitAffectingCombat, "player") == true
 end
@@ -131,15 +131,15 @@ function LA.SetAnswers(on)
   return answersOn()
 end
 
- 
- 
+
+
 function LA.Register()
   if LA.registered then return end
   local reg = (C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix) or rawget(_G, "RegisterAddonMessagePrefix")
   if type(reg) ~= "function" then return end
   LA.registered = true
   pcall(reg, LA.PREFIX)
-  pcall(reg, LA.LS_PREFIX)  
+  pcall(reg, LA.LS_PREFIX)
 end
 
 local function send(text, channel, target)
@@ -169,7 +169,7 @@ local function displayName(sender)
   return (HPI.SenderName and HPI.SenderName(sender)) or tostring(sender)
 end
 
- 
+
 local function promptFrame()
   if LA.frame then return LA.frame end
   if type(CreateFrame) ~= "function" or not HPI.UIChip then return nil end
@@ -205,7 +205,7 @@ local function promptFrame()
   return f
 end
 
- 
+
 function LA.PromptShow(p)
   st.prompt = p
   p.at = clock()
@@ -238,8 +238,8 @@ function LA.PromptClick(which)
 end
 function LA.PromptShown() return st.prompt ~= nil and st.prompt or nil end
 
- 
- 
+
+
 function LA.AskJoin(row)
   local now = clock()
   local user = type(row) == "table" and row.user
@@ -264,13 +264,13 @@ function LA.AskJoin(row)
   return true
 end
 
- 
+
 function LA.Whisper(row)
   local user = type(row) == "table" and row.user
   local to = user and str(user.s) and user.s or nil
   if not to then return false end
   local msg = "Hi, could you invite me so I can join your layer? I leave the group right after."
-   
+
   local tell = rawget(_G, "ChatFrame_SendTell")
   if type(tell) == "function" and pcall(tell, to) then
     local active = rawget(_G, "ChatEdit_GetActiveWindow")
@@ -302,7 +302,7 @@ local function offerLeave(p, moved)
     bFn = function() if moved then p.state = "done" else p.state = "grouped" end end })
 end
 
- 
+
 local function reply(to, kind, why) return send(LA.ReplyMsg(kind, why), "WHISPER", to) end
 
 function LA.OnJoinAsk(sender, zone)
@@ -337,7 +337,7 @@ function LA.OnJoinAsk(sender, zone)
   return "prompt"
 end
 
- 
+
 function LA.AskZone(zone)
   if not str(zone) then return false, "Pick a zone first." end
   local now = clock()
@@ -412,7 +412,7 @@ function LA.OnWho()
   say("/who: " .. n .. (n == 1 and " player" or " players") .. " online in " .. w.zone .. " (the game lists at most 50).")
 end
 
- 
+
 function LA.OnAddon(prefix, text, channel, sender)
   if not HPI.db or not str(prefix) or not str(text) or not str(sender) or not str(channel) then return end
   if channel:match("^BN") or isOwn(sender) then return end

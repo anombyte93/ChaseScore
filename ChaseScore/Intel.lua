@@ -1,47 +1,47 @@
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local DAY = 86400
 local WHITE, GREY, GREEN, YELLOW, ORANGE, RED, GOLD = "e8e8e8", "9a9a9a", "40c040", "ffd030", "ff9020", "ff4040", "ffd100"
 local SOFT = "c8c8c8"
- 
- 
+
+
 local RED_IN, GREEN_IN = "ff3c3c", "3cc03c"
 
- 
- 
+
+
 HPI.DANGER = {
-  deadlyAbove = 3,           
-  easyBelow = 5,             
-  levelUp = 1.5,             
-  levelDown = -1,            
-  ilvlPer = 1, ilvlCap = 10,  
-  ilvlWhy = 0.5,             
-  pointsMinKnown = 5,        
-  pointsPer = 20, pointsCap = 6,  
-  pointsWhy = 5,             
-  rankPer = 0.4,             
-  hk = { { 5000, 2 }, { 1000, 1 } },  
-  pvpPiecePer = 0.5, pvpPieceCap = 3,  
-  enchHigh = 0.8, enchHighAdd = 1,  
-  enchLow = 0.3, enchLowMinSlots = 4, enchLowAdd = -1,  
-  enemyPer = 1, enemyCap = 3,  
-  kos = 1,                   
-  bands = { { -4, "Easy" }, { 3, "Even" }, { 8, "Dangerous" } },  
+  deadlyAbove = 3,
+  easyBelow = 5,
+  levelUp = 1.5,
+  levelDown = -1,
+  ilvlPer = 1, ilvlCap = 10,
+  ilvlWhy = 0.5,
+  pointsMinKnown = 5,
+  pointsPer = 20, pointsCap = 6,
+  pointsWhy = 5,
+  rankPer = 0.4,
+  hk = { { 5000, 2 }, { 1000, 1 } },
+  pvpPiecePer = 0.5, pvpPieceCap = 3,
+  enchHigh = 0.8, enchHighAdd = 1,
+  enchLow = 0.3, enchLowMinSlots = 4, enchLowAdd = -1,
+  enemyPer = 1, enemyCap = 3,
+  kos = 1,
+  bands = { { -4, "Easy" }, { 3, "Even" }, { 8, "Dangerous" } },
 }
 HPI.DANGER_HEX = { Easy = GREEN, Even = YELLOW, Dangerous = ORANGE, Deadly = RED, Unknown = GREY }
 
 HPI.OUTFIT_MAX, HPI.OUTFIT_MATCH, HPI.OUTFIT_KIND_MIN = 3, 0.6, 3
-HPI.GUILD_KILLS_EVERY = 60  
-HPI.GLANCE_MAX, HPI.INTEL_MAX = 4, 40  
-HPI.LAYER_FRESH = 30 * 60  
+HPI.GUILD_KILLS_EVERY = 60
+HPI.GLANCE_MAX, HPI.INTEL_MAX = 4, 40
+HPI.LAYER_FRESH = 30 * 60
 
-local OUTFIT_SKIP = { [4] = true, [19] = true }  
+local OUTFIT_SKIP = { [4] = true, [19] = true }
 
 local function num(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
 local function str(v) return type(v) == "string" and v ~= "" and not (HPI.IsSecret and HPI.IsSecret(v)) end
@@ -60,8 +60,8 @@ local function dateText(t)
   return (s:gsub("^0", ""))
 end
 
- 
- 
+
+
 local function idsOf(code)
   local set, n = {}, 0
   if type(code) ~= "string" then return set, 0 end
@@ -73,7 +73,7 @@ local function idsOf(code)
 end
 HPI.OutfitIds = idsOf
 
- 
+
 local function slotsOf(code)
   local out = {}
   if type(code) ~= "string" then return out end
@@ -124,10 +124,10 @@ function HPI.OutfitKind(pvp, raid)
   return "Gear"
 end
 
- 
- 
- 
- 
+
+
+
+
 function HPI.OutfitMerge(db, key, rec, card, now)
   if type(db) ~= "table" or type(key) ~= "string" or type(rec) ~= "table" or type(rec.inspect) ~= "table" then return nil end
   if type(card) == "table" and card.partial then return nil end
@@ -156,7 +156,7 @@ function HPI.OutfitMerge(db, key, rec, card, now)
   end
   if t ~= o.last then o.seen = (o.seen or 0) + 1 end
   if t >= (o.last or 0) then
-     
+
     o.gear, o.last = code, t
     local c = type(card) == "table" and card or {}
     o.ilvl = num(c.ilvl) and c.ilvl or o.ilvl
@@ -164,7 +164,7 @@ function HPI.OutfitMerge(db, key, rec, card, now)
     o.pvpPieces, o.raidPieces = pvpCount(set), raidCount(set)
     o.kind = HPI.OutfitKind(o.pvpPieces, o.raidPieces)
     o.guild = str(rec.guild) and rec.guild or nil
-     
+
     local lv = num(rec.inspect.level) and rec.inspect.level or (num(rec.level) and rec.level or nil)
     if lv and lv > 0 then o.level = lv end
     o.by = (rec.src == "sync" or rec.src == "self") and str(rec.by) and rec.by or nil
@@ -173,7 +173,7 @@ function HPI.OutfitMerge(db, key, rec, card, now)
   return o
 end
 
- 
+
 function HPI.Outfits(db, key)
   local list = type(db) == "table" and type(db.outfits) == "table" and db.outfits[key]
   local out = {}
@@ -189,7 +189,7 @@ function HPI.Outfits(db, key)
   return out
 end
 
- 
+
 function HPI.OutfitPrune(db)
   if type(db) ~= "table" or type(db.outfits) ~= "table" then return 0 end
   local n = 0
@@ -199,9 +199,9 @@ function HPI.OutfitPrune(db)
   return n
 end
 
- 
- 
- 
+
+
+
 function HPI.PvpGear(db, key)
   local out = { now = {}, before = {} }
   local P = HPI.PVP_ITEMS or {}
@@ -245,7 +245,7 @@ function HPI.PvpGear(db, key)
   return out
 end
 
- 
+
 local GK = { members = nil, at = nil, by = {} }
 HPI.guildKillCache = GK
 
@@ -262,7 +262,7 @@ local function guildsOfRow(db, key, p)
   return set
 end
 
- 
+
 local function memberIndex(db, now)
   if GK.members and GK.db == db and GK.at and now - GK.at < HPI.GUILD_KILLS_EVERY then return GK.members end
   local idx = {}
@@ -280,8 +280,8 @@ local function memberIndex(db, now)
   return idx
 end
 
- 
- 
+
+
 local function memberItems(db, key, p, guild)
   local set, any = {}, false
   local list = type(db.outfits) == "table" and db.outfits[key]
@@ -305,7 +305,7 @@ end
 
 local function build(db, guild, members)
   local L, B, I = HPI.BOSS_LOOT or {}, HPI.BOSS_NAMES or {}, HPI.BOSS_INSTANCES or {}
-  local byBoss = {}  
+  local byBoss = {}
   local basis = 0
   for _, key in ipairs(members or {}) do
     local p = db.players[key]
@@ -359,9 +359,9 @@ local function build(db, guild, members)
   return out
 end
 
- 
- 
- 
+
+
+
 function HPI.GuildKills(db, guild, opts)
   opts = opts or {}
   if type(db) ~= "table" or not str(guild) then return nil end
@@ -377,21 +377,21 @@ function HPI.GuildKills(db, guild, opts)
   return res
 end
 
- 
+
 function HPI.FurthestRaid(kills)
   for _, r in ipairs(type(kills) == "table" and kills.raids or {}) do if r.bosses > 0 then return r end end
   return nil
 end
 
- 
- 
+
+
 function HPI.GuildKillsFromLogs(guild)
   return nil
 end
 
- 
- 
- 
+
+
+
 local function prank(v)
   if HPI.PvpRank then return HPI.PvpRank(v) end
   return num(v) and v >= 1 and v <= 14 and math.floor(v) or nil
@@ -412,7 +412,7 @@ function HPI.RankTitle(rank, faction, sex)
   return str(s) and s or nil
 end
 
- 
+
 function HPI.RankIcon(rank, size)
   rank = prank(rank)
   if not rank then return nil end
@@ -420,9 +420,9 @@ function HPI.RankIcon(rank, size)
     (size or 14) .. "|t"
 end
 
- 
- 
- 
+
+
+
 function HPI.Danger(them, me)
   local D = HPI.DANGER
   them, me = type(them) == "table" and them or {}, type(me) == "table" and me or {}
@@ -503,7 +503,7 @@ function HPI.Danger(them, me)
   end
   score = math.floor(score * 10 + 0.5) / 10
   if override then return { word = override, score = score, why = why } end
-   
+
   if not haveIlvl and not (d and signals > 0) then return { word = "Unknown", score = nil, why = why } end
   local word = "Deadly"
   for _, b in ipairs(D.bands) do
@@ -512,8 +512,8 @@ function HPI.Danger(them, me)
   return { word = word, score = score, why = why }
 end
 
- 
- 
+
+
 local function bestOutfits(outfits)
   local pvp, other
   for _, o in ipairs(outfits or {}) do
@@ -526,7 +526,7 @@ local function bestOutfits(outfits)
 end
 HPI.BestOutfits = bestOutfits
 
- 
+
 function HPI.DangerInput(v)
   local p, card = v.p or {}, v.card
   local pvp, other = bestOutfits(v.outfits)
@@ -544,7 +544,7 @@ function HPI.DangerInput(v)
     level = num(live.level) and live.level or (num(p.level) and p.level or nil), skull = live.skull,
     ilvl = ilvl or nil,
     points = card and not card.partial and not card.guessed and num(card.points) and card.points or nil,
-    specAvg = v.specAvg, specN = v.specN, specBracket = v.specBracket,  
+    specAvg = v.specAvg, specN = v.specN, specBracket = v.specBracket,
     specLabel = card and HPI.SpecLabel and HPI.SpecLabel(card.class, card.spec) or nil,
     rank = prank(honor.rank),
     rankTitle = prank(honor.rank) and HPI.RankTitle(honor.rank, faction, live.sex or p.sex) or nil,
@@ -564,7 +564,7 @@ local function ilvlVs(x, mine)
   return s
 end
 
- 
+
 local function ilvlLine(v)
   local mine = v.me and num(v.me.ilvl) and v.me.ilvl or nil
   local you = mine and (" You " .. r1(mine) .. ".") or ""
@@ -577,7 +577,7 @@ local function ilvlLine(v)
   local about = false
   if not x and v.card and num(v.card.ilvl) then x, about = v.card.ilvl, v.card.ilvlPartial == true end
   if not num(x) and not v.card and v.p and type(v.p.inspect) == "table" and HPI.AvgItemLevel then
-     
+
     local ok, a, partial = pcall(HPI.AvgItemLevel, v.p.inspect)
     if ok and num(a) then x, about = a, partial == true end
   end
@@ -595,16 +595,16 @@ local function logsWords(logs)
   return #bits > 0 and table.concat(bits, ", ") or nil
 end
 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
 local function ilvlShort(v)
   local mine = v.me and num(v.me.ilvl) and v.me.ilvl or nil
   local you = mine and (", you " .. r1(mine)) or ""
@@ -632,7 +632,7 @@ function HPI.GlanceLines(v)
   local dg = v.danger or HPI.Danger(HPI.DangerInput(v), v.me)
   local honor = type(p.inspect) == "table" and type(p.inspect.honor) == "table" and p.inspect.honor or {}
   local rank = prank(honor.rank)
-   
+
   local class = (card and str(card.class) and card.class) or (str(live.class) and live.class) or (str(p.class) and p.class) or nil
   local level = num(live.level) and live.level or (not live.skull and num(p.level) and p.level or nil)
   local who = (class and HPI.ClassText(class) or "Player")
@@ -643,7 +643,7 @@ function HPI.GlanceLines(v)
   if rank then who = (HPI.RankIcon(rank) or "") .. " " .. who end
   local right, rhex
   if card and num(card.points) and not card.partial then
-    rhex = (HPI.RatScoreHexFor and HPI.RatScoreHexFor(card.points, card.class, card.spec)) or  
+    rhex = (HPI.RatScoreHexFor and HPI.RatScoreHexFor(card.points, card.class, card.spec)) or
       (HPI.RatScoreHex and HPI.RatScoreHex(card.points)) or WHITE
     right = HPI.BRAND .. " " .. thousands(card.points)
     if num(v.rank) and num(v.rankN) then
@@ -657,7 +657,7 @@ function HPI.GlanceLines(v)
     right, rhex = HPI.BRAND .. " after the fight", GREY
   else right, rhex = "Not inspected yet", GREY end
   lines[1] = { text = who, hex = WHITE, right = right, rhex = rhex }
-   
+
   local il = ilvlShort(v)
   local x, y = card and card.x, card and card.y
   local ench, ehex
@@ -666,12 +666,12 @@ function HPI.GlanceLines(v)
     ehex = (x == y and GREEN) or (2 * x < y and RED) or YELLOW
   end
   if il or ench then lines[#lines + 1] = { text = il or "Item level not known", hex = il and WHITE or GREY, right = ench, rhex = ehex } end
-   
+
   if str(v.held) then
     local s = "Record holder: " .. v.held
     lines[#lines + 1] = { text = HPI.FitText and HPI.FitText(s, 44) or s, hex = GOLD }
   end
-   
+
   local logs = logsWords(v.logs)
   local far = HPI.FurthestRaid(v.kills)
   local kills
@@ -690,7 +690,7 @@ local SLOT_WORD = { [1] = "head", [2] = "neck", [3] = "shoulders", [5] = "chest"
   [9] = "wrists", [10] = "hands", [11] = "ring", [12] = "ring", [13] = "trinket", [14] = "trinket", [15] = "back",
   [16] = "main hand", [17] = "off hand", [18] = "ranged" }
 
- 
+
 local function ageWords(t, now, by)
   local bits = {}
   if num(t) and num(now) and now - t >= DAY then bits[#bits + 1] = "seen " .. (HPI.AgoWords and HPI.AgoWords(now - t) or "") end
@@ -702,8 +702,8 @@ local function ageWords(t, now, by)
 end
 HPI.GearAgeWords = ageWords
 
- 
- 
+
+
 function HPI.LayerWords(layer, now, cur)
   if type(layer) ~= "table" or layer.id == nil or not num(layer.t) or not num(now) then return nil end
   local age = now - layer.t
@@ -713,17 +713,17 @@ function HPI.LayerWords(layer, now, cur)
   return "On your layer, " .. when
 end
 
- 
- 
- 
+
+
+
 function HPI.IntelRows(v, dg)
   v = v or {}
   local p = v.p or {}
   local now = v.now
   local rows = {}
   local N = HPI.ROW_CHARS or 40
-   
-   
+
+
   local function add(text, hex, right, rhex)
     if HPI.FitText and not text:find("|", 1, true) then text = HPI.FitText(text, N) end
     rows[#rows + 1] = { text = text, hex = hex or SOFT, right = right, rhex = rhex }
@@ -732,7 +732,7 @@ function HPI.IntelRows(v, dg)
   add("Danger: " .. dg.word, HPI.DANGER_HEX[dg.word] or GREY)
   for _, w in ipairs(dg.why) do add("  " .. w, GREY) end
   if dg.word == "Unknown" and not dg.why[1] then add("  Not enough known about them yet", GREY) end
-   
+
   local mine = v.me and num(v.me.ilvl) and v.me.ilvl or nil
   for _, o in ipairs(v.outfits or {}) do
     if num(o.ilvl) then
@@ -746,7 +746,7 @@ function HPI.IntelRows(v, dg)
       if age then add("  " .. age, GREY) end
     end
   end
-   
+
   local pg = v.pvp or { now = {}, before = {} }
   local function name(id)
     local n = v.item and v.item(id)
@@ -766,9 +766,9 @@ function HPI.IntelRows(v, dg)
       add("  " .. name(e.id), SOFT, (a and b and a ~= b) and (a .. " to " .. b) or b, GREY)
     end
   end
-   
+
   local honor = type(p.inspect) == "table" and type(p.inspect.honor) == "table" and p.inspect.honor or nil
-   
+
   if honor then
     local live = v.live or {}
     local age = ageWords(honor.t, now, nil)
@@ -788,10 +788,10 @@ function HPI.IntelRows(v, dg)
       add("Rank points " .. thousands(honor.points) .. " of " .. thousands(honor.pointsMax), WHITE)
     elseif num(honor.points) then add("Rank points " .. thousands(honor.points), WHITE) end
   end
-   
+
   local guild = str(p.guild) and p.guild or nil
   if guild then
-     
+
     local gr = type(v.guildRow) == "table" and v.guildRow or {}
     local head = (HPI.FitText and HPI.FitText(guild, 26) or guild) .. (num(gr.seen) and (", " .. gr.seen .. " seen") or "")
     add(head, WHITE, (num(gr.rank) and num(gr.of)) and (HPI.Ordinal(gr.rank) .. " of " .. gr.of .. " guilds") or nil, GREY)
@@ -803,7 +803,7 @@ function HPI.IntelRows(v, dg)
     if logs then add("Killed (logs): " .. logs, GOLD) end
     local k = v.kills
     if type(k) == "table" then
-       
+
       local any = false
       for _, r in ipairs(k.raids) do
         any = true

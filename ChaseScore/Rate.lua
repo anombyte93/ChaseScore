@@ -1,10 +1,10 @@
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local R = { W = 512, H = 344, X = 258, Y = -36, ROWS = 10, ROW_H = 24, ROW_TOP = 78, STAR = 16, STAR_GAP = 18,
@@ -28,7 +28,7 @@ local function rate()
 end
 HPI.RatePending = rate
 
- 
+
 function HPI.RateRows(db, id)
   local run = HPI.RunView and HPI.RunView(db, id)
   local out = {}
@@ -43,7 +43,7 @@ function HPI.RateRows(db, id)
           (HPI.Thousands(math.floor(st.dps + 0.5)) .. " dps")
         nums = main .. ", " .. st.deaths .. (st.deaths == 1 and " death" or " deaths")
       else nums = "no fights read" end
-       
+
       local logNums = HPI.RunsStarNums and HPI.RunsStarNums(db, run.id, key)
       if logNums then nums = logNums end
       local role = m.role or st.role
@@ -55,14 +55,14 @@ function HPI.RateRows(db, id)
   return out, run
 end
 
- 
+
 function HPI.RateSubText(run)
   if type(run) ~= "table" then return "" end
   local o = run.outcome or (run.live and "in progress") or "ended"
   return tostring(run.inst or "?") .. ", " .. o .. ". " .. HPI.DayText(run.t0) .. "."
 end
 
- 
+
 function HPI.RateOffer(id)
   local G = HPI.db and HPI.db.groups
   if not G or id == nil then return end
@@ -80,7 +80,7 @@ function HPI.RateNudge()
   r.told = true
   local run = HPI.RunView(HPI.db, r.id)
   HPI.Print("Rate your group from " .. tostring(run and run.inst or "your run") ..
-    ": |cffffd100|Haddon:ChaseScore:rate|h[Rate]|h|r")  
+    ": |cffffd100|Haddon:ChaseScore:rate|h[Rate]|h|r")
 end
 
 function HPI.RateAfterCombat()
@@ -88,7 +88,7 @@ function HPI.RateAfterCombat()
   if r and r.wait then HPI.After(1, HPI.RateNudge) end
 end
 
- 
+
 function HPI.RateShow(loud)
   if not calm() then if loud then HPI.Print("Not while fighting.") end; return false end
   if not rate() then if loud then HPI.Print("No group to rate yet.") end; return false end
@@ -106,7 +106,7 @@ function HPI.RateDone()
   if HPI.VetRefresh then pcall(HPI.VetRefresh) end
 end
 
- 
+
 local function paintStar(b, lit)
   b.icon.lit = lit
   pcall(b.icon.SetDesaturated, b.icon, not lit)

@@ -1,26 +1,27 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
-local ADDON, HPI = ...
 
-HPI.GS_MAX = 150  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+local ADDON, HPI = ...
+local timerGuard = HPI.TimerErrorGuard or function(_, fn) return fn end
+
+HPI.GS_MAX = 150
 local function num(v) return type(v) == "number" and v == v end
 local function n0(v) return num(v) and v or 0 end
 
- 
+
 local function itemKey(body)
   local f, i = {}, 0
   for x in (tostring(body) .. ":"):gmatch("([^:]*):") do
@@ -37,7 +38,7 @@ local function bodyOf(it)
   return b and (b:gsub(":+$", "")) or nil
 end
 
- 
+
 local function specOfLook(rec, card)
   if type(card) == "table" and type(card.spec) == "string" then return card.spec, card.guessed == true end
   local s, g = HPI.SpecFor and HPI.SpecFor(rec)
@@ -59,9 +60,9 @@ local function entryOf(db, key, make)
   return e
 end
 
- 
- 
- 
+
+
+
 local function noteItems(e, items, t, spec, guessed, gearCode)
   for slot, it in pairs(items) do
     if type(it) == "table" then
@@ -83,7 +84,7 @@ local function noteItems(e, items, t, spec, guessed, gearCode)
     local L = e.looks[spec]
     if not L or t >= n0(L.t) then e.looks[spec] = { t = t, g = gearCode, q = guessed or nil } end
   end
-   
+
   local list = {}
   for k, r in pairs(e.items) do list[#list + 1] = { k = k, t = n0(r.t) } end
   if #list > HPI.GS_MAX then
@@ -92,22 +93,22 @@ local function noteItems(e, items, t, spec, guessed, gearCode)
   end
 end
 
- 
+
 function HPI.GearSeenNote(db, key, rec, card, t)
   local insp = type(rec) == "table" and rec.inspect
   if type(insp) ~= "table" or type(insp.items) ~= "table" then return false end
   t = num(t) and t or (num(insp.t) and insp.t or (HPI.Now and HPI.Now()) or 0)
   local e = entryOf(db, key, true)
   if not e then return false end
-  if e.lt == t then return false end  
+  if e.lt == t then return false end
   e.lt = t
   local spec, guessed = specOfLook(rec, card)
   noteItems(e, insp.items, t, spec, guessed, HPI.GearCode and HPI.GearCode(insp))
   return true
 end
 
- 
- 
+
+
 function HPI.GearSeenPrune(db)
   if type(db) ~= "table" or type(db.gearSeen) ~= "table" then return 0 end
   local own = {}
@@ -138,7 +139,7 @@ do
   end
 end
 
- 
+
 local function backfill(db, key)
   local e = entryOf(db, key, true)
   if not e or e.filled then return e end
@@ -170,10 +171,10 @@ local function backfill(db, key)
   return e
 end
 
- 
+
 local KIT_PAIR = { { 11, 12 }, { 13, 14 } }
 local SINGLE = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 15, 18 }
- 
+
 local DW = { WARRIOR = { Fury = true, Arms = true }, ROGUE = true, HUNTER = true, SHAMAN = { Enhancement = true } }
 local function canDW(class, spec)
   local d = DW[class]
@@ -185,8 +186,8 @@ local function isWeapon(it) return type(it) == "table" and it.cls == (HPI.Rules 
 local function oneHand(it) return type(it) == "table" and HPI.Rules and HPI.Rules.ONE_HAND_LOCS[it.loc or ""] == true end
 local function mhOk(it) return oneHand(it) and it.loc ~= "INVTYPE_WEAPONOFFHAND" end
 
- 
- 
+
+
 local function readAll(e, util)
   local out, partial = {}, false
   for k, r in pairs(e.items) do
@@ -199,8 +200,8 @@ local function readAll(e, util)
   return out, partial
 end
 
- 
- 
+
+
 local function bestSet(class, spec, all, w, reader, ec)
   local val, partial = {}, false
   local function v(x, slot)
@@ -218,7 +219,7 @@ local function bestSet(class, spec, all, w, reader, ec)
     if s == 12 then s = 11 elseif s == 14 then s = 13 elseif s == 17 and isWeapon(x.it) then s = 16 end
     bySlot[s] = bySlot[s] or {}
     table.insert(bySlot[s], x)
-    if x.r.s == 16 or x.r.s == 17 then  
+    if x.r.s == 16 or x.r.s == 17 then
       local o = (s == 16) and 17 or 16
       if isWeapon(x.it) and oneHand(x.it) then bySlot[o] = bySlot[o] or {}; table.insert(bySlot[o], x) end
     end
@@ -243,7 +244,7 @@ local function bestSet(class, spec, all, w, reader, ec)
       if not seenId[id] and i <= 2 then seenId[id] = true; set[pr[i]] = p.x; i = i + 1 end
     end
   end
-   
+
   local hands = {}
   for _, x in ipairs(bySlot[16] or {}) do hands[#hands + 1] = x end
   local offs = {}
@@ -292,11 +293,11 @@ local function pointsOf(class, spec, items, reader, ec)
   return math.floor(sum / bis * 1000 + 0.5), partial
 end
 
- 
- 
- 
- 
- 
+
+
+
+
+
 local modelCache, modelOrder, itemEpoch = {}, {}, 0
 local function modelStamp(e)
   local rows = {}
@@ -346,7 +347,7 @@ function HPI.GearSeenModel(key, opts)
     now >= cached.at and now - cached.at < 10 then return cached.model end
   local sourceReader = reader
   reader = memoReader(reader)
-  local shown, partial = readAll(e, true)  
+  local shown, partial = readAll(e, true)
   local all = {}
   for k, x in pairs(shown) do if not (x.r.u or (HPI.IsUtility and HPI.IsUtility(x.it))) then all[k] = x end end
   local out = { all = {}, specs = {}, order = {}, class = rec.class, key = key, level = tonumber(rec.level) or 0,
@@ -389,7 +390,7 @@ function HPI.GearSeenModel(key, opts)
         S.wearPts, wearPartial = pointsOf(rec.class, sp, wi, reader, ec)
         partial = partial or wearPartial
       end
-       
+
       S.up = {}
       if w and S.best then
         for slot, b in pairs(S.best) do
@@ -426,9 +427,9 @@ HPI.GS_SLOTS = { INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = 
   INVTYPE_WEAPONOFFHAND = { 17 }, INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 }, INVTYPE_RANGED = { 18 },
   INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 } }
 
- 
- 
- 
+
+
+
 function HPI.ScoreSet(set, class, spec, opts)
   opts = opts or {}
   if type(set) ~= "table" then return nil end
@@ -455,8 +456,8 @@ function HPI.ScoreSet(set, class, spec, opts)
     totals = tot.t, extra = tot.extra, partial = tot.partial, ilvl = ilvl, ilvlPartial = ilvlPartial }
 end
 
- 
- 
+
+
 function HPI.RankFor(points, class, spec, id)
   if not (HPI.RankIn and HPI.RecIdx) or type(points) ~= "number" then return nil end
   local guid = id
@@ -466,8 +467,8 @@ function HPI.RankFor(points, class, spec, id)
   return HPI.RankIn(HPI.RecIdx, class, spec, guid, points, id)
 end
 
- 
- 
+
+
 do
   local plain = HPI.BestGear
   function HPI.BestGear(id, spec)
@@ -482,7 +483,7 @@ do
   end
 end
 
- 
+
 if not (HPI.IsForever and HPI.IsForever()) then return end
 
 local itemEvents = CreateFrame("Frame")
@@ -513,7 +514,7 @@ local function dateText(t)
   return ok and s or "-"
 end
 
- 
+
 function HPI.GearSeenLines(m, tab)
   local L = {}
   if type(m) ~= "table" then return { { kind = "line", cells = { hx(GREY, "No gear seen on them yet.") } } } end
@@ -532,7 +533,7 @@ function HPI.GearSeenLines(m, tab)
   end
   local S = m.specs[tab]
   if not S then return { { kind = "line", cells = { hx(GREY, "No weights for this spec.") } } } end
-   
+
   local function rs(v)
     if not v then return "?" end
     local t = HPI.Thousands(v)
@@ -577,9 +578,9 @@ function HPI.GearSeenLines(m, tab)
   return L
 end
 
- 
- 
- 
+
+
+
 HPI.WOWHEAD_ITEM = "https://www.wowhead.com/forever/item="
 local copyBox
 local function showCopy(link)
@@ -636,7 +637,7 @@ local function hitEnter(self)
   GameTooltip:Show()
 end
 
- 
+
 local build, gearPaint, gearLayout
 local COLX = { 10, 76, 276, 470, 520, 580 }
 local COLW = { 64, 196, 190, 46, 56, 80 }
@@ -760,7 +761,7 @@ function HPI.GearSeenLayout(p)
 end
 local function plain(s) return tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
 local function textHeight(text, w)
-   
+
   return math.max(1, math.ceil(#plain(text) / math.max(1, math.floor(w / 6)))) * 13 + 4
 end
 local function centerText(e)
@@ -908,7 +909,7 @@ build = function(p)
     end)
     place(b.more, p, d, y + 16, 24, 18)
   end
-   
+
   local step = math.min(SH.STEP or 41, (p.H - 18 - 30 - 37) / 7)
   for i, s in ipairs(SH.LEFT or { 1, 2, 3, 15, 5, 4, 19, 9 }) do slot(s, 10, 30 + (i - 1) * step) end
   for i, s in ipairs(SH.RIGHT or { 10, 6, 7, 8, 11, 12, 13, 14 }) do slot(s, p.W - 47, 30 + (i - 1) * step, true) end
@@ -917,12 +918,12 @@ build = function(p)
   p:SetScript("OnMouseWheel", function(self, d)
     if type(d) ~= "number" then return end
     local s = math.max(0, math.min(self.gs.maxScroll or 0, (self.gs.scroll or 0) - d * 3 * ROW_H))
-    if s ~= self.gs.scroll then self.gs.scroll = s; HPI.GearSeenLayout(self) end  
+    if s ~= self.gs.scroll then self.gs.scroll = s; HPI.GearSeenLayout(self) end
   end)
 end
 
- 
- 
+
+
 function HPI.GearSeenTabs(m)
   local tabs = { "all" }
   for _, sp in ipairs(type(m) == "table" and type(m.order) == "table" and m.order or {}) do tabs[#tabs + 1] = sp end
@@ -930,7 +931,7 @@ function HPI.GearSeenTabs(m)
 end
 function HPI.GearSeenPaint(p, st)
   if type(p) ~= "table" or type(st) ~= "table" then return false end
-   
+
   if HPI.CanCompute and not HPI.CanCompute() then return type(rawget(p, "gs")) == "table" and p.gs.painted == true end
   build(p)
   local setting = HPI.db and HPI.db.settings and HPI.db.settings.collectionView

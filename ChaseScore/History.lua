@@ -1,11 +1,11 @@
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local DAY = 86400
@@ -22,7 +22,7 @@ local function thousands(v) return HPI.Thousands and HPI.Thousands(v) or tostrin
 local function ilvlText(x) return (string.format("%.1f", round1(x)):gsub("%.0$", "")) end
 local function signed(v, fmt) return (v > 0 and "+" or "-") .. fmt(math.abs(v)) end
 
- 
+
 function HPI.SnapSeries(db, key)
   local list = HPI.SnapList and HPI.SnapList(db, key) or { marks = {} }
   local out = {}
@@ -75,13 +75,13 @@ function HPI.SnapHistory(db, key)
   return h
 end
 
- 
+
 local SLOT_WORD = { [1] = "head", [2] = "neck", [3] = "shoulder", [4] = "shirt", [5] = "chest", [6] = "waist",
   [7] = "legs", [8] = "feet", [9] = "wrist", [10] = "hands", [11] = "ring 1", [12] = "ring 2", [13] = "trinket 1",
   [14] = "trinket 2", [15] = "back", [16] = "main hand", [17] = "off hand", [18] = "ranged", [19] = "tabard" }
 HPI.HIST_SLOT_WORD = SLOT_WORD
 
- 
+
 function HPI.HistChangeLine(c)
   if type(c) ~= "table" then return nil end
   local words = {}
@@ -98,20 +98,20 @@ function HPI.HistChangeLine(c)
   return s
 end
 
- 
+
 function HPI.HistBreakText(h)
   local b = type(h) == "table" and h.breaks and h.breaks[#h.breaks]
   if not b then return nil end
   return "Spec changed on " .. dayText(b.t) .. ": the line starts again."
 end
 
- 
+
 function HPI.HistRankSteps(rank, nowRk, max)
   local steps = {}
   for _, r in ipairs(rank or {}) do
     if num(r[2]) and (not steps[#steps] or steps[#steps][2] ~= r[2]) then steps[#steps + 1] = r end
   end
-  if num(nowRk) and steps[#steps] and steps[#steps][2] == nowRk then steps[#steps] = nil end  
+  if num(nowRk) and steps[#steps] and steps[#steps][2] == nowRk then steps[#steps] = nil end
   max = max or 3
   local out = {}
   for i = math.max(1, #steps - max + 1), #steps do out[#out + 1] = "#" .. steps[i][2] .. " on " .. dayText(steps[i][1]) end
@@ -120,7 +120,7 @@ function HPI.HistRankSteps(rank, nowRk, max)
   return table.concat(out, ", ")
 end
 
- 
+
 function HPI.HistSummary(h, own)
   if type(h) ~= "table" or not num(h.first) then return nil end
   local days = h.days == 1 and "1 day" or (h.days .. " days")
@@ -132,8 +132,8 @@ function HPI.HistSummary(h, own)
     ". Tracked " .. days .. "."
 end
 
- 
- 
+
+
 function HPI.HistRankMove(db, key, nowRk)
   if not num(nowRk) then return nil end
   local snaps = HPI.SnapSeries(db, key)
@@ -146,7 +146,7 @@ function HPI.HistRankMove(db, key, nowRk)
   return nil
 end
 
- 
+
 function HPI.RankBadge(rk, of, label, rki, move)
   if not (num(rk) and num(of) and of >= 1) then return nil end
   label = label or ""
@@ -160,10 +160,10 @@ function HPI.RankBadge(rk, of, label, rki, move)
   return b
 end
 
- 
- 
- 
- 
+
+
+
+
 function HPI.ChartPoints(series, w, h, pad)
   if type(series) ~= "table" or #series < 2 then return nil end
   pad = pad or 0
@@ -183,16 +183,16 @@ function HPI.ChartPoints(series, w, h, pad)
   return out, v0, v1
 end
 
- 
- 
- 
- 
+
+
+
+
 local ilvlCache = { db = nil, at = -1e9, spec = {}, kOf = {}, vOf = {}, keyOfGuid = {} }
 HPI.ILVL_RANK_EVERY = 5
 local function clock() return HPI.Clock and HPI.Clock() or 0 end
 local function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 local function buildIlvl(db)
-   
+
   local spec, kOf, vOf, keyOfGuid = wipe(ilvlCache.spec), wipe(ilvlCache.kOf), wipe(ilvlCache.vOf), wipe(ilvlCache.keyOfGuid)
   local by = type(db) == "table" and type(db.snaps) == "table" and type(db.snaps.by) == "table" and db.snaps.by or {}
   local players = type(db) == "table" and type(db.players) == "table" and db.players or {}
@@ -221,7 +221,7 @@ local function buildIlvl(db)
 end
 HPI.IlvlRankState = ilvlCache
 
- 
+
 function HPI.IlvlRankIn(db, class, spec, ilvl, key, guid)
   if not (num(ilvl) and class and spec) then return nil end
   if ilvlCache.db ~= db or clock() - ilvlCache.at >= HPI.ILVL_RANK_EVERY then buildIlvl(db) end

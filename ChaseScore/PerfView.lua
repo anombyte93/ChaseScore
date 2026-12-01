@@ -1,10 +1,10 @@
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 do
@@ -36,12 +36,12 @@ if type(HPI.SETTINGS_GROUPS) == "table" then
   end
 end
 
- 
+
 local setOrig = HPI.SetSetting
 if type(setOrig) == "function" then
   HPI.SetSetting = function(k, ...)
     local r = { setOrig(k, ...) }
-    if HPI.InspectWake then pcall(HPI.InspectWake) end  
+    if HPI.InspectWake then pcall(HPI.InspectWake) end
     if HPI.CdWake then pcall(HPI.CdWake) end
     if k == "perfCity" then
       if HPI.PerfZoneChanged then HPI.PerfZoneChanged() end
@@ -51,12 +51,12 @@ if type(setOrig) == "function" then
   end
 end
 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 local function applySaved()
   local s = HPI.db and HPI.db.settings
   HPI.OFF = (type(s) == "table" and s.off == true) or nil
@@ -92,8 +92,8 @@ if HPI.SlashAdd then
   end, "/cs perf [reset] - what this addon costs: the top 10 parts by milliseconds per second")
 end
 
- 
- 
+
+
 if type(CreateFrame) == "function" and HPI.IsForever and HPI.IsForever() then
   local zf = CreateFrame("Frame")
   for _, e in ipairs({ "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED" }) do pcall(zf.RegisterEvent, zf, e) end
@@ -104,12 +104,12 @@ if type(CreateFrame) == "function" and HPI.IsForever and HPI.IsForever() then
   end)
 end
 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 HPI.PERF_LOG_EVERY, HPI.PERF_LOG_MAX, HPI.PERF_LOG_TOP = 60, 180, 12
 do
   local last, lastAt = {}, nil
@@ -129,7 +129,7 @@ do
     for m, r in pairs(HPI.PERF.rows) do
       local p = last[m]
       if not p then p = { ms = 0, n = 0 }; last[m] = p end
-       
+
       if r.ms < p.ms or r.n < p.n then p.ms, p.n = 0, 0 end
       local dms, dn = r.ms - p.ms, r.n - p.n
       p.ms, p.n = r.ms, r.n
@@ -148,12 +148,16 @@ do
       light = (HPI.Light and HPI.Light()) and true or false, plates = plates() }
     while #rows > HPI.PERF_LOG_MAX do table.remove(rows, 1) end
   end
+  local function logTick()
+    local ok, err = pcall(HPI.PerfLogTick)
+    if not ok and HPI.CaptureError then pcall(HPI.CaptureError, "performance log", err) end
+  end
   if type(CreateFrame) == "function" then
     local lf = CreateFrame("Frame")
     pcall(lf.RegisterEvent, lf, "PLAYER_LOGOUT")
-    lf:SetScript("OnEvent", function() pcall(HPI.PerfLogTick) end)
+    lf:SetScript("OnEvent", logTick)
   end
   if C_Timer and C_Timer.NewTicker then
-    HPI.perfLogTicker = C_Timer.NewTicker(HPI.PERF_LOG_EVERY, function() pcall(HPI.PerfLogTick) end)
+    HPI.perfLogTicker = C_Timer.NewTicker(HPI.PERF_LOG_EVERY, logTick)
   end
 end

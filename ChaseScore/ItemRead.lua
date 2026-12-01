@@ -1,8 +1,8 @@
- 
- 
+
+
 local ADDON, HPI = ...
 
- 
+
 function HPI.ParseLink(link)
   if type(link) ~= "string" then return nil end
   local body = link:match("item:([%-%d:]+)")
@@ -16,8 +16,8 @@ function HPI.ParseLink(link)
   return { id = id, ench = ench }
 end
 
- 
- 
+
+
 local function statAmounts(stats)
   if type(stats) ~= "table" then return nil end
   local out, any = {}, false
@@ -37,7 +37,7 @@ function HPI.ItemRecord(link, slot, info)
     cls = num(info.cls), sub = num(info.sub), toks = HPI.Rules.StatTokens(info.stats), st = statAmounts(info.stats) }
 end
 
- 
+
 function HPI.ReadItem(link, slot)
   if type(link) ~= "string" then return nil end
   local CI = C_Item or {}
@@ -51,7 +51,7 @@ function HPI.ReadItem(link, slot)
   if type(stats) ~= "table" then stats = nil end
   local ok, rec = pcall(HPI.ItemRecord, link, slot, { q = q, ilvl = ilvl, loc = loc, cls = cls, sub = sub, stats = stats })
   if ok and rec then return rec end
-   
+
   ok, rec = pcall(HPI.ItemRecord, link, slot, { q = q, ilvl = ilvl, loc = loc, cls = cls, sub = sub })
   return ok and rec or nil
 end

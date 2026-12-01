@@ -1,10 +1,10 @@
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 HPI.WEIGHTS_VERSION = "4dda95c76f95"
 HPI.WEIGHT_SOURCE_WORDS = { sim = "wowsims Forever", pawn = "published Forever scales", healer_rule = "healing power and Intellect" }

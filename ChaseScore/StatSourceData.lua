@@ -1,6 +1,6 @@
- 
- 
- 
+
+
+
 local ADDON, HPI = ...
 HPI.STAT_SOURCE_DATA_VERSION = "a95857354980"
 HPI.ITEM_SETS = {
@@ -4132,8 +4132,8 @@ HPI.ENCHANT_RES = {
   [7564] = { FIRE_RES = 30 },
   [7645] = { NATURE_RES = 15 },
 }
- 
- 
+
+
 HPI.UTILITY_ITEMS = {
   [38] = "shirt",
   [45] = "shirt",

@@ -1,5 +1,5 @@
- 
- 
+
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then
@@ -11,7 +11,7 @@ local TICK = 0.25
 local frame = CreateFrame("Frame")
 HPI.frame = frame
 
- 
+
 function HPI.OwnStatSets()
   local out = {}
   for _, slot in ipairs(HPI.Rules.READ_SLOTS) do
@@ -25,14 +25,14 @@ function HPI.OwnStatSets()
   return out
 end
 
- 
+
 function HPI.ReadRawStats(link)
   if type(link) ~= "string" then return nil end
   local CI = C_Item or {}
   local getInfo = CI.GetItemInfo or GetItemInfo
   local getStats = CI.GetItemStats or GetItemStats
-   
-   
+
+
   if HPI.Safe(getInfo, link) == nil then return HPI.StatStoreGet and HPI.StatStoreGet(link) or nil end
   local raw = HPI.Safe(getStats, link)
   if type(raw) ~= "table" then return nil end
@@ -40,8 +40,8 @@ function HPI.ReadRawStats(link)
   return raw
 end
 
- 
- 
+
+
 function HPI.ReadCachedStats(link)
   if type(link) ~= "string" then return nil end
   local CI = C_Item or {}
@@ -52,10 +52,10 @@ function HPI.ReadCachedStats(link)
   return HPI.ReadRawStats(link)
 end
 
- 
+
 function HPI.CanCompute() return HPI.Safe(InCombatLockdown) == false end
 
- 
+
 function HPI.EnchantCounted()
   local p = HPI.db and HPI.db.statProbe
   return type(p) == "table" and p.enchIn == true
@@ -70,9 +70,9 @@ local function enchOf(link)
   return e and e > 0 and e or nil
 end
 
- 
- 
- 
+
+
+
 function HPI.RunEnchantProbe()
   local same, exact, other = 0, 0, 0
   for _, slot in ipairs(HPI.Rules.READ_SLOTS) do
@@ -112,42 +112,42 @@ local function probeWhenCalm()
   if HPI.CanCompute() then pcall(HPI.RunEnchantProbe) else HPI.probePending = true end
 end
 
- 
+
 HPI.RecIdx = HPI.NewIndex()
 HPI.recState = { seeded = false, seeding = false }
 
 function HPI.PlayRecordSound()
   if type(PlaySound) ~= "function" then return false end
-  if HPI.Light and HPI.Light() then return false end  
+  if HPI.Light and HPI.Light() then return false end
   local kit = SOUNDKIT and type(SOUNDKIT.IG_QUEST_LIST_COMPLETE) == "number" and SOUNDKIT.IG_QUEST_LIST_COMPLETE or 878
   local ok = pcall(PlaySound, kit)
   return ok
 end
 
- 
+
 HPI.hookErrors = {}
 local function hook(name, ...)
   local fn = HPI[name]
   if type(fn) ~= "function" then return nil end
   local ok, a, b = pcall(fn, ...)
-  if not ok then HPI.hookErrors[name] = tostring(a); return nil end
+  if not ok then HPI.hookErrors[name] = tostring(a); if HPI.CaptureError then pcall(HPI.CaptureError, name, a) end; return nil end
   return a, b
 end
 HPI.CallHook = hook
 
- 
- 
+
+
 HPI.SHARED_LINE_GAP = 60
 local QUIET = setmetatable({ recordSound = false }, { __index = function(_, k) return HPI.db.settings[k] end })
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
 HPI.MY_CHARS = {}
 HPI.MINE_LIVE_AGE = 600
 HPI.SYNC_RECORD_LEVEL = { off = 0, line = 1, popup = 2, sound = 3 }
@@ -156,7 +156,7 @@ local function nameForm(s)
   local f = s:lower():gsub("[%s%-]+", " "):gsub("^ ", ""):gsub(" $", "")
   return f ~= "" and f or nil
 end
- 
+
 function HPI.MyCharName(sender)
   local s = nameForm(sender)
   if not s then return nil end
@@ -202,37 +202,37 @@ local function announce(broken, card, holder)
   return line
 end
 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
 HPI.REBUILD_EVERY, HPI.REBUILD_ROWS, HPI.REBUILD_ASKS, HPI.REBUILD_TRIES = 0.25, 6, 10, 5
 HPI.REBUILD_WAIT, HPI.REBUILD_GAP, HPI.REBUILD_BUDGET_MS = 4, 300, 3
- 
- 
- 
- 
- 
+
+
+
+
+
 HPI.REBUILD_REASK, HPI.REBUILD_ASK_MAX, HPI.GAVEUP_HOLD = 8, 3, 3 * 86400
 local RB = { q = {}, head = 1, tail = 0, inQ = {}, tries = {}, due = {}, asked = {}, askN = {}, ticker = nil, lastEnd = nil,
   passRows = nil, built = 0, gaveUp = 0, asks = 0, refreshAt = nil }
 HPI.rebuildState = RB
 
- 
+
 local function askItem(id)
   local CI = C_Item or {}
   if type(CI.RequestLoadItemDataByID) == "function" then HPI.Safe(CI.RequestLoadItemDataByID, id)
   else HPI.Safe(CI.GetItemInfo or GetItemInfo, id) end
 end
- 
- 
+
+
 local function askNeed(card, room)
   local n, left = 0, 0
   local now = HPI.Clock()
@@ -247,25 +247,25 @@ local function askNeed(card, room)
 end
 HPI.AskCardItems = function(card) return askNeed(card, 40) end
 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
 function HPI.CardWaits(p, card, enchCounted)
   if type(p) ~= "table" or type(card) ~= "table" or card.partial ~= true then return false end
   if not HPI.CardFresh(card, p, enchCounted) then return false end
   local CI = C_Item or {}
-  if type(CI.IsItemDataCachedByID) ~= "function" then return false end  
+  if type(CI.IsItemDataCachedByID) ~= "function" then return false end
   local need = card.need
-  if type(need) ~= "table" then return true end  
+  if type(need) ~= "table" then return true end
   local items = type(p.inspect) == "table" and type(p.inspect.items) == "table" and p.inspect.items or nil
   for _, id in ipairs(need) do
     if type(id) ~= "number" then return false end
-     
-     
+
+
     local cached = HPI.Safe(CI.IsItemDataCachedByID, id)
     if cached ~= false then return false end
     if items and HPI.StatStoreGet then
@@ -279,12 +279,12 @@ function HPI.CardWaits(p, card, enchCounted)
   return true
 end
 
- 
+
 function HPI.CardNeedsRebuild(p, enchCounted)
   if type(p) ~= "table" or type(p.inspect) ~= "table" or type(p.inspect.items) ~= "table" then return false end
   local c = p.pts
   if type(c) ~= "table" or not HPI.CardFresh(c, p, enchCounted) then return true end
-  if c.partial == true and not RB.ignoreHold and HPI.GaveUpHeld(c) then return false end  
+  if c.partial == true and not RB.ignoreHold and HPI.GaveUpHeld(c) then return false end
   return c.partial == true
 end
 function HPI.GaveUpHeld(c)
@@ -313,11 +313,11 @@ local function rebuilt(key, p, card)
   if HPI.SnapMerge and HPI.SnapOf then pcall(HPI.SnapMerge, HPI.db, key, HPI.SnapOf(p, card, key)) end
   if HPI.OutfitMerge then pcall(HPI.OutfitMerge, HPI.db, key, p, card, now) end
   if HPI.GlanceForget then HPI.GlanceForget(key) end
-   
+
   local t = p.inspect and p.inspect.t
   if p.src == nil and type(t) == "number" and HPI.sessionStart and t >= HPI.sessionStart then hook("SyncOnInspect", key) end
   RB.built = RB.built + 1
-  if HPI.PlatesStale then HPI.PlatesStale() end  
+  if HPI.PlatesStale then HPI.PlatesStale() end
   if key == HPI.cardKey and HPI.RefreshCard then pcall(HPI.RefreshCard) end
 end
 
@@ -330,7 +330,7 @@ local function passEnd()
   if HPI.PlatesRefresh then pcall(HPI.PlatesRefresh) end
 end
 
- 
+
 function HPI.RebuildStep()
   if not HPI.db or type(HPI.db.players) ~= "table" then return true end
   if not HPI.CanCompute() or (HPI.recState and HPI.recState.seeding) then return false end
@@ -349,7 +349,7 @@ function HPI.RebuildStep()
       push(key)
     elseif HPI.CardNeedsRebuild(p, ench) then
       local ok, card
-      if HPI.CardWaits(p, p.pts, ench) then ok, card = true, p.pts  
+      if HPI.CardWaits(p, p.pts, ench) then ok, card = true, p.pts
       else
         ok, card = pcall(HPI.BuildCard, p, HPI.ReadCachedStats, ench)
         if ok and type(card) == "table" then card.made = HPI.Now(); p.pts = card end
@@ -363,14 +363,14 @@ function HPI.RebuildStep()
           local asked, left = askNeed(card, room)
           room = room - asked
           if left > 0 then
-            RB.due[key] = nil; push(key)  
+            RB.due[key] = nil; push(key)
           else
             local t = (RB.tries[key] or 0) + 1
             RB.tries[key] = t
             if t < HPI.REBUILD_TRIES then RB.due[key] = now + HPI.REBUILD_WAIT; push(key)
             else
               RB.gaveUp = RB.gaveUp + 1; RB.due[key] = nil
-              card.gaveUp, card.gaveUpB = HPI.Now(), HPI.ClientBuild and HPI.ClientBuild() or "?"  
+              card.gaveUp, card.gaveUpB = HPI.Now(), HPI.ClientBuild and HPI.ClientBuild() or "?"
             end
           end
         end
@@ -383,8 +383,8 @@ end
 
 local function startTicker()
   if RB.ticker or not (C_Timer and C_Timer.NewTicker) then return end
-  RB.ticker = HPI.PerfTicker("Core:rebuild", HPI.REBUILD_EVERY, function()  
-    if HPI.Paced(RB) then return end  
+  RB.ticker = HPI.PerfTicker("Core:rebuild", HPI.REBUILD_EVERY, function()
+    if HPI.Paced(RB) then return end
     local clk = type(debugprofilestop) == "function" and debugprofilestop or nil
     local t0 = clk and clk()
     local ok, done = pcall(HPI.RebuildStep)
@@ -393,7 +393,7 @@ local function startTicker()
   end)
 end
 
- 
+
 function HPI.RebuildQueue(key)
   if type(key) ~= "string" or not HPI.db then return end
   RB.tries[key], RB.due[key] = nil, HPI.Clock() + HPI.REBUILD_WAIT
@@ -402,14 +402,14 @@ function HPI.RebuildQueue(key)
   startTicker()
 end
 
- 
- 
+
+
 function HPI.RebuildPartials(why)
   if not HPI.db or type(HPI.db.players) ~= "table" then return 0 end
   if HPI.recState and HPI.recState.seeding then return 0 end
   if RB.ticker then return 0 end
   if why == "board" and RB.lastEnd and HPI.Clock() - RB.lastEnd < HPI.REBUILD_GAP then return 0 end
-  RB.ignoreHold = why ~= "login"  
+  RB.ignoreHold = why ~= "login"
   local ench = HPI.EnchantCounted()
   local list = {}
   for k, p in pairs(HPI.db.players) do
@@ -429,16 +429,16 @@ function HPI.RebuildPartials(why)
   return #list
 end
 
- 
+
 function HPI.RebuildStatus()
   local left = RB.tail - RB.head + 1
   if not RB.ticker or left <= 0 then return nil end
   return left
 end
 
- 
- 
- 
+
+
+
 local partialTry = {}
 local function retryPartial(key, card)
   local n = (partialTry[key] or 0) + 1
@@ -450,36 +450,36 @@ local function retryPartial(key, card)
   end)
 end
 
- 
- 
- 
+
+
+
 function HPI.OnCard(key)
   local p = HPI.db and key and HPI.db.players[key]
   if type(p) ~= "table" or type(p.inspect) ~= "table" or not HPI.CanCompute() then return nil end
-  if HPI.InternRow then pcall(HPI.InternRow, p) end  
+  if HPI.InternRow then pcall(HPI.InternRow, p) end
   local card = HPI.CardFor(p, HPI.CardOpts())
   if not card then return nil end
   if card.partial then retryPartial(key, card); return nil end
   partialTry[key] = nil
   local shared = p.src == "sync" or p.src == "self"
   if HPI.SnapMerge and HPI.SnapOf then pcall(HPI.SnapMerge, HPI.db, key, HPI.SnapOf(p, card, key)) end
-  if HPI.OutfitMerge then pcall(HPI.OutfitMerge, HPI.db, key, p, card, HPI.Now()) end  
-  if HPI.GearSeenNote then pcall(HPI.GearSeenNote, HPI.db, key, p, card, p.inspect.t) end  
-  if HPI.GlanceForget then HPI.GlanceForget(key) end  
+  if HPI.OutfitMerge then pcall(HPI.OutfitMerge, HPI.db, key, p, card, HPI.Now()) end
+  if HPI.GearSeenNote then pcall(HPI.GearSeenNote, HPI.db, key, p, card, p.inspect.t) end
+  if HPI.GlanceForget then HPI.GlanceForget(key) end
   local broken = HPI.CardIntoRecords(p, card, HPI.RecIdx, HPI.db.records, HPI.Now(), key)
   local line
   if broken then
     line = announce(broken, card, { guid = HPI.RowId(p, key), name = HPI.FullName(p), level = p.level, shared = shared or nil,
-      by = p.by, t = p.inspect.t })  
+      by = p.by, t = p.inspect.t })
   end
   if not shared then hook("SyncOnInspect", key) end
-  if shared and HPI.PlatesStale then HPI.PlatesStale() end  
+  if shared and HPI.PlatesStale then HPI.PlatesStale() end
   hook("BoardRefresh")
   return line
 end
 
- 
- 
+
+
 function HPI.SnapItems(snap)
   local out = {}
   local gear = type(snap) == "table" and HPI.GearDecode and HPI.GearDecode(snap.gear)
@@ -497,7 +497,7 @@ function HPI.SnapItems(snap)
   return out
 end
 
- 
+
 local function ownSnap(card)
   if not (HPI.SnapMerge and HPI.SnapOf and HPI.OwnKey and HPI.OwnRecord and HPI.SnapsInit) then return end
   local key = HPI.OwnKey()
@@ -517,8 +517,8 @@ local function ownSnap(card)
   return res
 end
 
- 
- 
+
+
 HPI.RACE_ID = { Human = 1, Orc = 2, Dwarf = 3, NightElf = 4, Scourge = 5, Tauren = 6, Gnome = 7, Troll = 8 }
 local raceAsks = {}
 function HPI.GuidRace(p)
@@ -538,11 +538,11 @@ function HPI.GuidRace(p)
   return race, sex
 end
 
- 
+
 function HPI.CheckOwnRecord()
   if not HPI.db or not HPI.CanCompute() or not HPI.OwnCard then return nil end
-   
-   
+
+
   if HPI.OwnGearSettled and not HPI.OwnGearSettled() then return nil end
   local card = HPI.OwnCard(true)
   local me = HPI.PlayerGUID()
@@ -553,22 +553,22 @@ function HPI.CheckOwnRecord()
     HPI.IndexPut(HPI.RecIdx, card.class, card.spec, me, math.max(old or 0, card.points))
   end
   HPI.IndexClassPut(HPI.RecIdx, card.class, me)
-  local name = HPI.OwnFullName() or HPI.Plain(HPI.Safe(UnitName, "player"), "string")  
+  local name = HPI.OwnFullName() or HPI.Plain(HPI.Safe(UnitName, "player"), "string")
   local holder = { guid = me, name = name, self = true, level = HPI.Plain(HPI.Safe(UnitLevel, "player"), "number"),
-    key = HPI.OwnKey and HPI.OwnKey() or nil }  
-  if HPI.OwnScoredGearCode then local okg, g = pcall(HPI.OwnScoredGearCode); if okg then holder.gear = g end end  
+    key = HPI.OwnKey and HPI.OwnKey() or nil }
+  if HPI.OwnScoredGearCode then local okg, g = pcall(HPI.OwnScoredGearCode); if okg then holder.gear = g end end
   local broken = HPI.RecordCheck(HPI.db.records, card, holder, HPI.Now())
-  pcall(ownSnap, card)  
+  pcall(ownSnap, card)
   local ownKey = HPI.OwnKey and HPI.OwnKey()
-  if HPI.GearSeenNote and type(ownKey) == "string" then  
+  if HPI.GearSeenNote and type(ownKey) == "string" then
     local rec = HPI.OwnRecord and HPI.OwnRecord()
     pcall(HPI.GearSeenNote, HPI.db, ownKey, rec, card, rec and rec.inspect and rec.inspect.t)
   end
   return announce(broken, card, holder)
 end
 
- 
- 
+
+
 do
   local clk = type(debugprofilestop) == "function" and debugprofilestop or nil
   local build = HPI.BuildCard
@@ -582,7 +582,7 @@ do
   end
 end
 
- 
+
 local seedTicker
 function HPI.StartSeed()
   if not (C_Timer and C_Timer.NewTicker) or seedTicker then return end
@@ -590,52 +590,52 @@ function HPI.StartSeed()
   HPI.recState.seeding = true
   local pace = {}
   HPI.seedPace = pace
-  seedTicker = HPI.PerfTicker("Core:seed", HPI.SEED_EVERY, function()  
-    if HPI.Paced(pace) then return end  
+  seedTicker = HPI.PerfTicker("Core:seed", HPI.SEED_EVERY, function()
+    if HPI.Paced(pace) then return end
     local t0 = type(debugprofilestop) == "function" and debugprofilestop() or nil
     local opts = HPI.CardOpts()
     opts.idx = HPI.RecIdx
-    opts.raceFor = HPI.GuidRace  
+    opts.raceFor = HPI.GuidRace
     opts.reader = HPI.ReadCachedStats
-    opts.clock = type(debugprofilestop) == "function" and debugprofilestop or nil  
+    opts.clock = type(debugprofilestop) == "function" and debugprofilestop or nil
     local ok, done = pcall(HPI.SeedStep, HPI.seedState, opts)
     if t0 then HPI.Pace(pace, debugprofilestop() - t0) end
     if not ok or done then
       if seedTicker then seedTicker:Cancel() end
       seedTicker = nil
       HPI.recState.seeding = false
-       
-       
-       
-       
+
+
+
+
       HPI.Stagger("Core:seedEnd", {
         function()
-           
+
           if ok and HPI.RecordsRevalue and HPI.RevalueCards and (not HPI.RecordsPassWanted or HPI.RecordsPassWanted(HPI.db)) then
             local cards = HPI.RevalueCards(HPI.db)
             HPI.RecordsRevalue(HPI.db, cards, HPI.Now())
-             
-             
+
+
             if HPI.RecordsFill then HPI.RecordsFill(HPI.db, cards, HPI.Now(), HPI.PlayerGUID and HPI.PlayerGUID()) end
           end
         end,
         function() if ok then pcall(HPI.CheckOwnRecord) end end,
-        function() if ok then pcall(HPI.RebuildPartials, "login") end end,  
+        function() if ok then pcall(HPI.RebuildPartials, "login") end end,
         function()
-          hook("BoardRefresh")  
-          if HPI.PlateCardsChanged then HPI.PlateCardsChanged() end  
+          hook("BoardRefresh")
+          if HPI.PlateCardsChanged then HPI.PlateCardsChanged() end
         end,
-        function() if HPI.PlatesRefresh then pcall(HPI.PlatesRefresh) end end,  
+        function() if HPI.PlatesRefresh then pcall(HPI.PlatesRefresh) end end,
       })
     end
   end)
 end
 
- 
- 
- 
- 
- 
+
+
+
+
+
 HPI.BADGE_SOON, HPI.BADGE_GAP = 2, 10
 local badgeSoon = { pending = false, last = -1e9 }
 function HPI.BadgeRefreshSoon()
@@ -650,20 +650,20 @@ function HPI.BadgeRefreshSoon()
   return true
 end
 local function targetIsKey(key)
-  if type(key) ~= "string" then return true end  
+  if type(key) ~= "string" then return true end
   local p = HPI.db and HPI.db.players and HPI.db.players[key]
   local g = HPI.Safe(UnitGUID, "target")
-  if g == nil then return false end  
+  if g == nil then return false end
   return type(p) ~= "table" or p.guid == nil or p.guid == g
 end
 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
 local platesSeen = { gen = nil, cards = nil, stand = nil, pct = nil, at = -1e9, stale = false }
 function HPI.PlatesStale() platesSeen.stale = true end
 function HPI.PlatesPassDue()
@@ -680,29 +680,29 @@ function HPI.PlatesPassDue()
   return due
 end
 
- 
+
 local function showInspect(key, softDone)
   if HPI.UpdateBadge then
     if targetIsKey(key) then pcall(HPI.UpdateBadge) else HPI.BadgeRefreshSoon() end
   end
-   
-  if softDone then  
+
+  if softDone then
   elseif HPI.PlateCardsChangedSoft then HPI.PlateCardsChangedSoft() elseif HPI.PlateCardsChanged then HPI.PlateCardsChanged() end
-   
-   
+
+
   if HPI.PlateRefreshKey then pcall(HPI.PlateRefreshKey, key) end
   if HPI.PlatesRefreshSoon then
-    if HPI.PlatesPassDue() then pcall(HPI.PlatesRefreshSoon, 2) end  
+    if HPI.PlatesPassDue() then pcall(HPI.PlatesRefreshSoon, 2) end
   elseif HPI.PlatesRefresh then pcall(HPI.PlatesRefresh) end
-  if HPI.PointsPanelRefresh then pcall(HPI.PointsPanelRefresh, key) end  
+  if HPI.PointsPanelRefresh then pcall(HPI.PointsPanelRefresh, key) end
   if key and key == HPI.cardKey and HPI.RefreshCard then pcall(HPI.RefreshCard) end
 end
 
 function HPI:OnInspectData(key)
-  if HPI.OnCard then pcall(HPI.OnCard, key) end  
-   
-   
-   
+  if HPI.OnCard then pcall(HPI.OnCard, key) end
+
+
+
   if not (HPI.StaggerOn and HPI.StaggerOn()) or (HPI.Light and HPI.Light()) then return showInspect(key) end
   local soft = false
   HPI.Stagger("Core:show", {
@@ -724,14 +724,14 @@ function handlers.ADDON_LOADED(name)
   if name ~= ADDON then return end
   HPI.InitDB()
   HPI.sessionStart = HPI.Now()
-  if HPI.InternPassStart then pcall(HPI.InternPassStart) end  
+  if HPI.InternPassStart then pcall(HPI.InternPassStart) end
   pcall(HPI.Prune, HPI.Now())
   frame:UnregisterEvent("ADDON_LOADED")
 end
 
 function handlers.PLAYER_LOGIN()
   if not HPI.db then HPI.InitDB(); HPI.sessionStart = HPI.Now() end
-  pcall(HPI.FinishNames)  
+  pcall(HPI.FinishNames)
   HPI.ResetQueue()
   HPI.RebuildBNet()
   HPI.HookTooltip()
@@ -739,16 +739,16 @@ function handlers.PLAYER_LOGIN()
     hooksecurefunc("NotifyInspect", function() HPI.NoteNotify() end)
   end
   HPI.CreateBadge()
-  if HPI.ToastInit then pcall(HPI.ToastInit) end  
-  hook("SyncInit")  
-  hook("GroupsStart")  
-  hook("VetInit")  
-  
-  hook("RunsStart")  
-  HPI.After(15, probeWhenCalm)  
-  HPI.After(10, HPI.StartSeed)  
-  if HPI.NameFinderStart then pcall(HPI.NameFinderStart) end  
-  HPI.InspectWake()  
+  if HPI.ToastInit then pcall(HPI.ToastInit) end
+  hook("SyncInit")
+  hook("GroupsStart")
+  hook("VetInit")
+
+  hook("RunsStart")
+  HPI.After(15, probeWhenCalm)
+  HPI.After(10, HPI.StartSeed)
+  if HPI.NameFinderStart then pcall(HPI.NameFinderStart) end
+  HPI.InspectWake()
   for _, e in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "NAME_PLATE_UNIT_ADDED", "GROUP_ROSTER_UPDATE",
     "CHAT_MSG_SAY", "CHAT_MSG_YELL", "INSPECT_READY", "INSPECT_HONOR_UPDATE", "PLAYER_REGEN_DISABLED",
     "PLAYER_REGEN_ENABLED", "BN_FRIEND_INFO_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_MOUNT_DISPLAY_CHANGED" }) do
@@ -756,8 +756,8 @@ function handlers.PLAYER_LOGIN()
   end
 end
 
- 
- 
+
+
 HPI.SIGHT_HOLD, HPI.SIGHT_BATCH = 30, 6
 local sightAt, sightN, sightQ, sightPending = {}, 0, {}, false
 local function recentlySeen(guid)
@@ -777,9 +777,9 @@ local function sightFlush()
   while sightQ[1] and n < HPI.SIGHT_BATCH do
     local e = table.remove(sightQ, 1)
     n = n + 1
-    if HPI.Safe(UnitGUID, e[1]) == e[2] then  
+    if HPI.Safe(UnitGUID, e[1]) == e[2] then
       local ok, p = pcall(HPI.Sight, e[1], "nameplate")
-      if not (ok and p) then sightAt[e[2]] = nil end  
+      if not (ok and p) then sightAt[e[2]] = nil end
     else sightAt[e[2]] = nil end
   end
   if sightQ[1] then sightPending = true; HPI.PerfAfter("Core:sight", 0.01, sightFlush) end
@@ -787,18 +787,20 @@ end
 function HPI.SightQueued() return #sightQ end
 function HPI.SightForget() sightAt, sightN, sightQ = {}, 0, {} end
 
- 
- 
+
+
 function HPI.InspectWake(groupNow)
-  if HPI.InspectGroupSweep then HPI.InspectGroupSweep(groupNow) end  
+  if HPI.InspectGroupSweep then HPI.InspectGroupSweep(groupNow) end
   if HPI.ticker or not HPI.db or not (C_Timer and C_Timer.NewTicker) then return end
   HPI.ticker = HPI.PerfTicker("Core:inspect", TICK, function()
     local ok, err = pcall(HPI.InspectTick)
+    if not ok and HPI.CaptureError then pcall(HPI.CaptureError, "inspect queue", err) end
     if not ok and not HPI.tickErrorShown then
       HPI.tickErrorShown = true
       HPI.Print("inspect queue error (shown once): " .. tostring(err))
     end
     local iok, idle = pcall(HPI.InspectIdle)
+    if not iok and HPI.CaptureError then pcall(HPI.CaptureError, "inspect idle", idle) end
     if iok and idle and HPI.ticker then
       pcall(HPI.ticker.Cancel, HPI.ticker)
       HPI.ticker = nil
@@ -812,7 +814,7 @@ function handlers.PLAYER_TARGET_CHANGED()
   HPI.UpdateBadge()
 end
 
- 
+
 local reinspectAt = {}
 local function reinspectPartial()
   if not HPI.CanCompute() then return end
@@ -836,12 +838,12 @@ end
 
 function handlers.NAME_PLATE_UNIT_ADDED(unit)
   if type(unit) ~= "string" or HPI.IsSecret(unit) then
-    if HPI.FindUnitFresh then HPI.FindUnitFresh() end  
+    if HPI.FindUnitFresh then HPI.FindUnitFresh() end
     return
   end
   local g = HPI.Safe(UnitGUID, unit)
-  if HPI.FindUnitFresh then HPI.FindUnitFresh(type(g) == "string" and g or nil) end  
-  if type(g) ~= "string" or HPI.IsSecret(g) or g:sub(1, 7) ~= "Player-" then return end  
+  if HPI.FindUnitFresh then HPI.FindUnitFresh(type(g) == "string" and g or nil) end
+  if type(g) ~= "string" or HPI.IsSecret(g) or g:sub(1, 7) ~= "Player-" then return end
   if recentlySeen(g) then return end
   if not (C_Timer and C_Timer.After) then HPI.Sight(unit, "nameplate"); return end
   sightQ[#sightQ + 1] = { unit, g }
@@ -849,7 +851,7 @@ function handlers.NAME_PLATE_UNIT_ADDED(unit)
 end
 
 function handlers.GROUP_ROSTER_UPDATE()
-  if HPI.FindUnitFresh then HPI.FindUnitFresh() end  
+  if HPI.FindUnitFresh then HPI.FindUnitFresh() end
   for i = 1, 4 do if HPI.Safe(UnitExists, "party" .. i) then HPI.Sight("party" .. i, "party") end end
   for i = 1, 40 do if HPI.Safe(UnitExists, "raid" .. i) then HPI.Sight("raid" .. i, "raid") end end
   HPI.OnGroupRoster()
@@ -866,25 +868,25 @@ function handlers.INSPECT_READY(guid) HPI.OnInspectReady(guid) end
 function handlers.INSPECT_HONOR_UPDATE() HPI.OnInspectHonor() end
 function handlers.PLAYER_REGEN_DISABLED() HPI.OnCombatStart() end
 function handlers.PLAYER_REGEN_ENABLED()
-  HPI.BNetRebuildIfDirty()  
-  HPI.InspectWake(true)  
-  if HPI.probePending then HPI.probePending = nil; pcall(HPI.RunEnchantProbe) end  
+  HPI.BNetRebuildIfDirty()
+  HPI.InspectWake(true)
+  if HPI.probePending then HPI.probePending = nil; pcall(HPI.RunEnchantProbe) end
 end
 function handlers.BN_FRIEND_INFO_CHANGED() HPI.BNetChanged() end
- 
- 
- 
- 
+
+
+
+
 HPI.OWN_SETTLE = 3
 local ownCheckGen = 0
 function handlers.PLAYER_EQUIPMENT_CHANGED()
-  HPI.ownGearChangedAt = HPI.Clock and HPI.Clock() or nil  
+  HPI.ownGearChangedAt = HPI.Clock and HPI.Clock() or nil
   if HPI.recState.seeding or not (HPI.db.records and HPI.db.records.seeded) then return end
   ownCheckGen = ownCheckGen + 1
   local gen = ownCheckGen
   HPI.After(HPI.OWN_SETTLE, function() if gen == ownCheckGen then pcall(HPI.CheckOwnRecord) end end)
-end  
- 
+end
+
 function handlers.PLAYER_MOUNT_DISPLAY_CHANGED()
   if HPI.recState.seeding or not (HPI.db.records and HPI.db.records.seeded) then return end
   ownCheckGen = ownCheckGen + 1
@@ -897,12 +899,13 @@ frame:SetScript("OnEvent", function(_, event, ...)
   local h = handlers[event]
   if not h then return end
   local ok, err = pcall(h, ...)
+  if not ok and HPI.CaptureError then pcall(HPI.CaptureError, event, err) end
   if not ok and not HPI.eventErrorShown then
     HPI.eventErrorShown = true
     HPI.Print(event .. " error (shown once): " .. tostring(err))
   end
 end)
- 
+
 function handlers.PLAYER_LOGOUT()
   if HPI.db and HPI.SnapCompact then HPI.SnapCompact(HPI.db) end
 end
@@ -912,9 +915,12 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("PLAYER_LOGOUT")
 
 SLASH_CHASESCORE1 = "/pi"
-SLASH_CHASESCORE2 = "/cs"  
+SLASH_CHASESCORE2 = "/cs"
 SLASH_CHASESCORE3 = "/rs"
 SlashCmdList.CHASESCORE = function(msg)
   local ok, err = pcall(HPI.Slash, msg)
-  if not ok then HPI.Print("command error: " .. tostring(err)) end
+  if not ok then
+    if HPI.CaptureError then pcall(HPI.CaptureError, "command", err) end
+    HPI.Print("command error: " .. tostring(err))
+  end
 end

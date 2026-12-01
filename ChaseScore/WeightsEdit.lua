@@ -1,15 +1,15 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local E = HPI.WEIGHTS_EVIDENCE
@@ -27,7 +27,7 @@ HPI.WEIGHT_NAMES = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "
   SHADOW_DAMAGE = "Shadow damage", HOLY_DAMAGE = "Holy damage", MH_DPS = "Main-hand DPS", OH_DPS = "Off-hand DPS",
   RANGED_DPS = "Ranged DPS" }
 HPI.WEIGHTS_MINE_WORDS = "your weights"
-HPI.WEIGHTS_MAX = 1000  
+HPI.WEIGHTS_MAX = 1000
 local IS_TOKEN = {}
 for _, t in ipairs(HPI.WEIGHT_TOKENS) do IS_TOKEN[t] = true end
 
@@ -36,7 +36,7 @@ local function round(x) return math.floor(x + 0.5) end
 local function keyOf(class, spec) return tostring(class) .. ":" .. tostring(spec) end
 HPI.WeightsKey = keyOf
 
- 
+
 function HPI.WeightsMineDB(db)
   db = db or HPI.db
   if type(db) ~= "table" then return nil end
@@ -50,7 +50,7 @@ function HPI.WeightsMineDB(db)
   return m
 end
 
- 
+
 function HPI.WeightsClean(w)
   if type(w) ~= "table" then return nil end
   local out, n = {}, 0
@@ -72,7 +72,7 @@ local function mine(class, spec)
   return e
 end
 
- 
+
 function HPI.WeightsMineFor(class, spec)
   if not (class and spec) then return nil end
   local e = mine(class, spec)
@@ -80,24 +80,24 @@ function HPI.WeightsMineFor(class, spec)
   return e.w, HPI.WEIGHTS_MINE_WORDS
 end
 function HPI.WeightsMineOn(class, spec) return mine(class, spec) ~= nil end
- 
+
 function HPI.WeightsMineAny()
   local m = type(HPI.db) == "table" and HPI.db.weightsMine
   if type(m) ~= "table" or not m.use or type(m.specs) ~= "table" then return false end
   for _, e in pairs(m.specs) do if type(e) == "table" and type(e.w) == "table" then return true end end
   return false
 end
- 
+
 function HPI.WeightsMark(class, spec)
   if class and spec then return HPI.WeightsMineOn(class, spec) and " (your weights)" or "" end
   return HPI.WeightsMineAny() and " (your weights)" or ""
 end
- 
+
 function HPI.WeightsCardMark(card)
   return (type(card) == "table" and card.words == HPI.WEIGHTS_MINE_WORDS) and " (your weights)" or ""
 end
 
- 
+
 function HPI.WeightsSource(class, spec)
   local c = HPI.WEIGHTS and class and HPI.WEIGHTS[class]
   local row = c and spec and c[spec]
@@ -105,7 +105,7 @@ function HPI.WeightsSource(class, spec)
   return row.w, row.src
 end
 
- 
+
 local function hashOf(s)
   local h1, h2 = 5381, 52711
   for i = 1, #s do
@@ -122,7 +122,7 @@ local function canon(w)
   end
   return table.concat(parts, ",")
 end
- 
+
 local function specHash(m, key)
   local e = m and m.use and m.specs[key]
   if type(e) == "table" and type(e.w) == "table" then return "m:" .. hashOf(canon(e.w)):sub(1, 12) end
@@ -130,7 +130,7 @@ local function specHash(m, key)
 end
 HPI.WeightsSpecHash = function(class, spec) return specHash(HPI.WeightsMineDB(), keyOf(class, spec)) end
 
- 
+
 local function versionOf(m)
   local keys = {}
   if m and m.use then
@@ -147,7 +147,7 @@ local function versionOf(m)
 end
 HPI.WeightsVersionOf = versionOf
 
- 
+
 function HPI.WeightsMineInit(db)
   local m = HPI.WeightsMineDB(db)
   if not m then return nil end
@@ -161,7 +161,7 @@ function HPI.WeightsMineInit(db)
   return v
 end
 
- 
+
 local STASH_KEEP = 4
 local function trim(t)
   local keys = {}
@@ -173,7 +173,7 @@ local function trim(t)
   end
 end
 
- 
+
 local function rescore(card)
   local w, words = HPI.WeightsFor(card.class, card.spec)
   card.words = words
@@ -199,7 +199,7 @@ local function rescoreEnchants(card, insp)
 end
 
 HPI.weightsSwitches = 0
- 
+
 function HPI.WeightsApply(db, opts)
   db = db or HPI.db
   opts = opts or {}
@@ -218,7 +218,7 @@ function HPI.WeightsApply(db, opts)
   local now = opts.now or (HPI.Now and HPI.Now()) or 0
   HPI.WEIGHTS_VERSION = new
   m.applied = applied
-   
+
   local r = db.records
   if type(r) == "table" and type(r.spec) == "table" then
     for k, c in pairs(changed) do
@@ -250,7 +250,7 @@ function HPI.WeightsApply(db, opts)
     r.wv = new
     r.seeded = false
   end
-   
+
   for _, p in pairs(type(db.players) == "table" and db.players or {}) do
     if type(p) == "table" then
       local c = p.pts
@@ -280,16 +280,16 @@ function HPI.WeightsApply(db, opts)
   HPI.weightsSwitches = HPI.weightsSwitches + 1
   if HPI.RecordsChanged then HPI.RecordsChanged() end
   if HPI.PlateCardsChanged then HPI.PlateCardsChanged() end
-   
+
   local idx = HPI.RecIdx
   if type(idx) == "table" then idx.spec, idx.class, idx.classN = {}, {}, {} end
-  if HPI.OwnCard then pcall(HPI.OwnCard, true) end  
+  if HPI.OwnCard then pcall(HPI.OwnCard, true) end
   if not opts.noSeed then HPI.WeightsReseed() end
   if HPI.WeightsChanged then pcall(HPI.WeightsChanged) end
   return true, n
 end
 
- 
+
 function HPI.WeightsReseed()
   if not HPI.StartSeed then return false end
   if HPI.recState and HPI.recState.seeding then
@@ -300,8 +300,8 @@ function HPI.WeightsReseed()
   return true
 end
 
- 
- 
+
+
 function HPI.WeightsSave(class, spec, w, now)
   if not (class and spec and HPI.WeightsSource(class, spec)) then return nil, "no weights for that spec" end
   local m = HPI.WeightsMineDB()
@@ -342,7 +342,7 @@ function HPI.WeightsSaved(class, spec)
   return type(e) == "table" and e or nil
 end
 
- 
+
 function HPI.WeightsCode(class, spec)
   local m = HPI.WeightsMineDB()
   if not (m and m.share) then return nil, "Share my weights is off" end
@@ -350,7 +350,7 @@ function HPI.WeightsCode(class, spec)
   if type(e) ~= "table" then return nil, "no saved weights for this spec" end
   return "RSW1 " .. class .. " " .. spec:gsub(" ", "_") .. " " .. canon(e.w)
 end
- 
+
 function HPI.WeightsDecode(code)
   if type(code) ~= "string" then return nil, "not a weights code" end
   local class, spec, body = code:match("^%s*RSW1%s+([A-Z]+)%s+(%S+)%s+(%S+)%s*$")
@@ -364,7 +364,7 @@ function HPI.WeightsDecode(code)
   return class, spec, w
 end
 
- 
+
 local function trimNum(v, places)
   local s = string.format("%." .. (places or 3) .. "f", v):gsub("0+$", ""):gsub("%.$", "")
   if s == "-0" then s = "0" end
@@ -377,8 +377,8 @@ local function signed(v, places)
 end
 local function commas(n) return HPI.Thousands and HPI.Thousands(n) or tostring(n) end
 
- 
- 
+
+
 local fits = setmetatable({}, { __mode = "k" })
 function HPI.WeightsEvidenceOf(class, spec)
   local s = E and E.specs and E.specs[class]
@@ -398,7 +398,7 @@ function HPI.WeightsEvidenceOf(class, spec)
   end
   return f.ok and ev or nil
 end
- 
+
 function HPI.WeightsEvidenceCurrent()
   return E ~= nil and E.weights_version == HPI.WEIGHTS_SOURCE_VERSION
 end
@@ -422,7 +422,7 @@ local function sureOf(ev, e)
   elseif ev.kind == "scale" then return "published scale, no error given" end
   return "no evidence"
 end
- 
+
 local function checkOf(e)
   local c = e and e.chk
   if type(c) ~= "table" then return nil end
@@ -435,7 +435,7 @@ local function checkOf(e)
   return "sim per point: " .. table.concat(bits, ", ")
 end
 
- 
+
 function HPI.WeightsEvidenceHead(class, spec)
   local ev = HPI.WeightsEvidenceOf(class, spec)
   local _, src = HPI.WeightsSource(class, spec)
@@ -465,8 +465,8 @@ function HPI.WeightsEvidenceHead(class, spec)
   return out
 end
 
- 
- 
+
+
 function HPI.WeightsEvidenceRows(class, spec)
   local src = HPI.WeightsSource(class, spec) or {}
   local saved = HPI.WeightsSaved(class, spec)
@@ -495,7 +495,7 @@ function HPI.WeightsEvidenceRows(class, spec)
   return rows
 end
 
- 
+
 function HPI.WeightsSourceLine(class, spec)
   local label = HPI.SpecLabel and HPI.SpecLabel(class, spec) or tostring(spec)
   local head = HPI.WeightsEvidenceHead(class, spec)
@@ -510,7 +510,7 @@ function HPI.WeightsSourceLine(class, spec)
   return "Weights for " .. label .. ": " .. tostring(head.source) .. " (" .. tostring(head.sure) .. ")"
 end
 
- 
+
 function HPI.WeightsTableLines(class, spec)
   local out = { HPI.WeightsSourceLine(class, spec) }
   for _, l in ipairs(HPI.WeightsEvidenceHead(class, spec).lines) do out[#out + 1] = "  " .. l end
@@ -521,7 +521,7 @@ function HPI.WeightsTableLines(class, spec)
   return out
 end
 
- 
+
 function HPI.WeightsFindSpec(text)
   text = tostring(text or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   if text == "" then return nil end

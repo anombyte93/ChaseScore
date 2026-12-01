@@ -1,40 +1,40 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then return end
@@ -42,7 +42,7 @@ if not HPI.IsForever() then return end
 local SU = { DELAY = 6, RESUME = 1, VERSION = 1 }
 HPI.SETUP = SU
 
- 
+
 SU.NEW = { roleTank = false, roleHealer = false, roleDamage = false, layerTrack = true, zoneFinder = true }
 if type(HPI.DEFAULTS) == "table" and type(HPI.DEFAULTS.settings) == "table" then
   for k, v in pairs(SU.NEW) do
@@ -65,16 +65,16 @@ local function told(key, value) for _, fn in ipairs(listeners) do pcall(fn, key,
 
 function HPI.SetupWants(key) return settings()[key] ~= false end
 
- 
+
 SU.ROLES = { "tank", "healer", "damage" }
 SU.ROLE_KEY = { tank = "roleTank", healer = "roleHealer", damage = "roleDamage" }
 SU.ROLE_WORD = { tank = "Tank", healer = "Healer", damage = "Damage" }
 SU.ROLE_HEAD = { tank = "For tanks", healer = "For healers", damage = "For damage" }
- 
+
 SU.CLASS_ROLES = { WARRIOR = { "tank", "damage" }, PALADIN = { "tank", "healer", "damage" },
   DRUID = { "tank", "healer", "damage" }, PRIEST = { "healer", "damage" }, SHAMAN = { "healer", "damage" },
   ROGUE = { "damage" }, HUNTER = { "damage" }, MAGE = { "damage" }, WARLOCK = { "damage" } }
- 
+
 SU.FIRST = {
   healer = { "HEAL_POWER", "HEALING", "MANA_POOL", "MANA", "MP5", "SPELL_CRIT", "INT", "SPI" },
   tank = { "ARMOR", "STA", "HEALTH", "DEFENSE", "DODGE", "PARRY", "BLOCK", "BLOCK_VALUE" },
@@ -83,7 +83,7 @@ SU.FIRST = {
 SU.FIRST_WORDS = { healer = "Healing power and Mana", tank = "Armor, Stamina and Defense",
   damage = "Attack power or Spell power, Crit and Hit" }
 
- 
+
 function HPI.SetupRoleOf(class, spec)
   if type(spec) ~= "string" or spec == "" then return nil end
   local r = HPI.ROLE_OF and HPI.ROLE_OF[spec] and HPI.ROLE_OF[spec][class]
@@ -98,7 +98,7 @@ local function ownSpec()
 end
 SU.OwnSpec = ownSpec
 
- 
+
 function HPI.SetupRoles()
   local s = settings()
   local out = {}
@@ -110,7 +110,7 @@ function HPI.SetupRoles()
   return out
 end
 
- 
+
 function HPI.SetupCardRole(class, spec)
   local roles = HPI.SetupRoles()
   if not roles.main then return nil end
@@ -119,8 +119,8 @@ function HPI.SetupCardRole(class, spec)
   return roles.main
 end
 
- 
- 
+
+
 function HPI.SetupOrderStats(list, class, spec, role)
   if type(list) ~= "table" then return list end
   if role == nil then role = HPI.SetupCardRole(class, spec) end
@@ -134,14 +134,14 @@ function HPI.SetupOrderStats(list, class, spec, role)
   end
   if #moved == 0 then return list end
   table.sort(moved, function(a, b) return want[a.key] < want[b.key] end)
-   
+
   local out, i = {}, 1
   out[1] = rest[1]
   i = 2
   while rest[i] and not rest[i].head do out[#out + 1] = rest[i]; i = i + 1 end
   out[#out + 1] = { head = SU.ROLE_HEAD[role] }
   for _, r in ipairs(moved) do out[#out + 1] = r end
-   
+
   while rest[i] do
     local r = rest[i]
     if r.head then
@@ -153,7 +153,7 @@ function HPI.SetupOrderStats(list, class, spec, role)
   return out
 end
 
- 
+
 if type(HPI.SheetStatList) == "function" then
   local orig = HPI.SheetStatList
   SU.StatListOrig = orig
@@ -165,8 +165,8 @@ if type(HPI.SheetStatList) == "function" then
   end
 end
 
- 
- 
+
+
 local function hasTab(name)
   local ok, tabs = pcall(function() return HPI.WindowTabs and HPI.WindowTabs() end)
   for _, t in ipairs(ok and type(tabs) == "table" and tabs or {}) do if t.name == name then return true end end
@@ -192,7 +192,7 @@ local function applyBoardView()
   HPI.db.board.main, HPI.db.board.tab = v.main, v.tab
 end
 
- 
+
 local function setBool(key, v)
   if HPI.SetSetting and HPI.SETTING_SPEC and HPI.SETTING_SPEC[key] then return HPI.SetSetting(key, v and true or false) end
   settings()[key] = v and true or false
@@ -211,7 +211,7 @@ local function setLowLevels(v)
   local d = HPI.BoardDB and HPI.BoardDB() or (HPI.db and HPI.db.board)
   if type(d) ~= "table" then return end
   if (d.lowLevels == true) == (v == true) then return end
-   
+
   local chip = board and rawget(board, "lowChip")
   if type(chip) == "table" and chip.GetScript and type(chip:GetScript("OnClick")) == "function" then
     pcall(chip:GetScript("OnClick"), chip, "LeftButton")
@@ -226,8 +226,8 @@ local function ownPoints()
 end
 SU.OwnPoints = ownPoints
 local function chex(t, h) return "|cff" .. h .. tostring(t) .. "|r" end
- 
- 
+
+
 local function ownClass()
   local _, c = HPI.Safe(UnitClass, "player")
   c = HPI.Plain(c, "string")
@@ -248,7 +248,7 @@ function HPI.SetupOwnSummary()
   if card and num(card.points) then
     out.points = card.points
     out.pointsText = HPI.Thousands and HPI.Thousands(card.points) or tostring(card.points)
-    out.pointsHex = (HPI.RatScoreHexFor and HPI.RatScoreHexFor(card.points, card.class, card.spec)) or  
+    out.pointsHex = (HPI.RatScoreHexFor and HPI.RatScoreHexFor(card.points, card.class, card.spec)) or
       (HPI.RatScoreHex and HPI.RatScoreHex(card.points)) or "ffffff"
   end
   if card and num(card.ilvl) then out.ilvl = card.ilvl end
@@ -266,7 +266,7 @@ local function lowCount()
   return low, n
 end
 
- 
+
 SU.OPTIONS = {
   roleTank = { label = "Tank", line = "You tank: Armor, Stamina and Defense first on cards." },
   roleHealer = { label = "Healer", line = "You heal: Healing power and Mana first on cards." },
@@ -285,14 +285,14 @@ SU.OPTIONS = {
       return p and ("Your own tooltip would read " .. HPI.BRAND .. " " .. p .. ".") or
         ("Hover a player: " .. HPI.BRAND .. ", item level and spec.")
     end },
-   
+
   weightsUse = { label = "Use my weights", line = "Scores use the weights you saved in the Weights tab (where you saved any).",
     get = function() local m = HPI.WeightsMineDB and HPI.WeightsMineDB(); return m ~= nil and m.use ~= false end,
     set = function(v) if HPI.WeightsUseMine then HPI.WeightsUseMine(v == true) end end },
   weightsShare = { label = "Share my weights", line = "The Weights tab shows a code you can paste to a friend.",
     get = function() local m = HPI.WeightsMineDB and HPI.WeightsMineDB(); return m ~= nil and m.share == true end,
     set = function(v) if HPI.WeightsShareOn then HPI.WeightsShareOn(v == true) end end },
-   
+
   zonesAnswer = { label = "Answer layer asks", line = "A " .. HPI.BRAND .. " user's ask to join your layer shows; " ..
     "you pick yes or no.",
     get = function() local LA = HPI.LayerAsk; return not (LA and LA.AnswersOn) or LA.AnswersOn() == true end,
@@ -335,8 +335,8 @@ SU.OPTIONS = {
   zoneFinder = { label = "Zone finder", line = "Shows where players you know were last seen, by zone.",
     get = function() return settings().zoneFinder ~= false end, set = function(v) setBool("zoneFinder", v) end },
 }
- 
- 
+
+
 function HPI.SetupClassRoles(class)
   return SU.CLASS_ROLES[class or ownClass() or ""] or SU.ROLES
 end
@@ -362,7 +362,7 @@ local function roleOn(r)
   if SU.draft then return SU.draft[r] == true end
   return settings()[SU.ROLE_KEY[r]] == true
 end
- 
+
 local function saveRoles(flip)
   local list = HPI.SetupClassRoles()
   local vals = {}
@@ -382,7 +382,7 @@ for _, r in ipairs(SU.ROLES) do
   o.get = function() return roleOn(r) end
   o.set = function(v) if roleOn(r) ~= (v == true) then saveRoles(r) end end
 end
- 
+
 function HPI.SetupShownRoles()
   local out = {}
   for _, r in ipairs(SU.ROLES) do out[r] = roleOn(r) end
@@ -394,18 +394,19 @@ function HPI.SetupShownRoles()
 end
 
 function HPI.SetupOption(id) return SU.OPTIONS[id] end
- 
+
 function HPI.SetupToggle(id)
   local o = SU.OPTIONS[id]
   if not (o and o.get and o.set) or not HPI.db then return nil end
   local v = not o.get()
   local ok, err = pcall(o.set, v)
+  if not ok and HPI.CaptureError then pcall(HPI.CaptureError, "setup", err) end
   if not ok and not SU.errorShown then SU.errorShown = true; HPI.Print("setup error (shown once): " .. tostring(err)) end
   told(id, o.get())
   return o.get()
 end
 
- 
+
 local B = HPI.BRAND
 SU.PAGES = {
   { id = "welcome", title = "Welcome to " .. B, lines = {
@@ -441,8 +442,8 @@ SU.PAGES = {
 SU.INDEX = {}
 for i, p in ipairs(SU.PAGES) do SU.INDEX[p.id] = i end
 
- 
- 
+
+
 SU.HELP = {
   roleTank = { "I tank", "Your cards show Armor, Stamina and Defense first.", "Tank numbers lead on cards.", "Cards keep their usual order." },
   roleHealer = { "I heal", "Your cards show Healing power and Mana first; the board opens on Healers.",
@@ -482,7 +483,7 @@ if type(HPI.SETTING_ORDER) == "table" then
     if not inOrder[id] and HPI.SETTING_SPEC and HPI.SETTING_SPEC[id] then HPI.SETTING_ORDER[#HPI.SETTING_ORDER + 1] = id end
   end
 end
- 
+
 local setOrig = HPI.SetSetting
 SU.SetSettingOrig = setOrig
 if type(setOrig) == "function" then
@@ -498,7 +499,7 @@ if type(setOrig) == "function" then
   end
 end
 
- 
+
 function HPI.SetupPageOptions(i)
   local p = SU.PAGES[i]
   if not p then return {} end
@@ -508,14 +509,14 @@ function HPI.SetupPageOptions(i)
   return out
 end
 
- 
+
 function HPI.SetupPageLines(i)
   local p = SU.PAGES[i]
   if not p then return {} end
   local out = {}
   for _, l in ipairs(p.lines or {}) do out[#out + 1] = l end
   if p.id == "welcome" then
-     
+
     local me = HPI.SetupOwnSummary()
     if me.pointsText then
       out[#out + 1] = "Your " .. B .. " now: " .. chex(me.pointsText, me.pointsHex) ..
@@ -546,7 +547,7 @@ function HPI.SetupPageLines(i)
   return out
 end
 
- 
+
 function HPI.SetupState()
   local d = db()
   if not d then return nil end
@@ -560,13 +561,13 @@ end
 local function markDone(how)
   local st = HPI.SetupState()
   if not st then return end
-  if st.done and how == "closed" then return end  
+  if st.done and how == "closed" then return end
   st.done, st.how, st.v, st.t = true, how, SU.VERSION, HPI.Now()
 end
 SU.MarkDone = markDone
 
 SU.page = 1
- 
+
 function HPI.SetupOpen(why, i)
   if not HPI.db then return false end
   i = num(i) and SU.PAGES[i] and i or 1
@@ -586,7 +587,7 @@ function HPI.SetupShown() return type(HPI.SetupViewShown) == "function" and HPI.
 function HPI.SetupPage() local p = SU.PAGES[SU.page]; return SU.page, p and p.id end
 function HPI.SetupFrame() return type(HPI.SetupViewFrame) == "function" and HPI.SetupViewFrame() or nil end
 
- 
+
 function HPI.SetupGo(i)
   if not SU.PAGES[i] then return false end
   if SU.page ~= i then SU.tour = nil end
@@ -597,12 +598,12 @@ function HPI.SetupGo(i)
 end
 function HPI.SetupNext()
   local p = SU.PAGES[SU.page]
-  if p and p.id == "role" and SU.draft then saveRoles() end  
+  if p and p.id == "role" and SU.draft then saveRoles() end
   if SU.page >= #SU.PAGES then return HPI.SetupEnd("finished") end
   return HPI.SetupGo(SU.page + 1)
 end
 function HPI.SetupBack() if SU.page > 1 then return HPI.SetupGo(SU.page - 1) end return false end
- 
+
 function HPI.SetupEnd(how)
   markDone(how)
   SU.closing = true
@@ -615,13 +616,13 @@ function HPI.SetupEnd(how)
   else HPI.Print("Setup closed. " .. again) end
   return true
 end
- 
+
 function HPI.SetupOnHide()
   if SU.closing or SU.fightHide then return end
   HPI.SetupEnd("closed")
 end
- 
- 
+
+
 function HPI.SetupOpenCard()
   local key = HPI.OwnKey and HPI.OwnKey()
   if not key then return false, "Your name is not readable yet; try again in a moment." end
@@ -634,18 +635,18 @@ function HPI.SetupOpenCard()
   return true
 end
 
- 
+
 function HPI.SetupExtra()
   local p = SU.PAGES[SU.page]
   if not p then return end
   if p.id == "records" and HPI.PlayRecordSound then pcall(HPI.PlayRecordSound) end
   if p.id == "role" then return HPI.SetupOpenRoles() end
 end
- 
+
 SU.ROLE_BOARD = { tank = "tank", healer = "heal", damage = "dps" }
 function HPI.SetupOpenRoles()
   if not HPI.RoleBoardOpen then return false, "The Roles tab is not loaded." end
-  local main = HPI.SetupShownRoles().main  
+  local main = HPI.SetupShownRoles().main
   local pick = main and SU.ROLE_BOARD[main] or nil
   local ok = pcall(HPI.RoleBoardOpen, pick)
   if not ok then return false, "The Roles tab did not open." end
@@ -653,8 +654,8 @@ function HPI.SetupOpenRoles()
   return true
 end
 
- 
- 
+
+
 local function ownKeyOr()
   local key = HPI.OwnKey and HPI.OwnKey()
   if not key then return nil, "Your name is not readable yet; try again in a moment." end
@@ -688,22 +689,22 @@ SU.ACTIONS = {
       return ok and r ~= nil
     end },
 }
- 
+
 function HPI.SetupOpenWeights()
   if not HPI.WeightsOpen then return false, "The Weights tab is not loaded." end
   local ok, r, why = pcall(HPI.WeightsOpen)
   if ok and r then SU.tour = "weights"; return true end
   return false, ok and why or "The Weights tab did not open."
 end
- 
+
 function HPI.SetupOpenZones()
   if not HPI.ZonesOpen then return false, "The Zones tab is not loaded." end
   local ok, err = pcall(HPI.ZonesOpen)
   if ok then SU.tour = "zones"; return true end
   return false, "The Zones tab did not open."
 end
- 
- 
+
+
 function HPI.SetupExtras()
   local out = {}
   if HPI.WeightsUseMine and HPI.WeightsMineDB then
@@ -720,7 +721,7 @@ function HPI.SetupExtras()
   end
   return out
 end
- 
+
 function HPI.SetupAction(id)
   local a = SU.ACTIONS[id]
   if not a then return false, "unknown" end
@@ -731,7 +732,7 @@ function HPI.SetupAction(id)
   return ok == true, why
 end
 
- 
+
 local function shownFrame(f) return type(f) == "table" and f.IsShown and f:IsShown() and f or nil end
 local function tabPage(name)
   for _, t in ipairs(HPI.WindowTabs and HPI.WindowTabs() or {}) do if t.name == name then return t.page end end
@@ -743,7 +744,7 @@ function HPI.SetupHighlightTarget(point)
   local winf = HPI.WindowShown and HPI.WindowShown() and HPI.WindowFrame and HPI.WindowFrame() or nil
   local function sh(k) return sheet and shownFrame(rawget(sheet, k)) end
   if point == "stats" then return sh("stats") end
-  if point == "roles" then  
+  if point == "roles" then
     if winf then
       local kids = { pcall(winf.GetChildren, winf) }
       for i = 2, #kids do
@@ -755,7 +756,7 @@ function HPI.SetupHighlightTarget(point)
     end
     return sh("stats")
   end
-  if point == "score" then  
+  if point == "score" then
     local st = sh("stats")
     for _, w in ipairs(st and type(rawget(st, "rows")) == "table" and st.rows or {}) do
       local hit = type(w) == "table" and rawget(w, "hit")
@@ -795,7 +796,7 @@ function HPI.SetupHighlightTarget(point)
   end
   return nil
 end
- 
+
 function HPI.SetupHighlight()
   local p = SU.PAGES[SU.page]
   if not p then return nil end
@@ -804,10 +805,10 @@ function HPI.SetupHighlight()
   return HPI.SetupHighlightTarget(p.point), p.point
 end
 
- 
- 
- 
- 
+
+
+
+
 function HPI.SetupPreviewPlate()
   local me = HPI.SetupOwnSummary()
   local out = { name = me.name or "You", class = me.class, classHex = me.classHex, on = settings().plates == true }
@@ -820,8 +821,8 @@ function HPI.SetupPreviewPlate()
   elseif me.pointsText then out.score, out.hex = me.pointsText, me.pointsHex end
   return out
 end
- 
- 
+
+
 function HPI.SetupPreviewTip()
   local me = HPI.SetupOwnSummary()
   local out = { on = settings().tooltip == true, lines = {} }
@@ -841,7 +842,7 @@ function HPI.SetupPreviewTip()
   end
   return out
 end
- 
+
 function HPI.SetupPreviewRecord()
   local _, _, card = ownSpec()
   local line
@@ -852,7 +853,7 @@ function HPI.SetupPreviewRecord()
   line = line or ("New Prot Warrior record by you: " .. B .. " 1,000")
   return { line = "|cff40c0ff" .. B .. "|r " .. line, sound = settings().recordSound == true }
 end
- 
+
 function HPI.SetupPreviewBoard(n)
   n = n or 5
   local d = HPI.BoardDB and HPI.BoardDB() or (HPI.db and HPI.db.board) or {}
@@ -872,7 +873,7 @@ function HPI.SetupPreviewBoard(n)
   end
   return out
 end
- 
+
 function HPI.SetupPreviewOrder(n)
   n = n or 4
   local roles = HPI.SetupShownRoles()
@@ -897,7 +898,7 @@ function HPI.SetupPreviewOrder(n)
       end
     end
   end
-  if not out.labels[1] and roles.main then  
+  if not out.labels[1] and roles.main then
     local names = {}
     for _, r in ipairs(HPI.STAT_ROWS or {}) do names[r[1]] = r[2] end
     for _, tok in ipairs(SU.FIRST[roles.main] or {}) do
@@ -908,7 +909,7 @@ function HPI.SetupPreviewOrder(n)
   return out
 end
 
- 
+
 local buildOrig = HPI.SettingsBuild
 SU.SettingsBuildOrig = buildOrig
 if type(buildOrig) == "function" then
@@ -929,13 +930,13 @@ if type(buildOrig) == "function" then
   end
 end
 
- 
+
 function HPI.SetupOptionsPanel()
   if SU.panel then return SU.panel end
   if not (UIParent and CreateFrame) then return nil end
-  local f = CreateFrame("Frame", nil, UIParent)  
+  local f = CreateFrame("Frame", nil, UIParent)
   f.name = B
-   
+
   local function fill()
     if rawget(f, "allBtn") then return end
     local logo = f:CreateTexture(nil, "ARTWORK")
@@ -979,7 +980,7 @@ function HPI.SetupOptionsPanel()
   return f
 end
 
- 
+
 local function wrapLayers()
   if SU.layerWrapped then return end
   SU.layerWrapped = true
@@ -996,7 +997,7 @@ local function wrapLayers()
   end
 end
 
- 
+
 local ev = type(CreateFrame) == "function" and CreateFrame("Frame") or nil
 SU.eventFrame = ev
 if ev then
@@ -1027,11 +1028,12 @@ if ev then
         end
       end
     end)
+    if not ok and HPI.CaptureError then pcall(HPI.CaptureError, "setup", err) end
     if not ok and not SU.errorShown then SU.errorShown = true; HPI.Print("setup error (shown once): " .. tostring(err)) end
   end)
 end
 
- 
+
 if HPI.SlashAdd then
   HPI.SlashAdd("setup", function() HPI.SetupOpen("slash", 1) end,
     "/pi setup - the first-run setup again: role, plates, tooltips, sounds, sharing, layers")

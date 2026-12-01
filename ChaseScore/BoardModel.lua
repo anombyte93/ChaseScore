@@ -1,43 +1,43 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 HPI.MAX_LEVEL = HPI.MAX_LEVEL or 60
 local TABS = { points = true, ilvl = true, week = true, alltime = true, recent = true }
- 
- 
- 
+
+
+
 
 local function num(v) return type(v) == "number" and v == v end
 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
 HPI.BOARD_MIN_LEVEL = HPI.BOARD_MIN_LEVEL or 10
 HPI.BOARD_ABOUT_MISSING = HPI.BOARD_ABOUT_MISSING or 3
 
- 
- 
+
+
 local aboutMemo = setmetatable({}, { __mode = "k" })
 local function aboutPoints(card)
   if type(card) ~= "table" or not card.partial or type(card.totals) ~= "table" then return nil end
@@ -58,10 +58,10 @@ local function aboutPoints(card)
 end
 HPI.BoardAboutPoints = aboutPoints
 
- 
- 
- 
- 
+
+
+
+
 local function pick(card, cur, wv, insp)
   local okCard = type(card) == "table" and not card.partial and (num(card.points) or num(card.ilvl))
   local okCur = type(cur) == "table" and num(cur.t)
@@ -104,15 +104,15 @@ function HPI.BoardRows(db, opts)
   local by = type(db.snaps) == "table" and type(db.snaps.by) == "table" and db.snaps.by or {}
   local search = type(opts.search) == "string" and opts.search:lower():gsub("^%s+", ""):gsub("%s+$", "") or ""
   local maxLevel = HPI.MAX_LEVEL
-   
+
   local minLevel = opts.minLevel
   if minLevel == nil then minLevel = HPI.BOARD_MIN_LEVEL end
   if not num(minLevel) then minLevel = 0 end
   meta.lowHidden, meta.about = 0, 0
   local own = type(opts.own) == "table" and opts.own or nil
   local ownKey = own and own.key
-   
-   
+
+
   local ownSet = {}
   if type(ownKey) == "string" then ownSet[ownKey:lower()] = true end
   for _, k in ipairs(own and type(own.keys) == "table" and own.keys or {}) do
@@ -120,14 +120,14 @@ function HPI.BoardRows(db, opts)
   end
 
   local sep = HPI.NameSep and HPI.NameSep() or " "
-   
+
   local guildOpt = type(opts.guild) == "string" and opts.guild ~= "" and opts.guild or nil
-  local lastSeen = HPI.LastSeen  
+  local lastSeen = HPI.LastSeen
   local function consider(key, who, class, level, card, rel, src, sharer, isSelf, guild)
     local e = by[key]
-     
+
     local cur = type(e) == "table" and (e.cur or (type(e.marks) == "table" and e.marks[#e.marks])) or nil
-     
+
     local insp = not isSelf and type(who.inspect) == "table" and who.inspect or nil
     local from, t, ptsOk, about = pick(card, cur, wv, insp)
     if not from then return end
@@ -143,9 +143,9 @@ function HPI.BoardRows(db, opts)
       r.reading = type(from.need) == "table" and #from.need or nil
     end
     if from.ilvlPartial == true and r.ilvl then r.ilvlAbout = true end
-    if lastSeen then  
+    if lastSeen then
       local ls = lastSeen(who)
-      if ls then r.zone, r.sub, r.seenT, r.seenBy, r.seenAny, r.layer = ls.zone, ls.sub, ls.t, ls.by, true, ls.layer end  
+      if ls then r.zone, r.sub, r.seenT, r.seenBy, r.seenAny, r.layer = ls.zone, ls.sub, ls.t, ls.by, true, ls.layer end
     end
     if e then
       local pr = HPI.SnapProgress(db, key, mode, true)
@@ -173,7 +173,7 @@ function HPI.BoardRows(db, opts)
 
   for key, p in pairs(type(db.players) == "table" and db.players or {}) do
     if type(p) == "table" and not (type(key) == "string" and ownSet[key:lower()]) then
-      consider(key, p, p.class, p.level, p.pts, p.rel, p.src, p.by, false, p.guild)  
+      consider(key, p, p.class, p.level, p.pts, p.rel, p.src, p.by, false, p.guild)
     end
   end
   if own and ownKey then
@@ -183,7 +183,7 @@ function HPI.BoardRows(db, opts)
   end
 
   local byPoints = prog and opts.class ~= nil
-  local function after(a, b)  
+  local function after(a, b)
     if a.t ~= b.t then return (a.t or 0) > (b.t or 0) end
     local an, bn = a.name or "", b.name or ""
     if an ~= bn then return an < bn end
@@ -200,7 +200,7 @@ function HPI.BoardRows(db, opts)
       end
       return after(a, b)
     end
-   
+
   elseif tab == "points" then
     cmp = function(a, b)
       local pa, pb = a.points, b.points
@@ -223,8 +223,8 @@ function HPI.BoardRows(db, opts)
       return after(a, b)
     end
   else
-     
-     
+
+
     cmp = function(a, b)
       local ga = (byPoints and a.dPoints) and 0 or 1
       local gb = (byPoints and b.dPoints) and 0 or 1
@@ -246,26 +246,26 @@ function HPI.BoardRows(db, opts)
   return rows, meta
 end
 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 HPI.GUILD_EVERY, HPI.GUILD_MIN, HPI.GUILD_HIST_MAX, HPI.GUILD_HIST_GAP = 5, 3, 26, 7 * 86400
- 
- 
- 
- 
+
+
+
+
 HPI.GUILD_ILVL_TOP = HPI.GUILD_ILVL_TOP or 40
 HPI.GUILD_TOP = HPI.GUILD_TOP or 25
 local function topMean(list, n)
@@ -304,20 +304,20 @@ local function aggregate(db, opts)
     a.seen = a.seen + 1
     if isSelf then a.own = true end
     if class then a.classes[class] = (a.classes[class] or 0) + 1 end
-     
+
     if num(who.guildSize) and (not a.size or who.guildSize > a.size) then a.size = who.guildSize end
     if type(who.guildFaction) == "string" then a.faction = who.guildFaction end
     local e = by[key]
     local cur = type(e) == "table" and (e.cur or (type(e.marks) == "table" and e.marks[#e.marks])) or nil
-     
-     
-     
-     
+
+
+
+
     local insp = not isSelf and type(who.inspect) == "table" and who.inspect or nil
     local from, _, ptsOk, about = pick(card, cur, wv, insp)
     if not from or not (num(from.ilvl) or num(from.points)) then return end
     a.geared = a.geared + 1
-     
+
     local lv = num(level) and level or (num(from.level) and from.level or nil)
     local is60 = lv ~= nil and lv >= maxLevel
     if num(from.ilvl) then
@@ -374,8 +374,8 @@ local function aggregate(db, opts)
   end
   local list = {}
   for _, a in pairs(agg) do
-     
-     
+
+
     local avgI, nI = topMean(a.lI, HPI.GUILD_ILVL_TOP)
     local avgP, nP = topMean(a.lP, HPI.GUILD_TOP)
     local r = { guild = a.guild, seen = a.seen, geared = a.geared, classes = a.classes, roles = a.roles,
@@ -390,7 +390,7 @@ local function aggregate(db, opts)
   return list
 end
 
- 
+
 function HPI.GuildHistNote(db, guild, avgIlvl, geared, now)
   if type(db) ~= "table" or type(guild) ~= "string" or not num(avgIlvl) or not num(now) then return end
   if type(db.guildHist) ~= "table" then db.guildHist = {} end
@@ -460,7 +460,7 @@ function HPI.GuildRows(db, opts)
   return rows, { total = #list, ranked = ranked, shown = #rows }
 end
 
- 
+
 function HPI.GuildWeekText(w)
   if type(w) ~= "table" or not num(w.dIlvl) then return "" end
   local v = math.floor(w.dIlvl * 10 + 0.5) / 10
@@ -468,25 +468,25 @@ function HPI.GuildWeekText(w)
   return s .. " item level, " .. w.n .. (w.n == 1 and " player" or " players")
 end
 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 HPI.RECORD_RECENT = 10
 local STAT_WORD = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit",
   ATTACK_POWER = "Attack power", SPELL_POWER = "Spell power", HEALING = "Healing", CRIT = "Crit", HIT = "Hit",
   DEFENSE = "Defense", ARMOR = "Armor",
-   
-   
+
+
   FIRE_RES = "Fire resistance", NATURE_RES = "Nature resistance", FROST_RES = "Frost resistance",
   SHADOW_RES = "Shadow resistance", ARCANE_RES = "Arcane resistance", EXPERTISE = "Expertise", WEAPON_SKILL = "Weapon skill" }
 HPI.RECORD_STAT_WORD = STAT_WORD
- 
+
 STAT_WORD.AP_TOTAL = "Total attack power"
 local STAT_ORDER = { "STR", "AGI", "STA", "INT", "SPI", "ATTACK_POWER", "AP_TOTAL", "SPELL_POWER", "HEALING", "CRIT", "HIT",
-  "DEFENSE", "ARMOR", "FIRE_RES", "NATURE_RES", "FROST_RES", "SHADOW_RES", "ARCANE_RES", "EXPERTISE", "WEAPON_SKILL" }  
+  "DEFENSE", "ARMOR", "FIRE_RES", "NATURE_RES", "FROST_RES", "SHADOW_RES", "ARCANE_RES", "EXPERTISE", "WEAPON_SKILL" }
 local CLASS_ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 
 local function agoText(sec)
@@ -498,7 +498,7 @@ local function agoText(sec)
 end
 HPI.RecordAgoText = agoText
 
- 
+
 function HPI.RecordHeldText(t, now)
   if not (num(t) and num(now)) then return "" end
   local s = now - t
@@ -576,7 +576,7 @@ function HPI.RecordRows(db, opts)
   out.specs = specs
   if bestP then bestP.kind, bestP.label = "points", HPI.BRAND; out.top[#out.top + 1] = bestP end
   if bestI then bestI.kind, bestI.label = "ilvl", "Item level"; out.top[#out.top + 1] = bestI end
-   
+
   local by = type(db.snaps) == "table" and type(db.snaps.by) == "table" and db.snaps.by or {}
   local week
   for key in pairs(by) do
@@ -593,7 +593,7 @@ function HPI.RecordRows(db, opts)
     end
   end
   if week then week.held = HPI.RecordHeldText(week.t, now); out.top[#out.top + 1] = week end
-   
+
   local pvp, kills
   for key, p in pairs(players) do
     local h = type(p) == "table" and type(p.inspect) == "table" and type(p.inspect.honor) == "table" and p.inspect.honor
@@ -603,7 +603,7 @@ function HPI.RecordRows(db, opts)
           name = HPI.FullName and HPI.FullName(p) or p.name, class = p.class,
           shared = (p.src == "sync" or p.src == "self") or nil }
       end
-      local rk = HPI.PvpRank and HPI.PvpRank(h.rank) or (num(h.rank) and h.rank > 0 and h.rank or nil)  
+      local rk = HPI.PvpRank and HPI.PvpRank(h.rank) or (num(h.rank) and h.rank > 0 and h.rank or nil)
       if rk and (not pvp or rk > pvp.v) then pvp = tile("pvp", "PvP rank", rk) end
       if num(h.lifetimeHK) and h.lifetimeHK > 0 and (not kills or h.lifetimeHK > kills.v) then
         kills = tile("kills", "Honorable kills", h.lifetimeHK)
@@ -613,7 +613,7 @@ function HPI.RecordRows(db, opts)
   for _, t in ipairs({ pvp, kills }) do
     if t then t.held = HPI.RecordHeldText(t.t, now); out.top[#out.top + 1] = t end
   end
-   
+
   local first = opts.class or own.class
   local classes = {}
   for c in pairs(type(rec.class) == "table" and rec.class or {}) do classes[#classes + 1] = c end
@@ -630,7 +630,7 @@ function HPI.RecordRows(db, opts)
     end
     if list[1] then out.stats[#out.stats + 1] = { class = c, list = list } end
   end
-   
+
   local log = rec.log
   if type(log) ~= "table" then
     out.recentEmpty = "Records broken from now on show here."

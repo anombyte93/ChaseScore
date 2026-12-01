@@ -1,5 +1,5 @@
- 
- 
+
+
 local ADDON, HPI = ...
 
 local function cfgID()
@@ -8,7 +8,7 @@ local function cfgID()
   return -1
 end
 
- 
+
 local function distinct(list)
   local set, out = {}, {}
   for _, v in ipairs(list) do if not set[v] then set[v] = true; out[#out + 1] = v end end
@@ -16,10 +16,10 @@ local function distinct(list)
   return out
 end
 
- 
- 
- 
- 
+
+
+
+
 local function readConfig(id, wantLayout)
   local CT = C_Traits
   if type(CT) ~= "table" then return nil end
@@ -52,7 +52,7 @@ local function readConfig(id, wantLayout)
   local field = "bought"
   if total == 0 then field = "active" end
 
-   
+
   local xs = {}
   for i, n in ipairs(nodes) do xs[i] = n.x end
   xs = distinct(xs)
@@ -87,12 +87,12 @@ local function readConfig(id, wantLayout)
         if tier == 7 then capstone[t] = true end
       end
     end
-    if #rows < 7 then capstone[t] = nil end  
+    if #rows < 7 then capstone[t] = nil end
   end
-   
-   
-   
-   
+
+
+
+
   local ranks, trees, drawn, all = {}, {}, {}, {}
   local step = median > 0 and median or 1
   local function spellOf(n)
@@ -129,14 +129,14 @@ local function readConfig(id, wantLayout)
     draw = join(drawn) }, wantLayout and join(all) or nil
 end
 
- 
+
 function HPI.ReadTalents(wantLayout)
   if not HPI.FlagLive("talents") then return nil end
   if type(C_Traits) ~= "table" or HPI.Safe(C_Traits.HasValidInspectData) ~= true then return nil end
   return readConfig(cfgID(), wantLayout)
 end
 
- 
+
 function HPI.ReadOwnTalents(wantLayout)
   local CC = type(C_ClassTalents) == "table" and C_ClassTalents or nil
   local id = CC and HPI.Safe(CC.GetActiveConfigID)
@@ -144,7 +144,7 @@ function HPI.ReadOwnTalents(wantLayout)
   return readConfig(id, wantLayout)
 end
 
- 
+
 function HPI.TalentLayoutPut(db, class, layout)
   if type(db) ~= "table" or type(class) ~= "string" or type(layout) ~= "string" then return false end
   local n = 0
@@ -155,7 +155,7 @@ function HPI.TalentLayoutPut(db, class, layout)
   return true
 end
 
- 
+
 function HPI.TalentLayoutWanted(db, class)
   local L = type(db) == "table" and type(db.talentLayout) == "table" and db.talentLayout[class]
   if type(L) ~= "table" or type(L.draw) ~= "string" then return true end
@@ -164,7 +164,7 @@ function HPI.TalentLayoutWanted(db, class)
   return build ~= nil and L.b ~= nil and L.b ~= build
 end
 
- 
+
 function HPI.TalentLayout(db, class)
   local out = {}
   local L = type(db) == "table" and type(db.talentLayout) == "table" and db.talentLayout[class]
@@ -180,8 +180,8 @@ function HPI.TalentLayout(db, class)
   return out
 end
 
- 
- 
+
+
 function HPI.TalentDraw(tal)
   local out = {}
   local s = type(tal) == "table" and tal.draw

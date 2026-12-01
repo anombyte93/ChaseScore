@@ -1,50 +1,50 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
- 
- 
- 
- 
- 
+
+
+
+
+
 HPI.GUILD_QUALIFY = 10
 HPI.GUILD_TOP, HPI.GUILD_RANKED, HPI.GUILD_ILVL_TOP, HPI.GUILD_MIN = 10, 10, 10, 10
 
 local WHITE, GREY, DIM, GOLD, GREEN, YELLOW, RED = "ffffff", "8a8a8a", "a0a0a0", "ffd100", "40ff40", "e0c040", "ff6060"
 local CROWN = "Interface\\GroupFrame\\UI-Group-LeaderIcon"
 local DOT = " \194\183 "
-HPI.NATIVE_RECORDS = 3  
-HPI.NATIVE_MAX = 30     
+HPI.NATIVE_RECORDS = 3
+HPI.NATIVE_MAX = 30
 
 local function num(v) return type(v) == "number" and v == v end
 local function str(v) return type(v) == "string" and v ~= "" end
 local function c(hex, s) return "|cff" .. (hex or WHITE) .. tostring(s) .. "|r" end
 local function settings() return HPI.db and HPI.db.settings or HPI.DEFAULTS.settings end
 
- 
+
 do
   local D = HPI.DEFAULTS and HPI.DEFAULTS.settings
   if D then
-    D.tooltipBox = false      
-    D.guildColor = true       
-    D.inspect60First = true   
-    D.inspectFast = true      
-    D.inspectFreshMin = 300   
+    D.tooltipBox = false
+    D.guildColor = true
+    D.inspect60First = true
+    D.inspectFast = true
+    D.inspectFreshMin = 300
   end
   local S = HPI.SETTING_SPEC
   if S then
@@ -96,7 +96,7 @@ do
   end
 end
 
- 
+
 do
   local build, refresh = HPI.SettingsBuild, HPI.SettingsRefresh
   local function paint(page)
@@ -139,13 +139,13 @@ do
   HPI.NativeQueuePaint = paint
 end
 
- 
+
 function HPI.NativeWanted()
   local st = settings()
   return st.tooltip ~= false and st.tooltipBox ~= true
 end
 
- 
+
 function HPI.ShortAge(sec)
   if not num(sec) or sec < 0 then sec = 0 end
   if sec < 3600 then return math.max(1, math.floor(sec / 60)) .. "m" end
@@ -156,7 +156,7 @@ end
 local STAT_SHORT = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit",
   ATTACK_POWER = "AP", SPELL_POWER = "Spell power", HEALING = "Healing", CRIT = "Crit", HIT = "Hit", DEFENSE = "Defense",
   ARMOR = "Armor", AP_TOTAL = "Total AP" }
- 
+
 function HPI.RecordShort(id)
   if not str(id) then return nil end
   local kind, class, x = id:match("^(%a+):([^:]+):(.+)$")
@@ -166,10 +166,10 @@ function HPI.RecordShort(id)
   return nil
 end
 
- 
- 
- 
- 
+
+
+
+
 local function recVal(tok, v)
   if not num(v) then return nil end
   if tok == "points" then return HPI.Thousands and HPI.Thousands(math.floor(v + 0.5)) or tostring(math.floor(v + 0.5)) end
@@ -215,14 +215,14 @@ function HPI.RecordValueText(id, self)
   end
   return text
 end
- 
+
 function HPI.RecordLineText(r, now, self)
   local held = r.since and (DOT .. HPI.ShortAge(now - r.since)) or ""
   local val = HPI.RecordValueText(r.id, self)
   return HPI.RecordIcons(r.id, false) .. " " .. c(GOLD, (HPI.RecordShort(r.id) or "Record") .. (val and (" " .. val) or "") .. held)
 end
 
- 
+
 function HPI.RecordIcons(id, former)
   local out = ""
   if type(HPI.BadgeIcon) == "function" then
@@ -243,7 +243,7 @@ function HPI.RecordIcons(id, former)
   return "|T" .. CROWN .. ":0|t"
 end
 
- 
+
 local KIND_ORDER = { points = 1, ilvl = 2, stat = 3 }
 function HPI.NativeRecords(key, guid, now)
   local db = HPI.db
@@ -280,7 +280,7 @@ function HPI.NativeRecords(key, guid, now)
   return out
 end
 
- 
+
 function HPI.EnchantSummary(card)
   if type(card) ~= "table" then return nil end
   local bis, other, empty, total = 0, 0, 0, 0
@@ -309,8 +309,8 @@ local function hasItems(p)
   return type(items) == "table" and next(items) ~= nil
 end
 
- 
- 
+
+
 function HPI.NativeLines(unit, shift)
   if not HPI.db then return nil end
   local guid = HPI.Plain(HPI.Safe(UnitGUID, unit), "string")
@@ -339,7 +339,7 @@ function HPI.NativeLines(unit, shift)
   local guild = HPI.Plain(HPI.Safe(GetGuildInfo, unit), "string") or (p and str(p.guild) and p.guild) or nil
   local ctx = { key = key, guid = guid, guild = guild, self = self }
 
-   
+
   local ilvlR
   if type(card) == "table" and num(card.ilvl) then
     ilvlR = "iLvl " .. (card.ilvlPartial and "~" or "") .. (HPI.IlvlText and HPI.IlvlText(card.ilvl) or tostring(card.ilvl))
@@ -359,7 +359,7 @@ function HPI.NativeLines(unit, shift)
     if few and not card.guessed then text = text .. c(GREY, " (few seen)") end
     add(text, nil, ilvlR, WHITE)
     ctx.rank, ctx.n, ctx.pct = rank, n, pct
-    if not card.guessed then  
+    if not card.guessed then
       local v = HPI.RankValue and HPI.RankValue(p or {}, card) or card.points
       ctx.value = num(v) and v or card.points
     end
@@ -372,15 +372,15 @@ function HPI.NativeLines(unit, shift)
   else
     add(c(GREY, HPI.BRAND .. " not known yet"))
   end
-   
+
   local ench = HPI.EnchantSummary(card)
   if ench then add(ench) end
-   
+
   local recs = HPI.NativeRecords(key, guid, now)
   local maxCur = shift and 8 or HPI.NATIVE_RECORDS
   for i, r in ipairs(recs.cur) do
     if i > maxCur then add(c(GOLD, "+" .. (#recs.cur - maxCur) .. " more records")); break end
-    add(HPI.RecordLineText(r, now, self))  
+    add(HPI.RecordLineText(r, now, self))
   end
   local maxFormer = shift and 3 or 1
   for i, r in ipairs(recs.former) do
@@ -389,17 +389,17 @@ function HPI.NativeLines(unit, shift)
       HPI.ShortAge(now - r.lost) .. " ago"))
   end
   ctx.records = #recs.cur
-   
+
   if not self and key and HPI.ProfsNativeLine then
     local okp, pl = pcall(HPI.ProfsNativeLine, key, p, now)
     if okp and type(pl) == "table" then lines[#lines + 1] = pl end
   end
-   
+
   if not self and key and HPI.ReviewLine then
     local okr, rl = pcall(HPI.ReviewLine, key, shift and 120 or 60)
     if okr and type(rl) == "table" then lines[#lines + 1] = rl end
   end
-   
+
   local with
   if not self and key and HPI.db.settings.interactHover ~= false and HPI.InteractSummaryFor then
     local oks, sm = pcall(HPI.InteractSummaryFor, key, now)
@@ -417,7 +417,7 @@ function HPI.NativeLines(unit, shift)
     if okr and type(rows) == "table" then for _, r in ipairs(rows) do lines[#lines + 1] = r end end
   end
 
-   
+
   if num(ctx.rank) and num(ctx.n) then
     local w = HPI.PercentileWords and HPI.PercentileWords(ctx.pct)
     add(c(DIM, "#" .. ctx.rank .. " of " .. ctx.n .. " seen" .. (w and (DOT .. w .. " of level 60s") or "")))
@@ -426,14 +426,14 @@ function HPI.NativeLines(unit, shift)
   if gs then
     local gt = "Guild " .. HPI.BRAND .. " " .. HPI.Thousands(math.floor(gs.avg + 0.5)) .. ", top " .. gs.n
     if gs.ranked then gt = gt .. DOT .. "#" .. gs.rank .. " of " .. gs.of .. " guilds"
-    else gt = gt .. " of " .. gs.seen .. " seen (" .. HPI.GUILD_RANKED .. " to rank)" end  
+    else gt = gt .. " of " .. gs.seen .. " seen (" .. HPI.GUILD_RANKED .. " to rank)" end
     add(c(gs.hex or DIM, gt))
   end
   if type(card) == "table" and HPI.EnchantRows then
     local ok, er = pcall(HPI.EnchantRows, card)
     if ok and type(er) == "table" then for _, r in ipairs(er) do lines[#lines + 1] = r end end
   end
-   
+
   local function more(fname, ...)
     if not (key and type(HPI[fname]) == "function") then return end
     local ok, rows = pcall(HPI[fname], ...)
@@ -456,10 +456,10 @@ function HPI.NativeLines(unit, shift)
   return lines, ctx
 end
 
- 
+
 local function rgb(hex) if HPI.RGB then return HPI.RGB(hex or WHITE) end return 1, 1, 1 end
 
- 
+
 function HPI.NativeGuildLine(tooltip, guild, value)
   if not str(guild) or settings().guildColor == false then return false end
   local hex = HPI.GuildHex and HPI.GuildHex(guild)
@@ -471,7 +471,7 @@ function HPI.NativeGuildLine(tooltip, guild, value)
     local fs = _G[name .. "TextLeft" .. i]
     local t = fs and HPI.Plain(HPI.Safe(fs.GetText, fs), "string")
     if t and t:find(guild, 1, true) and not t:find("|cff", 1, true) then
-       
+
       local mark
       local okp, rk, of = pcall(HPI.GuildPlace or function() end, guild, value)
       if okp and num(rk) and num(of) then mark = "#" .. rk .. " in guild of " .. of
@@ -493,8 +493,8 @@ function HPI.NativeTipAdd(tooltip, unit)
   if not tooltip or type(unit) ~= "string" then return false end
   local guid = HPI.Plain(HPI.Safe(UnitGUID, unit), "string")
   if not guid then return false end
-   
-   
+
+
   local count = function() return tonumber(HPI.Safe(tooltip.NumLines, tooltip)) or 0 end
   local n0 = tooltip.hpiNativeN
   if tooltip.hpiNative == guid and type(n0) == "number" and n0 > 0 and count() >= n0 then return false end
@@ -512,12 +512,12 @@ function HPI.NativeTipAdd(tooltip, unit)
       tooltip:AddLine(l.text, r, g, b, false)
     end
   end
-  pcall(tooltip.Show, tooltip)  
+  pcall(tooltip.Show, tooltip)
   tooltip.hpiNativeN = count()
   return true
 end
 
- 
+
 do
   local hook = HPI.HookTooltip
   HPI.HookTooltip = function(...)

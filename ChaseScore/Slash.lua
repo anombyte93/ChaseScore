@@ -1,5 +1,5 @@
- 
- 
+
+
 local ADDON, HPI = ...
 
 local function say(msg) if HPI.Print then HPI.Print(msg) end end
@@ -9,13 +9,13 @@ local function refresh()
   if HPI.PlatesRefresh then HPI.PlatesRefresh() end
 end
 
- 
+
 function HPI.SetRating(key, rating)
   local p = key and HPI.db and HPI.db.players[key]
   if not p then return false end
   if rating ~= "good" and rating ~= "bad" then rating = nil end
   p.rating = rating
-  if HPI.StarsDirty then HPI.StarsDirty(key) end  
+  if HPI.StarsDirty then HPI.StarsDirty(key) end
   refresh()
   return true
 end
@@ -29,11 +29,11 @@ function HPI.SetNote(key, text)
   return true
 end
 
- 
+
 function HPI.SetSetting(key, value)
   local spec = HPI.SETTING_SPEC and HPI.SETTING_SPEC[key]
   if not spec then return false, "unknown setting: " .. tostring(key) end
-  if spec.kind == "choice" then  
+  if spec.kind == "choice" then
     local v = type(value) == "string" and value:lower() or nil
     local okv = false
     for _, w in ipairs(spec.values) do if w == v then okv = true end end
@@ -76,7 +76,7 @@ function HPI.SetFlag(name, value)
   return true
 end
 
- 
+
 function HPI.CurrentKey()
   local id = HPI.Identity and HPI.Identity("target")
   if id then
@@ -86,8 +86,8 @@ function HPI.CurrentKey()
   return HPI.cardKey
 end
 
- 
-local recIlvlText  
+
+local recIlvlText
 local HELP = {
   "/pi - the window, with your target's card (or the last player shown)",
   "/pi <name> | /pi card <name> - the card for a stored player",
@@ -122,7 +122,7 @@ local HELP = {
   "/pi forget <name> | /pi wipe confirm",
 }
 
- 
+
 local function snapLine(s)
   local bits = {}
   if type(s.ilvl) == "number" then bits[#bits + 1] = "item level " .. recIlvlText(s.ilvl) end
@@ -137,7 +137,7 @@ local function signed(v, fmt)
 end
 local function cmdSnaps(key)
   local p = HPI.db.players[key]
-  local name = p and HPI.FullName(p) or key  
+  local name = p and HPI.FullName(p) or key
   local L = HPI.SnapList(HPI.db, key)
   if not L.cur then say(name .. ": no snapshots yet (the first look at a player makes one)"); return end
   say(name .. ": " .. #L.marks .. (#L.marks == 1 and " weekly snapshot" or " weekly snapshots"))
@@ -157,10 +157,10 @@ local function cmdSnaps(key)
   end
 end
 
- 
+
 local REC_WORD = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit",
   ATTACK_POWER = "Attack power", SPELL_POWER = "Spell power", HEALING = "Healing", CRIT = "Crit", HIT = "Hit",
-  DEFENSE = "Defense", ARMOR = "Armor", AP_TOTAL = "Total attack power" }  
+  DEFENSE = "Defense", ARMOR = "Armor", AP_TOTAL = "Total attack power" }
 local REC_PCT = { CRIT = true, HIT = true }
 local function recIlvl(x) return (string.format("%.1f", math.floor(x * 10 + 0.5) / 10):gsub("%.0$", "")) end
 recIlvlText = recIlvl
@@ -259,7 +259,7 @@ local function cmdProbe()
   end
 end
 
- 
+
 local function hasGear(key)
   local p = HPI.db and HPI.db.players[key]
   local items = type(p) == "table" and type(p.inspect) == "table" and p.inspect.items
@@ -268,7 +268,7 @@ local function hasGear(key)
   return type(list) == "table" and (type(list.cur) == "table" or (type(list.marks) == "table" and list.marks[1] ~= nil))
 end
 
- 
+
 local function openOwn(quiet)
   local key = HPI.OwnKey and HPI.OwnKey()
   if not HPI.SheetOpen then if not quiet then say("The gear sheet is not loaded") end
@@ -282,8 +282,8 @@ local function openOwn(quiet)
 end
 local BOARD_TABS = { players = true, guilds = true, records = true, vet = true, settings = true }
 
- 
- 
+
+
 local BUILTIN = { help = true, inspect = true, note = true, rate = true, seen = true, scan = true, set = true,
   flags = true, flag = true, probe = true, cd = true, plates = true, tooltip = true, score = true, records = true,
   me = true, card = true, board = true, sheet = true, snaps = true, vet = true, stars = true, sync = true,
@@ -306,12 +306,12 @@ function HPI.Slash(msg)
   cmd = (cmd or ""):lower()
   rest = rest or ""
   if cmd == "" then
-     
+
     local key = HPI.CurrentKey()
     if HPI.WindowShow then HPI.OpenCard(key)
     elseif key then HPI.OpenCard(key) else say("no player target and no player shown yet") end
   elseif cmd == "help" then
-     
+
     local function cs(l) return (l:gsub("/pi%f[^%w]", HPI.BRAND_SLASH)) end
     say(HPI.BRAND .. " commands: " .. HPI.BRAND_SLASH .. " (or /pi, /rs)")
     for _, l in ipairs(HELP) do say(cs(l)) end
@@ -358,8 +358,8 @@ function HPI.Slash(msg)
   elseif cmd == "plates" then
     local st = HPI.db.settings
     local word, arg = rest:lower():match("^(%S*)%s*(.-)$")
-     
-     
+
+
     local function recWords()
       local s = HPI.db.settings
       if s.plateStats == "off" then return "off" end
@@ -393,7 +393,7 @@ function HPI.Slash(msg)
     local ok, why = HPI.SetSetting("plates", rest)
     say(ok and ("score on nameplates " .. (HPI.db.settings.plates and "on" or "off")) or ("refused: " .. tostring(why)))
   elseif cmd == "tooltip" then
-     
+
     local v = rest:lower()
     if v == "" then
       say("tooltip: " .. HPI.db.settings.tooltipMode .. " (/pi tooltip full|short)")
@@ -411,7 +411,7 @@ function HPI.Slash(msg)
       local k = HPI.KeyForGUID(id.guid)
       p = k and HPI.db.players[k]
     end
-     
+
     local lines, why = nil, nil
     if p and HPI.PointsLinesFor then lines, why = HPI.PointsLinesFor(p, id.level or p.level) end
     if lines then for _, line in ipairs(lines) do say(line) end; return end
@@ -420,15 +420,15 @@ function HPI.Slash(msg)
   elseif cmd == "records" then
     cmdRecords(rest)
   elseif cmd == "me" and rest:lower() == "sheet" then
-     
+
     openOwn(false)
   elseif cmd == "card" then
-     
+
     if rest == "" then openOwn(false); return end
     local key, why = HPI.FindPlayer(rest)
     if key then HPI.OpenCard(key) else say("/pi card: " .. tostring(why)) end
   elseif cmd == "board" then
-     
+
     local tab = rest:lower()
     if not HPI.BoardToggle then say("The leaderboard is not loaded")
     elseif tab == "" then HPI.BoardToggle()
@@ -439,7 +439,7 @@ function HPI.Slash(msg)
     if rest == "" then key = HPI.CurrentKey() ; why = "target a player or add a name"
     else key, why = HPI.FindPlayer(rest) end
     if not key then say("/pi sheet: " .. tostring(why)); return end
-     
+
     local p = HPI.db.players[key]
     local name = type(p) == "table" and HPI.FullName(p) or key
     if not HPI.SheetOpen then say("The gear sheet is not loaded")
@@ -454,7 +454,7 @@ function HPI.Slash(msg)
     else key, why = HPI.FindPlayer(rest) end
     if not key then say("/pi snaps: " .. tostring(why)); return end
     cmdSnaps(key)
-  elseif cmd == "vet" then  
+  elseif cmd == "vet" then
     if HPI.VetSlash then HPI.VetSlash(rest) else say("The Vet tab is not loaded") end
   elseif cmd == "stars" then
     if HPI.RateShow then HPI.RateShow(true) else say("The stars are not loaded") end
@@ -465,9 +465,9 @@ function HPI.Slash(msg)
     for _, l in ipairs(lines) do
       say("|cff" .. (l.hex or "e8e8e8") .. tostring(l.text) .. "|r" .. (l.right and ("  |cff9a9a9a" .. l.right .. "|r") or ""))
     end
-    openOwn(true)  
+    openOwn(true)
   elseif cmd == "weights" then
-     
+
     if rest:lower() == "build" or not HPI.WeightsOpen then
       for _, line in ipairs(HPI.WeightsLines()) do say(line) end
     else
@@ -478,15 +478,15 @@ function HPI.Slash(msg)
     local st = HPI.QueueStatus()
     say(string.format("queue %d, in flight: %s, gap %.1f s, last drop: %s", st.length, st.inflight or "none", st.gap,
       st.lastDrop and (HPI.AgeText(HPI.Now() - st.lastDrop.t) .. " ago at gap " .. st.lastDrop.gap) or "none"))
-    if HPI.QueueLine then say(HPI.QueueLine()) end  
+    if HPI.QueueLine then say(HPI.QueueLine()) end
   elseif cmd == "forget" then
     local key, why = HPI.FindPlayer(rest)
     if not key then say("not found: " .. tostring(why)); return end
     local p = HPI.db.players[key]
-    local shown = p and HPI.FullName(p) or key  
+    local shown = p and HPI.FullName(p) or key
     if p and p.guid and HPI.byGUID then HPI.byGUID[p.guid] = nil end
     HPI.db.players[key] = nil
-    if HPI.SnapDrop then HPI.SnapDrop(HPI.db, key) end  
+    if HPI.SnapDrop then HPI.SnapDrop(HPI.db, key) end
     if HPI.cardKey == key then HPI.cardKey = nil end
     say("forgot " .. shown)
     refresh()
@@ -495,7 +495,7 @@ function HPI.Slash(msg)
     HPI.db.players = {}
     HPI.byGUID = {}
     HPI.cardKey = nil
-    if HPI.SnapPrune then HPI.SnapPrune(HPI.db) end  
+    if HPI.SnapPrune then HPI.SnapPrune(HPI.db) end
     say("all players deleted")
     refresh()
   elseif ADDED[cmd] then

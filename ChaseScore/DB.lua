@@ -1,35 +1,36 @@
- 
+
 local ADDON, HPI = ...
 
-HPI.SCHEMA = 3  
+HPI.SCHEMA = 3
 HPI.DEFAULTS = {
   settings = {
     tooltip = true, badge = true, badgeX = 0, badgeY = 0,
     autoInspectTarget = true, autoInspectMouseover = true, autoInspectGroup = true,
-    backgroundScan = true, scanInRestArea = true,  
+    backgroundScan = true, scanInRestArea = true,
     minGap = 2.0, freshFor = 1800, seenGap = 600, maxPlayers = 5000, pvpCeiling = false,
-    cdOn = true, cdFriendly = false, cdSize = 16,  
-    plates = true, platesY = 8,  
-    recordSound = true,  
-    tooltipMode = "short",  
-    sync = true, syncShare = true,  
-    recordPopup = true,  
-     
+    cdOn = true, cdFriendly = false, cdSize = 16,
+    plates = true, platesY = 8,
+    recordSound = true,
+    tooltipMode = "short",
+    sync = true, syncShare = true,
+    ratePopup = true,
+    recordPopup = true,
+
     syncFriends = true, vetAsk = true, vetAnswer = true, vetOffer = true,
-  
-     
-     
+
+
+
     plateStats = "records", plateRank = true,
-     
-     
+
+
     platePct = 1,
-     
+
     syncRecords = "popup", syncRecordsMine = true,
   },
-  board = {},  
+  board = {},
   flags = { talents = "auto", honor = "auto", recentAllies = "auto", achievements = "off" },
 }
- 
+
 HPI.SETTING_SPEC = {
   tooltip = { kind = "bool" }, badge = { kind = "bool" },
   badgeX = { kind = "num", min = -2000, max = 2000, step = 5 }, badgeY = { kind = "num", min = -2000, max = 2000, step = 5 },
@@ -43,32 +44,32 @@ HPI.SETTING_SPEC = {
   cdOn = { kind = "bool" }, cdFriendly = { kind = "bool" }, cdSize = { kind = "num", min = 10, max = 40, step = 2 },
   plates = { kind = "bool" }, platesY = { kind = "num", min = -40, max = 80, step = 2 },
   recordSound = { kind = "bool" },
-  recordPopup = { kind = "bool" }, sync = { kind = "bool" }, syncShare = { kind = "bool" },  
+  ratePopup = { kind = "bool" }, recordPopup = { kind = "bool" }, sync = { kind = "bool" }, syncShare = { kind = "bool" },
   syncFriends = { kind = "bool" }, vetAsk = { kind = "bool" }, vetAnswer = { kind = "bool" }, vetOffer = { kind = "bool" },
-  
-  plateRank = { kind = "bool" }, plateStats = { kind = "choice", values = { "records", "all", "off" } },  
-  platePct = { kind = "num", min = 1, max = 10, step = 1 },  
-  syncRecords = { kind = "choice", values = { "off", "line", "popup", "sound" } }, syncRecordsMine = { kind = "bool" },  
-  
+
+  plateRank = { kind = "bool" }, plateStats = { kind = "choice", values = { "records", "all", "off" } },
+  platePct = { kind = "num", min = 1, max = 10, step = 1 },
+  syncRecords = { kind = "choice", values = { "off", "line", "popup", "sound" } }, syncRecordsMine = { kind = "bool" },
+
 }
 HPI.SETTING_ORDER = { "tooltip", "badge", "autoInspectTarget", "autoInspectMouseover", "autoInspectGroup",
-  "backgroundScan", "scanInRestArea", "pvpCeiling", "cdOn", "cdFriendly", "plates", "plateRank", "recordSound", "recordPopup", "sync", "syncShare", "syncFriends", "vetAsk", "vetAnswer", "vetOffer", "minGap", "freshFor", "seenGap",
+  "backgroundScan", "scanInRestArea", "pvpCeiling", "cdOn", "cdFriendly", "plates", "plateRank", "recordSound", "recordPopup", "ratePopup", "sync", "syncShare", "syncFriends", "vetAsk", "vetAnswer", "vetOffer", "minGap", "freshFor", "seenGap",
   "maxPlayers", "badgeX", "badgeY", "cdSize", "platesY", "plateStats", "platePct", "syncRecords", "syncRecordsMine" }
 HPI.FLAG_NAMES = { "talents", "honor", "recentAllies", "achievements" }
 HPI.PROBE_NAMES = { "talentsOnInspect", "honorWithoutTab", "enemyInspect", "levelSecretOnPlate", "recentAlliesBeforeTab",
   "dropAtGap", "cdCastSpellId", "cdLossSpellId",
-   
+
   "guidRace", "modelUnit", "modelCustomRace", "modelDisplayInfo", "modelOwnDressed", "sheetModelStep",
-   
+
   "honorShape", "guildShape",
-   
-   
+
+
   "bnSend", "bnHear", "meterApi", "meterSessions", "meterSources", "meterSecret", "meterDeath", "encounterEnd",
   "groupRuns", "vetMenu", "linkClick", "chatSenderForm",
-   
-   
+
+
   "cardStrip",
-   
+
   "plateRankLive" }
 
 local function fill(dst, src)
@@ -82,7 +83,7 @@ local function fill(dst, src)
   end
 end
 
- 
+
 function HPI.InitDB()
   local db = ChaseScoreDB
   if type(db) ~= "table" then db = {} end
@@ -90,25 +91,29 @@ function HPI.InitDB()
   if type(db.flagState) ~= "table" then db.flagState = {} end
   for _, f in ipairs(HPI.FLAG_NAMES) do
     if type(db.flagState[f]) ~= "table" then db.flagState[f] = {} end
-    db.flagState[f].misses = 0  
+    db.flagState[f].misses = 0
   end
   if type(db.probes) ~= "table" then db.probes = {} end
   if type(db.players) ~= "table" then db.players = {} end
+  if type(db.errors) ~= "table" then db.errors = {} end
+  while #db.errors > 10 do table.remove(db.errors, 1) end
+  if type(db.feedback) ~= "table" then db.feedback = {} end
+  while #db.feedback > 20 do table.remove(db.feedback, 1) end
   if type(db.schema) ~= "number" or db.schema < HPI.SCHEMA then db.schema = HPI.SCHEMA end
-   
+
   if type(db.migrated) ~= "table" then db.migrated = {} end
   if not db.migrated.bgScan then
     db.settings.backgroundScan, db.settings.scanInRestArea = true, true
     db.migrated.bgScan = true
   end
-  if type(db.outfits) ~= "table" then db.outfits = {} end  
-  if HPI.SnapsInit then HPI.SnapsInit(db) end  
-   
+  if type(db.outfits) ~= "table" then db.outfits = {} end
+  if HPI.SnapsInit then HPI.SnapsInit(db) end
+
   if db.settings.tooltipMode ~= "short" and db.settings.tooltipMode ~= "full" then db.settings.tooltipMode = "short" end
-  if HPI.WeightsMineInit then HPI.WeightsMineInit(db) end  
-  if HPI.RecordsInit then HPI.RecordsInit(db, HPI.WEIGHTS_VERSION) end  
-  if HPI.GroupsInit then HPI.GroupsInit(db) end  
-  if HPI.VotesInit then HPI.VotesInit(db) end  
+  if HPI.WeightsMineInit then HPI.WeightsMineInit(db) end
+  if HPI.RecordsInit then HPI.RecordsInit(db, HPI.WEIGHTS_VERSION) end
+  if HPI.GroupsInit then HPI.GroupsInit(db) end
+  if HPI.VotesInit then HPI.VotesInit(db) end
   ChaseScoreDB = db
   HPI.db = db
   HPI.byGUID = {}
@@ -120,7 +125,7 @@ function HPI.InitDB()
       if type(p.guid) == "string" then HPI.byGUID[p.guid] = key end
     end
   end
-   
+
   if not db.migrated.names then
     local real = HPI.RealRealm()
     if real then HPI.MigrateNames(db, real); db.migrated.names = true else HPI.namesPending = true end
@@ -128,9 +133,9 @@ function HPI.InitDB()
   return db
 end
 
- 
- 
- 
+
+
+
 function HPI.MigrateNames(db, real)
   if type(db) ~= "table" or type(db.players) ~= "table" then return 0 end
   local n, byG = 0, {}
@@ -161,7 +166,7 @@ function HPI.MigrateNames(db, real)
   return n
 end
 
- 
+
 function HPI.FinishNames()
   local db = HPI.db
   if not db then return end
@@ -183,7 +188,7 @@ end
 function HPI.GetPlayer(key) return HPI.db and key and HPI.db.players[key] end
 function HPI.KeyForGUID(guid) return HPI.byGUID and guid and HPI.byGUID[guid] end
 
- 
+
 function HPI.Touch(id)
   if not HPI.db or type(id) ~= "table" or not id.key or not id.guid then return nil end
   if id.guid == HPI.PlayerGUID() then return nil end
@@ -193,7 +198,7 @@ function HPI.Touch(id)
     p = { name = id.name, sur = id.sur, realm = id.realm, first = now, last = now, count = 0, seen = {}, rel = {}, note = "" }
     HPI.db.players[id.key] = p
   end
-  if id.sur then p.sur = id.sur end  
+  if id.sur then p.sur = id.sur end
   if id.realm then p.realm = id.realm end
   p.guid = id.guid
   HPI.byGUID[id.guid] = id.key
@@ -201,9 +206,9 @@ function HPI.Touch(id)
   if type(id.level) == "number" and id.level > 0 then p.level = id.level end
   if id.faction then p.faction = id.faction end
   if id.guild then p.guild, p.guildRank = id.guild, id.guildRank end
-  if id.race then p.race = id.race end  
+  if id.race then p.race = id.race end
   if id.sex then p.sex = id.sex end
-   
+
   if HPI.CurrentLayer then
     local L = HPI.CurrentLayer()
     if L then
@@ -221,8 +226,8 @@ local function protected(p)
   return false
 end
 
- 
- 
+
+
 function HPI.Prune(now)
   local db = HPI.db
   if not db then return 0 end
@@ -230,7 +235,7 @@ function HPI.Prune(now)
   local dropped = 0
   local rows = {}
   for key, p in pairs(db.players) do
-    if p.inspect and (now - (p.inspect.t or 0)) > 30 * 86400 then p.inspect = nil; p.pts = nil end  
+    if p.inspect and (now - (p.inspect.t or 0)) > 30 * 86400 then p.inspect = nil; p.pts = nil end
     if p.verdict and (now - (p.verdict.t or 0)) > 30 * 86400 then p.verdict = nil end
     if not protected(p) and (now - (p.last or 0)) > 90 * 86400 then
       db.players[key] = nil; dropped = dropped + 1
@@ -251,13 +256,13 @@ function HPI.Prune(now)
     HPI.byGUID = {}
     for key, p in pairs(db.players) do if p.guid then HPI.byGUID[p.guid] = key end end
   end
-  if HPI.SnapPrune then pcall(HPI.SnapPrune, db) end  
-  if HPI.OutfitPrune then pcall(HPI.OutfitPrune, db) end  
+  if HPI.SnapPrune then pcall(HPI.SnapPrune, db) end
+  if HPI.OutfitPrune then pcall(HPI.OutfitPrune, db) end
   return dropped
 end
 
- 
- 
+
+
 function HPI.FindPlayer(text)
   if not HPI.db or type(text) ~= "string" or text == "" then return nil, "no name" end
   local want = text:lower():gsub("^%s+", ""):gsub("%s+$", "")

@@ -1,30 +1,30 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 HPI.PCT_BANDS = { { 100, "e5cc80", "gold" }, { 99, "e268a8", "pink" }, { 95, "ff8000", "orange" },
   { 75, "a335ee", "purple" }, { 50, "0070ff", "blue" }, { 25, "1eff00", "green" }, { -math.huge, "666666", "grey" } }
-HPI.PCT_MIN_SEEN = 10    
-HPI.GUILD_TOP = 25       
-HPI.GUILD_RANKED = 25    
-HPI.GUILD_MIN_RANKED = 3  
+HPI.PCT_MIN_SEEN = 10
+HPI.GUILD_TOP = 25
+HPI.GUILD_RANKED = 25
+HPI.GUILD_MIN_RANKED = 3
 HPI.PCT_REBUILD = 60
 
 local function num(v) return type(v) == "number" and v == v end
@@ -40,7 +40,7 @@ function HPI.PercentileOf(rank, n)
   if not (num(rank) and num(n)) or n < 1 then return nil end
   if n <= 1 or rank <= 1 then return 100 end
   local p = math.floor(100 * (n - rank) / (n - 1))
-  if p >= 100 then p = 99 end  
+  if p >= 100 then p = 99 end
   if p < 0 then p = 0 end
   return p
 end
@@ -52,7 +52,7 @@ function HPI.PercentileWords(pct)
   return "bottom " .. math.max(1, math.ceil(pct + 1)) .. "%"
 end
 
- 
+
 local function usable(card)
   return type(card) == "table" and card.v == HPI.CARD_V and card.wv == HPI.WEIGHTS_VERSION and not card.partial and
     num(card.points) and card.class ~= nil and card.spec ~= nil
@@ -79,7 +79,7 @@ local function countAbove(arr, v)
 end
 HPI.PctCountAbove = countAbove
 
- 
+
 function HPI.PctBuild(players)
   local out = { spec = {}, guild = {}, ranked = {} }
   local byGuild = {}
@@ -108,7 +108,7 @@ function HPI.PctBuild(players)
     local n = math.min(#vals, HPI.GUILD_TOP)
     local sum = 0
     for i = 1, n do sum = sum + vals[i] end
-    local e = { avg = sum / n, n = n, seen = #vals, vals = vals }  
+    local e = { avg = sum / n, n = n, seen = #vals, vals = vals }
     e.ranked = e.seen >= HPI.GUILD_RANKED
     out.guild[name] = e
     if e.ranked then out.ranked[#out.ranked + 1] = e.avg end
@@ -133,9 +133,9 @@ end
 local IX = { idx = nil, at = nil, gen = nil, db = nil }
 HPI.PctState = IX
 function HPI.PctForget() IX.idx, IX.at = nil, nil end
- 
- 
- 
+
+
+
 function HPI.PctIndex(force, sync)
   local db = HPI.db
   if type(db) ~= "table" then return nil end
@@ -151,7 +151,7 @@ function HPI.PctIndex(force, sync)
           if HPI.db ~= db then return end
           local old = IX.idx
           pcall(HPI.PctIndex, nil, true)
-           
+
           if IX.idx ~= old and HPI.PlatesRefreshSoon then pcall(HPI.PlatesRefreshSoon, 0.3) end
         end)
       end
@@ -196,7 +196,7 @@ function HPI.SpecPercentile(id)
   return pct, info
 end
 
- 
+
 HPI.PCT_GREY = "666666"
 local function oneGrey(hex)
   if type(hex) ~= "string" then return HPI.PCT_GREY end
@@ -221,8 +221,8 @@ function HPI.GuildHex(guild)
   local e = HPI.GuildStat(guild)
   return e and e.hex or nil
 end
- 
- 
+
+
 function HPI.GuildPlace(guild, value)
   if not num(value) then return nil end
   local e = HPI.GuildStat(guild)
@@ -231,7 +231,7 @@ function HPI.GuildPlace(guild, value)
   local rank = countAbove(vals, value) + 1
   return rank, math.max(#vals, rank)
 end
- 
+
 function HPI.GuildMark(guild)
   local e = HPI.GuildStat(guild)
   if not e then return "" end

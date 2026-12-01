@@ -1,28 +1,28 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local GLOW = { 1, 0.82, 0, 0.13 }
-local DIM = 0.86  
+local DIM = 0.86
 
 local function call(v, frame)
   if type(v) == "function" then

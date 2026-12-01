@@ -1,23 +1,23 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 HPI.HEALER_CLASSES = { PRIEST = true, DRUID = true, SHAMAN = true, PALADIN = true }
@@ -26,8 +26,8 @@ HPI.HEALER_SPECS = { PRIEST = { Discipline = true, Holy = true }, DRUID = { Rest
 HPI.HEAL_BASE_MANA_60 = { PALADIN = 1512, PRIEST = 1376, SHAMAN = 1520, DRUID = 1244, MAGE = 1213, WARLOCK = 1373,
   HUNTER = 1720 }
 HPI.HEAL_MANA_PER_INT = 15
-HPI.HEAL_PER_MANA = 12  
-HPI.HEAL_PER_MP5 = 2  
+HPI.HEAL_PER_MANA = 12
+HPI.HEAL_PER_MP5 = 2
 HPI.HEAL_TOKENS = { "HEALING", "MP5", "INT", "SPI", "MANA" }
 
 local floor = math.floor
@@ -41,15 +41,15 @@ function HPI.IsHealerSpec(class, spec)
   return s ~= nil and spec ~= nil and s[spec] == true
 end
 
- 
+
 function HPI.HealerNumber(hp, mana, mp5)
   return round((num(hp) and hp or 0) + (num(mana) and mana or 0) / HPI.HEAL_PER_MANA +
     (num(mp5) and mp5 or 0) * HPI.HEAL_PER_MP5)
 end
 HPI.HEALER_FORMULA = "Healer number = healing power + mana / " .. HPI.HEAL_PER_MANA .. " + mp5 x " .. HPI.HEAL_PER_MP5
 
- 
- 
+
+
 function HPI.HealerSetBonus(items)
   local out = { sets = {} }
   local of, S = HPI.HEAL_SET_OF, HPI.HEAL_SETS
@@ -75,7 +75,7 @@ function HPI.HealerSetBonus(items)
   return out
 end
 
- 
+
 function HPI.HealerBaseMana(class, level)
   local b = HPI.HEAL_BASE_MANA_60[class]
   if not num(b) then return nil end
@@ -84,10 +84,10 @@ function HPI.HealerBaseMana(class, level)
   return round(b * level / 60), true
 end
 
- 
- 
- 
- 
+
+
+
+
 function HPI.HealerStats(class, level, totals, extra, items, partial)
   if not HPI.IsHealerClass(class) or type(totals) ~= "table" then return nil end
   local set = HPI.HealerSetBonus(items)
@@ -107,7 +107,7 @@ function HPI.HealerStats(class, level, totals, extra, items, partial)
   return s
 end
 
- 
+
 local memo = setmetatable({}, { __mode = "k" })
 function HPI.HealerFor(rec, card)
   if type(card) ~= "table" or type(card.totals) ~= "table" then return nil end
@@ -122,7 +122,7 @@ function HPI.HealerFor(rec, card)
   return s
 end
 
- 
+
 function HPI.HealerLine(s)
   if type(s) ~= "table" then return nil end
   local th = HPI.Thousands or function(x) return tostring(round(x)) end
@@ -131,12 +131,12 @@ function HPI.HealerLine(s)
     th(s.mana) .. " (gear), mp5 " .. mp5
 end
 
- 
+
 HPI.HEALER_HOW_LINE = HPI.HEALER_FORMULA .. ", from gear only (never buffs)."
 
- 
- 
- 
+
+
+
 do
   local rows = HPI.STAT_ROWS
   if type(rows) == "table" then
@@ -147,7 +147,7 @@ do
   end
 end
 
- 
+
 local inspOf = setmetatable({}, { __mode = "k" })
 HPI.HealerCardInsp = inspOf
 local baseBuild, baseCardFor, baseShow = HPI.BuildCard, HPI.CardFor, HPI.ShowTotals
@@ -178,11 +178,11 @@ if type(baseShow) == "function" then
   end
 end
 
- 
- 
- 
- 
- 
+
+
+
+
+
 function HPI.HealerRows(db, opts)
   opts = type(opts) == "table" and opts or {}
   local rows, meta = {}, { total = 0, shown = 0, guessed = 0 }

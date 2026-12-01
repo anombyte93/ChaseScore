@@ -1,8 +1,8 @@
- 
- 
- 
- 
- 
+
+
+
+
+
 local _, HPI = ...
 HPI = HPI or {}
 
@@ -52,7 +52,7 @@ local function rowForUnit(unit)
 	local key = index.byFirst[name]
 	return key and d.players[key] or nil
 end
- 
+
 function HPI.EnemyLogRowForUnit(unit)
 	local ok, row = pcall(rowForUnit, unit)
 	return ok and type(row) == "table" and row or nil
@@ -88,7 +88,7 @@ function HPI.AddUnitLines(tooltip, unit, maxReasons, ...)
 		local ok, r = pcall(base, tooltip, unit, maxReasons, ...)
 		added = ok and r == true
 	end
-	 
+
 	if HPI.InfoTipIsShort and HPI.InfoTipIsShort(tooltip) then return added end
 	local ok, row = pcall(rowForUnit, unit)
 	local line = ok and HPI.EnemyLogLine(row) or nil

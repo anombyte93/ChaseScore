@@ -1,21 +1,21 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local floor = math.floor
@@ -25,7 +25,7 @@ local function num(v) return type(v) == "number" and v == v and v ~= math.huge a
 HPI.ROLE_ORDER = { "tank", "dps", "heal" }
 HPI.ROLE_LABEL = { tank = "Tank", dps = "DPS", heal = "Healer" }
 HPI.ROLE_PLURAL = { tank = "tanks", dps = "damage dealers", heal = "healers" }
- 
+
 HPI.ROLE_TANK_SPECS = { WARRIOR = { Protection = true }, PALADIN = { Protection = true }, DRUID = { ["Feral Combat"] = true } }
 HPI.ROLE_EITHER = { DRUID = { ["Feral Combat"] = true } }
 HPI.ROLE_BANDS = {
@@ -38,17 +38,17 @@ HPI.ROLE_BANDS = {
 }
 HPI.ROLE_BEAR_WORDS = "published Forever scales (Feral tank)"
 
- 
- 
+
+
 HPI.ROLE_BEAR_WEIGHTS = { STR = 0.3, AGI = 0.48, STA = 1, INT = 0.1, SPI = 0.05, ATTACK_POWER = 0.1, HEALING = 0.025, MP5 = 0.3, CRIT = 3.4, HIT = 3.001, HASTE = 2.489, DEFENSE = 0.9, DODGE = 3.587, ARMOR = 0.1, NATURE_DAMAGE = 0.025, MH_DPS = 5, OH_DPS = 5 }
- 
+
 
 local function specsOf(class)
   local c = HPI.Rubric and HPI.Rubric.classes and class and HPI.Rubric.classes[class]
   return c and c.tree_order or {}
 end
 
- 
+
 function HPI.RolesOfSpec(class, spec)
   local out = {}
   if type(spec) ~= "string" then return out end
@@ -64,14 +64,14 @@ function HPI.RolesOfSpec(class, spec)
   return out
 end
 
- 
+
 function HPI.RolesOfClass(class)
   local out = {}
   for _, s in ipairs(specsOf(class)) do for r in pairs(HPI.RolesOfSpec(class, s)) do out[r] = true end end
   return out
 end
 
- 
+
 function HPI.RoleClasses(role)
   local out = {}
   for _, c in ipairs({ "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }) do
@@ -80,9 +80,9 @@ function HPI.RoleClasses(role)
   return out
 end
 
- 
- 
- 
+
+
+
 local BEAR_SPEC = "RSROLE1 Feral tank"
 local bearBis
 function HPI.RoleBearBisRaw()
@@ -103,15 +103,15 @@ function HPI.RoleBearBisRaw()
   return bearBis or nil
 end
 
- 
+
 local function scoreWith(totals, w, bis)
   if type(totals) ~= "table" or type(w) ~= "table" or not num(bis) or bis <= 0 or not HPI.StatPointsRaw then return nil end
   local raw = HPI.StatPointsRaw(totals, w)
   return num(raw) and round(raw / bis * 1000) or nil
 end
 
- 
- 
+
+
 local function usableTotals(card)
   if type(card) ~= "table" or type(card.totals) ~= "table" then return nil end
   if not card.partial then return card.totals, false end
@@ -120,7 +120,7 @@ local function usableTotals(card)
   return nil
 end
 
- 
+
 local memo = setmetatable({}, { __mode = "k" })
 local function cached(card, what, w, fn)
   local m = memo[card]
@@ -132,7 +132,7 @@ local function cached(card, what, w, fn)
   return v, s
 end
 
- 
+
 function HPI.RoleTankScore(class, card)
   local totals, about = usableTotals(card)
   if not totals then return nil end
@@ -150,7 +150,7 @@ function HPI.RoleTankScore(class, card)
   return v, spec, about
 end
 
- 
+
 function HPI.RoleDpsScore(class, card)
   local totals, about = usableTotals(card)
   if not totals then return nil end
@@ -167,7 +167,7 @@ function HPI.RoleDpsScore(class, card)
   return best, bestSpec, about
 end
 
- 
+
 function HPI.RoleSpecState(rec, card)
   if type(card) == "table" and card.guessed == false and card.spec then return "known" end
   local v = type(rec) == "table" and rec.verdict
@@ -177,7 +177,7 @@ function HPI.RoleSpecState(rec, card)
   return "unknown"
 end
 
- 
+
 local function bandOf(key)
   for _, b in ipairs(HPI.ROLE_BANDS) do if b.key == key then return b end end
   return HPI.ROLE_BANDS[1]
@@ -189,8 +189,8 @@ local function seenInto(r, rec)
   if ls then r.zone, r.sub, r.seenT, r.seenBy, r.seenAny, r.layer = ls.zone, ls.sub, ls.t, ls.by, true, ls.layer end
 end
 
- 
- 
+
+
 local function tankDps(db, role, opts, out, meta)
   if not HPI.BoardRows then return end
   local own = type(opts.own) == "table" and opts.own or nil
@@ -232,8 +232,8 @@ local function tankDps(db, role, opts, out, meta)
   end
 end
 
- 
- 
+
+
 local function healers(db, opts, out, meta)
   if not HPI.HealerRows then return end
   local own = type(opts.own) == "table" and opts.own or nil
@@ -322,9 +322,9 @@ function HPI.RoleRows(db, role, opts)
     end
   end
   table.sort(rows, cmp)
-   
-   
-   
+
+
+
   local n = 0
   for _, r in ipairs(rows) do
     if r.unknown then r.rank = nil; meta.unknown = meta.unknown + 1
@@ -339,7 +339,7 @@ function HPI.RoleRows(db, role, opts)
   return rows, meta
 end
 
- 
+
 function HPI.RoleBoardOf(class, spec)
   local r = HPI.RolesOfSpec(class, spec)
   if r.heal then return "heal" elseif r.tank then return "tank" elseif r.dps then return "dps" end

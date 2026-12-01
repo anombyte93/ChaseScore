@@ -1,4 +1,4 @@
- 
+
 local ADDON, HPI = ...
 if not HPI.LFM or not HPI.IsForever() then return end
 local M = HPI.LFM
@@ -104,7 +104,7 @@ local function edit(parent, title, key, x, y, max, text)
     self:ClearFocus()
   end
   b:SetScript("OnEnterPressed", save); b:SetScript("OnEditFocusLost", function(self)
-     
+
     if V.savingEdit then return end
     V.savingEdit = true; save(self); V.savingEdit = false
   end)

@@ -3,7 +3,7 @@
 ## IconTexture: Interface\AddOns\ChaseScore\Media\RatScoreLogo1
 ## Notes: ChaseScore: every player's gear score from their spec's sim weights, records, PvP rank and a gear-and-spec verdict.
 ## Author: ChaseScore
-## Version: 0.7.0-alpha2
+## Version: 0.7.0-alpha3
 ## X-License: All Rights Reserved
 ## SavedVariables: ChaseScoreDB
 ## SavedVariablesPerCharacter: ChaseScoreCharDB
@@ -66,6 +66,7 @@ TalentView.lua
 Probe.lua
 Meter.lua
 Rate.lua
+RatePopup.lua
 VetView.lua
 RunView.lua
 SyncBN.lua
@@ -96,5 +97,5 @@ PerfView.lua
 PublicShim.lua
 LFM.lua
 LFMView.lua
+BugReport.lua
 Core.lua
-Feedback.lua

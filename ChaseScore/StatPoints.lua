@@ -1,23 +1,23 @@
- 
- 
- 
- 
+
+
+
+
 local ADDON, HPI = ...
 
 HPI.CARD_V = 4
- 
- 
- 
- 
- 
-local PARTIAL_RETRY = 10  
- 
 
- 
+
+
+
+
+local PARTIAL_RETRY = 10
+
+
+
 local SHORT = { Protection = "Prot", ["Shadow Magic"] = "Shadow", ["Feral Combat"] = "Feral",
   ["Elemental Combat"] = "Elemental" }
 
- 
+
 function HPI.SpecFor(rec)
   if type(rec) ~= "table" then return nil, true end
   local v = rec.verdict
@@ -27,16 +27,16 @@ function HPI.SpecFor(rec)
   return first, true
 end
 
- 
+
 function HPI.SpecLabel(class, spec)
   local cn = (HPI.Rules and HPI.Rules.CLASS_NAMES and HPI.Rules.CLASS_NAMES[class]) or tostring(class or "")
   if not spec then return cn end
   return (SHORT[spec] or spec) .. " " .. cn
 end
 
- 
+
 function HPI.WeightsFor(class, spec)
-   
+
   if HPI.WeightsMineFor then
     local mw, mwords = HPI.WeightsMineFor(class, spec)
     if mw then return mw, mwords end
@@ -49,7 +49,7 @@ end
 
 local function round(x) return math.floor(x + 0.5) end
 
- 
+
 function HPI.StatPointsRaw(t, w)
   local sum = 0
   for k, wt in pairs(w or {}) do
@@ -61,19 +61,19 @@ end
 
 function HPI.StatPointsOf(t, w) return round(HPI.StatPointsRaw(t, w)) end
 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
 HPI.BIS_ARMOR = {
   [940] = 74, [2317] = 78, [2564] = 91, [3075] = 70, [8300] = 135, [8313] = 1890, [9484] = 63, [9640] = 318, [9652] = 122, [10019] = 41,
   [10039] = 45, [10042] = 59, [10136] = 34, [10141] = 71, [10144] = 44, [10145] = 86, [10147] = 67, [10151] = 163, [10152] = 140, [10154] = 184,
@@ -122,13 +122,13 @@ HPI.BIS_ARMOR = {
   [274757] = 167, [275390] = 33, [275606] = 57, [275618] = 236, [275668] = 38, [275737] = 270, [275741] = 202, [276204] = 1580, [276334] = 1748, [277205] = 26,
   [279253] = 160, [279256] = 182, [279257] = 260, [279262] = 2468, [279263] = 507, [279264] = 461, [279265] = 646, [279266] = 100, [279269] = 50, [281637] = 1994,
 }
- 
+
 
 local BIS_LEVEL = 60
 local ONE = { head = 1, neck = 2, shoulder = 3, chest = 5, waist = 6, legs = 7, feet = 8, wrist = 9, hands = 10, back = 15 }
 local PAIR = { finger = { 11, 12 }, trinket = { 13, 14 } }
 
- 
+
 local function bisItem(ref, id)
   local B = HPI.BiS
   local row = B and B.items and B.items[id]
@@ -146,7 +146,7 @@ local function bisItem(ref, id)
   return t
 end
 
- 
+
 local DPS_TOKEN = { [16] = "MH_DPS", [17] = "OH_DPS", [18] = "RANGED_DPS" }
 local function value(t, w, slot)
   local v = 0
@@ -166,7 +166,7 @@ local function listOf(class, spec)
   return byLevel and byLevel[BIS_LEVEL]
 end
 
- 
+
 local function bestOf(ref, w, slot, skip)
   if type(ref) ~= "table" then return nil end
   local bid, bt, bv
@@ -182,8 +182,8 @@ local function bestOf(ref, w, slot, skip)
   return bid, bt, bv
 end
 
- 
- 
+
+
 local kitCache = {}
 function HPI.BisKit(class, spec)
   local w = HPI.WeightsFor(class, spec)
@@ -204,12 +204,12 @@ function HPI.BisKit(class, spec)
       if id2 then kit[two[2]] = { id = id2, totals = t2 } end
     end
   end
-   
+
   local rid, rt, rv = bestOf(S.ranged, w, 18)
   local lid, lt, lv = bestOf(S.relic, w, 18)
   if lid and (not rv or lv > rv) then rid, rt = lid, lt end
   if rid then kit[18] = { id = rid, totals = rt } end
-   
+
   local tid, tt, tv = bestOf(S["two-hand"], w, 16)
   local mid, mt, mv = bestOf(S["main-hand"], w, 16)
   local oid, ot, ov
@@ -223,7 +223,7 @@ function HPI.BisKit(class, spec)
     kit[16] = { id = mid, totals = mt }
     if oid then kit[17] = { id = oid, totals = ot } end
   end
-   
+
   local bestE = {}
   for _, e in ipairs(type(list.ench) == "table" and list.ench or {}) do
     if type(e) == "table" and type(e.st) == "table" then
@@ -240,14 +240,14 @@ function HPI.BisKit(class, spec)
       for tok, n in pairs(k.totals) do t[tok] = n end
       for tok, n in pairs(e.st) do if type(n) == "number" and tok ~= "WEAPON_DMG" then t[tok] = (t[tok] or 0) + n end end
       k.totals = t
-      k.ench = { ids = e.ids, st = e.st }  
+      k.ench = { ids = e.ids, st = e.st }
     end
   end
   kitCache[ck] = kit
   return kit
 end
 
- 
+
 function HPI.BisRaw(class, spec)
   local kit = HPI.BisKit(class, spec)
   local w = HPI.WeightsFor(class, spec)
@@ -257,7 +257,7 @@ function HPI.BisRaw(class, spec)
   return sum > 0 and sum or nil
 end
 
- 
+
 function HPI.ScoreOf(class, spec, raw)
   if type(raw) ~= "number" then return nil end
   local bis = HPI.BisRaw(class, spec)
@@ -265,7 +265,7 @@ function HPI.ScoreOf(class, spec, raw)
   return round(raw / bis * 1000)
 end
 
- 
+
 function HPI.Thousands(n)
   local s = tostring(round(tonumber(n) or 0))
   local neg = s:sub(1, 1) == "-"
@@ -275,7 +275,7 @@ function HPI.Thousands(n)
   return (neg and "-" or "") .. out
 end
 
- 
+
 function HPI.PctText(x)
   local v = round((tonumber(x) or 0) * 10) / 10
   local s = string.format("%.1f", v):gsub("%.0$", "")
@@ -286,7 +286,7 @@ function HPI.BuildCard(rec, reader, enchCounted)
   local insp = rec and rec.inspect
   local class = rec and rec.class
   local spec, guessed = HPI.SpecFor(rec)
-   
+
   local util
   if HPI.BestInspect and type(insp) == "table" then
     local ok, best = pcall(HPI.BestInspect, rec, rec.key, { reader = reader, enchCounted = enchCounted, class = class,
@@ -297,8 +297,8 @@ function HPI.BuildCard(rec, reader, enchCounted)
   local ilvl, ilvlPartial = HPI.AvgItemLevel(insp)
   local x, y = HPI.EnchantSlots(class, insp)
   local w, words = HPI.WeightsFor(class, spec)
-   
-   
+
+
   local eb, ed
   if HPI.EnchantBest then
     local nb, d = HPI.EnchantBest(class, spec, insp)
@@ -309,8 +309,8 @@ function HPI.BuildCard(rec, reader, enchCounted)
       else ed[slot] = { i = e.id, b = e.best and 0 or e.better } end
     end
   end
-   
-   
+
+
   local points, raw, bis
   if not tot.partial and w then
     local sum = HPI.StatPointsRaw(tot.t, w)
@@ -323,15 +323,15 @@ function HPI.BuildCard(rec, reader, enchCounted)
     points = points, raw = raw, bis = bis, partial = tot.partial, ilvl = ilvl, ilvlPartial = ilvlPartial, x = x, y = y,
     eb = eb, ed = ed, totals = tot.t, need = tot.need, onUse = tot.onUse,
     extra = next(tot.extra or {}) ~= nil and tot.extra or nil,
-    sx = HPI.CardStatExtras and HPI.CardStatExtras(insp, enchCounted) or nil,  
-    sxv = HPI.CARD_SXV,  
+    sx = HPI.CardStatExtras and HPI.CardStatExtras(insp, enchCounted) or nil,
+    sxv = HPI.CARD_SXV,
     util = util and util[1] and util or nil, best = type(insp) == "table" and insp.bestN or nil }
 end
 
- 
- 
- 
- 
+
+
+
+
 HPI.CARD_SXV = 1
 function HPI.CardFillExtras(rec, card)
   if type(card) ~= "table" or card.sxv == HPI.CARD_SXV or card.partial then return false end
@@ -343,14 +343,14 @@ function HPI.CardFillExtras(rec, card)
   return true
 end
 
- 
+
 function HPI.ShowTotals(card)
   if type(card) ~= "table" or type(card.totals) ~= "table" then return nil end
   if type(card.extra) ~= "table" and type(card.sx) ~= "table" then return card.totals end
   local out = {}
   for k, v in pairs(card.totals) do out[k] = v end
   for k, v in pairs(type(card.extra) == "table" and card.extra or {}) do out[k] = (out[k] or 0) + v end
-   
+
   for k, v in pairs(type(card.sx) == "table" and card.sx or {}) do
     if type(v) == "number" then out[k] = (out[k] or 0) + v end
   end
@@ -363,8 +363,8 @@ function HPI.CardFresh(card, rec, enchCounted)
     card.ec == (enchCounted == true) and card.t == rec.inspect.t
 end
 
- 
- 
+
+
 function HPI.CardFor(rec, opts)
   opts = opts or {}
   if type(rec) ~= "table" or type(rec.inspect) ~= "table" or type(rec.inspect.items) ~= "table" then
@@ -372,7 +372,7 @@ function HPI.CardFor(rec, opts)
   end
   local card = rec.pts
   local fresh = HPI.CardFresh(card, rec, opts.enchCounted)
-   
+
   if fresh and card.partial and HPI.GaveUpHeld and HPI.GaveUpHeld(card) then return card end
   if fresh and card.partial and opts.now and card.made and opts.now - card.made >= PARTIAL_RETRY then fresh = false end
   if fresh then return card end
@@ -386,8 +386,8 @@ function HPI.CardFor(rec, opts)
   return card
 end
 
- 
- 
+
+
 function HPI.SpecWord(spec)
   if type(spec) ~= "string" then return nil end
   return SHORT[spec] or spec

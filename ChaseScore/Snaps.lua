@@ -1,30 +1,30 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 HPI.SNAP_GAP = 7 * 86400
 HPI.SNAP_MAX = 12
- 
+
 HPI.SNAP_GAP_OWN = 86400
 HPI.SNAP_OWN_MAX = 60
- 
- 
+
+
 HPI.SNAP_RANK_FRESH = 3600
 local SLOTS, BODY_MAX = 19, 120
 
 local function num(v) return type(v) == "number" and v == v end
 local function validSnap(s) return type(s) == "table" and num(s.t) and s.t > 0 end
 
- 
- 
+
+
 local function validBody(body)
   if type(body) ~= "string" or #body == 0 or #body > BODY_MAX then return false end
   if body:find("[^%-%d:]") then return false end
@@ -51,7 +51,7 @@ local function bodyOf(rec)
   return validBody(body) and body or nil
 end
 
- 
+
 function HPI.GearCode(insp)
   local items = type(insp) == "table" and insp.items
   if type(items) ~= "table" then return nil end
@@ -64,7 +64,7 @@ function HPI.GearCode(insp)
   return table.concat(parts, ";")
 end
 
- 
+
 function HPI.GearDecode(code)
   if type(code) ~= "string" or code == "" or #code > SLOTS * (BODY_MAX + 4) then return nil end
   local out, n = {}, 0
@@ -79,7 +79,7 @@ function HPI.GearDecode(code)
   return out
 end
 
- 
+
 local function itemKey(s)
   if type(s) ~= "string" then return nil end
   local f = { "", "", "", "", "", "", "" }
@@ -92,8 +92,8 @@ local function itemKey(s)
   return table.concat(f, ":")
 end
 
- 
- 
+
+
 local function rankNow(rec, card, key, t)
   local now = HPI.Now and HPI.Now() or nil
   if not (num(now) and now - t <= HPI.SNAP_RANK_FRESH and now - t >= -HPI.SNAP_RANK_FRESH) then return nil end
@@ -113,7 +113,7 @@ local function rankNow(rec, card, key, t)
   return rk, of, rki
 end
 
- 
+
 local function nodesText(tal)
   local nodes = type(tal) == "table" and tal.nodes
   if type(nodes) ~= "table" then return nil end
@@ -126,8 +126,8 @@ local function nodesText(tal)
   return table.concat(out, ",")
 end
 
- 
- 
+
+
 function HPI.SnapOf(rec, card, key)
   if type(rec) ~= "table" or type(rec.inspect) ~= "table" or type(card) ~= "table" or card.partial then return nil end
   local insp = rec.inspect
@@ -165,7 +165,7 @@ local function entryOf(db, key, make)
     e = { marks = {} }
     S.by[key] = e
   end
-   
+
   if type(e.marks) ~= "table" then e.marks = {} end
   local clean, sorted = {}, true
   for _, m in ipairs(e.marks) do
@@ -192,7 +192,7 @@ local function cap(marks, max)
   while #marks > max and #marks > 1 do table.remove(marks, 2) end
 end
 
- 
+
 local function nodesOnce(marks, i, snap)
   if not snap.nodes then return end
   for j = i - 1, 1, -1 do
@@ -204,8 +204,8 @@ local function nodesOnce(marks, i, snap)
   end
 end
 
- 
- 
+
+
 function HPI.SnapMerge(db, key, snap)
   if type(key) ~= "string" or key == "" or not validSnap(snap) then return nil end
   local e = entryOf(db, key, true)
@@ -231,8 +231,8 @@ function HPI.SnapMerge(db, key, snap)
     return "cur"
   end
   if snap.t == cur.t then
-     
-     
+
+
     snap.rk, snap.of, snap.rki = cur.rk, cur.of, cur.rki
     if snap.guild == nil then snap.guild = cur.guild end
     if same(snap, cur) or (cur.src == nil and snap.src ~= nil) then return nil end
@@ -242,7 +242,7 @@ function HPI.SnapMerge(db, key, snap)
     e.cur = snap
     return "cur"
   end
-   
+
   local i = 1
   while marks[i] and marks[i].t < snap.t do i = i + 1 end
   local lower, upper = marks[i - 1], marks[i] or cur
@@ -254,9 +254,9 @@ function HPI.SnapMerge(db, key, snap)
   return "old"
 end
 
- 
- 
- 
+
+
+
 function HPI.SnapCompact(db)
   local S = type(db) == "table" and db.snaps
   if type(S) ~= "table" or type(S.by) ~= "table" then return 0 end
@@ -270,7 +270,7 @@ function HPI.SnapCompact(db)
   return n
 end
 
- 
+
 function HPI.SnapList(db, key)
   local e = entryOf(db, key, false)
   if not e then return { marks = {} } end
@@ -300,8 +300,8 @@ function HPI.SnapDiff(from, to, noChanged)
   return out
 end
 
- 
- 
+
+
 function HPI.SnapProgress(db, key, mode, noChanged)
   local e = entryOf(db, key, false)
   local to = e and e.cur
@@ -325,7 +325,7 @@ function HPI.SnapDrop(db, key)
   if S and type(S.by) == "table" and key ~= nil then S.by[key] = nil end
 end
 
- 
+
 function HPI.SnapPrune(db, ownKey)
   local S = type(db) == "table" and type(db.snaps) == "table" and db.snaps
   if not S or type(S.by) ~= "table" then return 0 end

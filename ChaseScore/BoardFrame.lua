@@ -1,50 +1,50 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then return end
 
 local B = { W = 780, H = 520, ROWS = 23, ROW_H = 16, LIST_TOP = 110, REFRESH = 0.5, WHEEL = 3 }
 HPI.BOARD = B
- 
- 
- 
+
+
+
 B.COLS = {
   { key = "rank", x = 4, w = 24, justify = "RIGHT", head = "#" },
-  { key = "move", x = 30, w = 22, justify = "LEFT", head = "" },  
+  { key = "move", x = 30, w = 22, justify = "LEFT", head = "" },
   { key = "name", x = 62, w = 116, justify = "LEFT", head = "Name" },
-  { key = "guild", x = 180, w = 80, justify = "LEFT", head = "Guild" },  
+  { key = "guild", x = 180, w = 80, justify = "LEFT", head = "Guild" },
   { key = "spec", x = 262, w = 62, justify = "LEFT", head = "Spec" },
   { key = "level", x = 326, w = 30, justify = "CENTER", head = "Level" },
   { key = "ilvl", x = 358, w = 48, justify = "RIGHT", head = "Item level" },
   { key = "points", x = 408, w = 58, justify = "RIGHT", head = HPI.BRAND },
-  { key = "stars", x = 468, w = 34, justify = "CENTER", head = "Stars" },  
+  { key = "stars", x = 468, w = 34, justify = "CENTER", head = "Stars" },
   { key = "ench", x = 504, w = 50, justify = "CENTER", head = "Enchanted" },
   { key = "delta", x = 556, w = 52, justify = "RIGHT", head = "Week" },
-   
-  { key = "seenin", x = 618, w = 112, justify = "LEFT", head = "Last seen at" },  
+
+  { key = "seenin", x = 618, w = 112, justify = "LEFT", head = "Last seen at" },
 }
-B.MARK_X = 56  
+B.MARK_X = 56
 B.ROW_X, B.ROW_W = 8, 732
 B.CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 
 local GOLD, SILVER, BRONZE = "ffd100", "c7c7cf", "d08a4a"
 local WHITE, GREY, GREEN, RED = "e8e8e8", "8a8a90", "40c040", "ff4040"
 B.HEX = { GOLD = GOLD, SILVER = SILVER, BRONZE = BRONZE, WHITE = WHITE, GREY = GREY, GREEN = GREEN, RED = RED }
- 
+
 B.PANEL = { 0.045, 0.038, 0.03, 0.96 }
 B.EDGE = { 0.62, 0.5, 0.22, 1 }
 B.BAND = { 0.13, 0.1, 0.045, 1 }
@@ -53,7 +53,7 @@ B.OWN = { 0.42, 0.33, 0.08, 0.45 }
 B.STRIPE = { 1, 1, 1, 0.035 }
 B.SHARED = { 0.4, 0.72, 1, 1 }
 
- 
+
 local CLASS_TEX = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
 local CLASS_COORDS = {
   WARRIOR = { 0, 0.25, 0, 0.25 }, MAGE = { 0.25, 0.49609375, 0, 0.25 }, ROGUE = { 0.49609375, 0.7421875, 0, 0.25 },
@@ -61,7 +61,7 @@ local CLASS_COORDS = {
   PRIEST = { 0.49609375, 0.7421875, 0.25, 0.5 }, WARLOCK = { 0.7421875, 0.98828125, 0.25, 0.5 },
   PALADIN = { 0, 0.25, 0.5, 0.75 },
 }
- 
+
 function HPI.ClassIcon(tex, class)
   local c = CLASS_COORDS[class]
   if not tex or not c then return false end
@@ -89,7 +89,7 @@ end
 
 local function plainNum(v) return type(v) == "number" and v == v end
 
- 
+
 function HPI.SpecShort(class, spec)
   if type(spec) ~= "string" or spec == "" then return "" end
   local full = HPI.SpecLabel and HPI.SpecLabel(class, spec) or spec
@@ -98,7 +98,7 @@ function HPI.SpecShort(class, spec)
   return full
 end
 
- 
+
 local function seenText(sec)
   if not plainNum(sec) then return "" end
   if sec < 0 then sec = 0 end
@@ -112,10 +112,10 @@ local function signed(v, fmt)
   return (v > 0 and "+" or "-") .. s
 end
 
- 
- 
- 
- 
+
+
+
+
 function HPI.BoardTrendTips(row, now)
   local out = {}
   if type(row) ~= "table" or not HPI.SeenTrend then return out end
@@ -146,9 +146,9 @@ function HPI.BoardCells(row, tab, now, ilvlFirst)
   c.level = plainNum(row.level) and tostring(row.level) or "??"
   c.ilvl = plainNum(row.ilvl) and HPI.IlvlText(row.ilvl) or "-"
   c.points = plainNum(row.points) and HPI.Thousands(row.points) or "-"
-   
+
   c.pointsHex = WHITE
-   
+
   if plainNum(row.points) and not row.guessed and HPI.RatScoreHexFor then
     local okh, h = pcall(HPI.RatScoreHexFor, row.points, row.class, row.spec)
     if okh and type(h) == "string" then c.pointsHex = h end
@@ -165,18 +165,18 @@ function HPI.BoardCells(row, tab, now, ilvlFirst)
         " still loading)"
     end
   end
-   
-   
-   
+
+
+
   c.seenIn, c.seenTip, c.seenByTip = "", nil, nil
   local zoneOk = type(row.zone) == "string" and row.zone ~= ""
   if zoneOk or row.seenAny then
     c.seenIn = (zoneOk and row.zone or "unknown") ..
       (plainNum(row.seenT) and plainNum(now) and (", " .. seenText(now - row.seenT)) or "")
-    if tab == "recent" and plainNum(row.seenT) and plainNum(now) and HPI.AgoWords then  
+    if tab == "recent" and plainNum(row.seenT) and plainNum(now) and HPI.AgoWords then
       c.seenIn = HPI.AgoWords(now - row.seenT) .. ", " .. (zoneOk and row.zone or "unknown")
     end
-    c.seenTip = HPI.LastSeenAtText and HPI.LastSeenAtText(row.zone, row.sub, row.seenT, now, row.layer) or  
+    c.seenTip = HPI.LastSeenAtText and HPI.LastSeenAtText(row.zone, row.sub, row.seenT, now, row.layer) or
       ("Last seen at " .. (zoneOk and row.zone or "an unknown zone"))
     c.seenByTip = HPI.LastSeenByText and HPI.LastSeenByText(row.seenBy) or nil
   end
@@ -197,13 +197,13 @@ function HPI.BoardCells(row, tab, now, ilvlFirst)
     c.delta, c.deltaHex = signed(di, HPI.IlvlText) .. " ilvl", di > 0 and GREEN or RED
   end
   c.seen = plainNum(row.t) and plainNum(now) and seenText(now - row.t) or ""
-   
+
   c.guild = type(row.guild) == "string" and row.guild or ""
-  c.guildHex = c.guild ~= "" and HPI.GuildHex and HPI.GuildHex(c.guild) or nil  
+  c.guildHex = c.guild ~= "" and HPI.GuildHex and HPI.GuildHex(c.guild) or nil
   local mv = tonumber(row.rkMove)
   if mv and mv ~= 0 then c.move, c.moveHex = (mv > 0 and "+" or "-") .. math.abs(mv), mv > 0 and GREEN or RED
   else c.move, c.moveHex = "", GREY end
-   
+
   local st = HPI.Stars and HPI.db and row.key and HPI.Stars(HPI.db, row.key, now)
   if st then
     c.stars = string.format("%.1f", math.floor(st.avg * 10 + 0.5) / 10)
@@ -211,7 +211,7 @@ function HPI.BoardCells(row, tab, now, ilvlFirst)
   else c.stars = "" end
   c.shared = row.src == "sync" or row.src == "self"
   c.by = c.shared and (row.src == "self" and row.name or (HPI.SenderName and HPI.SenderName(row.by) or row.by)) or nil
-   
+
   if row.src == "self" then c.shareText = "From their own addon"
   elseif c.shared then
     c.shareText = (type(c.by) == "string" and c.by ~= "") and ("Shared by " .. c.by) or "Shared by another player"
@@ -219,7 +219,7 @@ function HPI.BoardCells(row, tab, now, ilvlFirst)
   return c
 end
 
- 
+
 function HPI.BoardRecentSince(within, now)
   if not plainNum(now) then return nil end
   if within == "hour" then return now - 3600 end
@@ -231,9 +231,9 @@ function HPI.BoardRecentSince(within, now)
   return nil
 end
 
- 
+
 function HPI.BoardEmptyText(tab, meta)
-  if tab == "recent" then return "Players you see show here, newest first." end  
+  if tab == "recent" then return "Players you see show here, newest first." end
   if tab == "week" or tab == "alltime" then
     return "A week after the first look at a player, their progress shows here."
   end
@@ -241,11 +241,12 @@ function HPI.BoardEmptyText(tab, meta)
   return "Players you look at show here."
 end
 
- 
+
 HPI.WINDOW_NAME = "ChaseScoreCard"
-B.TITLE_H = 28
-B.GSTRIP = 78  
-B.GSTRIP_ROWS = 5  
+B.TITLE_H = 52
+B.REPORT_HEADER = 24
+B.GSTRIP = 78
+B.GSTRIP_ROWS = 5
 local board
 local S = { tab = "points", class = nil, spec = nil, guildOnly = false, topLevelOnly = false, search = "", offset = 0,
   rows = {}, meta = {}, ownIdx = nil, guild = nil, lowLevels = false }
@@ -272,8 +273,8 @@ local function bdb()
   return HPI.db.board
 end
 HPI.BoardDB = bdb
- 
- 
+
+
 local function hover(f, title, lines, onClick, opts)
   if HPI.Hoverable then
     opts = opts or {}
@@ -282,7 +283,7 @@ local function hover(f, title, lines, onClick, opts)
   end
   return f
 end
- 
+
 local TAB_HELP = {
   players = "Everyone you have looked at, ranked by " .. HPI.BRAND .. ", item level or progress.",
   guilds = "Guilds ranked by the gear of the players you have seen.",
@@ -294,7 +295,7 @@ local TAB_HELP = {
   info = "How everything works, with buttons to try it.",
 }
 
- 
+
 local function chip(parent, text, w, h, onClick)
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(w, h or 20)
@@ -321,14 +322,14 @@ local function setPicked(b, on)
   if on then b.active:Show(); b.edge:Show() else b.active:Hide(); b.edge:Hide() end
   if b.label then b.label:SetTextColor(on and 1 or 0.78, on and 0.82 or 0.74, on and 0 or 0.62) end
 end
- 
+
 HPI.UIChip, HPI.UIPicked, HPI.UISolid, HPI.UIText, HPI.UIHas = chip, setPicked, solid, fs, has
 function HPI.UIShowIf(region, on) if on then region:Show() else region:Hide() end end
 
- 
- 
- 
- 
+
+
+
+
 local DOT, LINE_C, BAR_C = { 1, 0.82, 0, 1 }, { 0.85, 0.68, 0.18, 0.9 }, { 0.85, 0.68, 0.18, 0.55 }
 function HPI.ChartDraw(holder, series, w, h, opts)
   opts = opts or {}
@@ -349,7 +350,7 @@ function HPI.ChartDraw(holder, series, w, h, opts)
   local pts = HPI.ChartPoints and HPI.ChartPoints(series, w, h, pad)
   if not pts then c.mode = nil; return false end
   local canLine = not opts.noLine and has(holder, "CreateLine")
-  if canLine and not c.lines[2] then  
+  if canLine and not c.lines[2] then
     local ok, l = pcall(holder.CreateLine, holder, nil, "ARTWORK")
     if ok and type(l) == "table" then c.lines[2] = l; pcall(l.SetThickness, l, 2); solid(l, LINE_C) else canLine = false end
   end
@@ -384,7 +385,7 @@ function HPI.ChartDraw(holder, series, w, h, opts)
   end
   local fmt = opts.fmt or tostring
   local first, last = pts[1], pts[#pts]
-   
+
   c.vL:ClearAllPoints()
   if first.y < h - 14 then c.vL:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", first.x + 4, first.y + 3)
   else c.vL:SetPoint("TOPLEFT", holder, "BOTTOMLEFT", first.x + 4, first.y - 3) end
@@ -400,11 +401,11 @@ function HPI.ChartDraw(holder, series, w, h, opts)
   return true, c.mode
 end
 
- 
- 
- 
- 
- 
+
+
+
+
+
 local layoutChips
 local HEAD_HELP
 function HPI.WindowAddTab(name, build, refresh, opts)
@@ -426,23 +427,24 @@ end
 function HPI.WindowCurrentTab() return current end
 
 layoutChips = function()
-  local x = 124
-   
+
+  local x = 8
+
   local chars = 0
   for _, t in ipairs(TABS) do chars = chars + #t.label end
   local pad = math.floor((B.W - 32 - x - 4 * (#TABS - 1) - 7 * chars) / math.max(1, #TABS))
   pad = math.max(8, math.min(18, pad))
-   
+
   for _, t in ipairs(TABS) do
-    local w = pad + 7 * #t.label  
+    local w = pad + 7 * #t.label
     if not t.chip then
       t.chip = chip(board, t.label, w, 22, function() HPI.WindowTab(t.name) end)
       t.chip.mainTab = t.name
       hover(t.chip, t.label, { TAB_HELP[t.name] }, nil, { hint = "Click to open it" })
     end
-    t.chip:SetWidth(w)  
+    t.chip:SetWidth(w)
     t.chip:ClearAllPoints()
-    t.chip:SetPoint("TOPLEFT", board, "TOPLEFT", x, -4)
+    t.chip:SetPoint("TOPLEFT", board, "TOPLEFT", x, -4 - B.REPORT_HEADER)
     setPicked(t.chip, t.name == current)
     x = x + w + 4
   end
@@ -452,22 +454,30 @@ local function refreshTab(t)
   if not (t and t.page and t.refresh) then return end
   t.refreshes = t.refreshes + 1
   local ok, err = pcall(t.refresh, t.page)
-  if not ok then t.err = tostring(err); HPI.hookErrors = HPI.hookErrors or {}; HPI.hookErrors["tab:" .. t.name] = t.err end
+  if not ok then
+    t.err = tostring(err)
+    HPI.hookErrors = HPI.hookErrors or {}; HPI.hookErrors["tab:" .. t.name] = t.err
+    if HPI.CaptureError then pcall(HPI.CaptureError, "tab " .. t.name, err) end
+  end
 end
 
 local function pageOf(t)
   if t.page then return t.page end
   local pg = CreateFrame("Frame", nil, board)
-  pg:SetPoint("TOPLEFT", board, "TOPLEFT", 0, 0)
+  pg:SetPoint("TOPLEFT", board, "TOPLEFT", 0, -B.REPORT_HEADER)
   pg:SetSize(B.W, B.H)
   t.page = pg
   t.builds = t.builds + 1
   local ok, err = pcall(t.build, pg)
-  if not ok then t.err = tostring(err); HPI.hookErrors = HPI.hookErrors or {}; HPI.hookErrors["tab:" .. t.name] = t.err end
+  if not ok then
+    t.err = tostring(err)
+    HPI.hookErrors = HPI.hookErrors or {}; HPI.hookErrors["tab:" .. t.name] = t.err
+    if HPI.CaptureError then pcall(HPI.CaptureError, "tab " .. t.name, err) end
+  end
   return pg
 end
 
- 
+
 function HPI.WindowTab(name)
   if not board then return false end
   local want
@@ -484,7 +494,7 @@ function HPI.WindowTab(name)
   return true
 end
 
- 
+
 local function ownOpts()
   local key = HPI.OwnKey and HPI.OwnKey()
   if not key then return nil end
@@ -502,7 +512,7 @@ HPI.BoardOwnOpts = ownOpts
 
 local paint
 
- 
+
 local function visibleRows() return S.guild and (B.ROWS - B.GSTRIP_ROWS) or B.ROWS end
 local function listTop() return B.LIST_TOP + (S.guild and B.GSTRIP or 0) end
 
@@ -510,7 +520,7 @@ local function buildList()
   lastBuild, pending = HPI.Clock(), false
   local opts = { tab = S.tab, class = S.class, spec = S.spec, guildOnly = S.guildOnly, topLevelOnly = S.topLevelOnly,
     search = S.search ~= "" and S.search or nil, own = ownOpts(), guild = S.guild,
-    minLevel = S.lowLevels and 0 or nil }  
+    minLevel = S.lowLevels and 0 or nil }
   if S.tab == "recent" and HPI.BoardRecentSince then opts.since = HPI.BoardRecentSince(S.recentWithin, HPI.Now()) end
   local rows, meta
   if type(HPI.BoardRows) == "function" then
@@ -540,19 +550,19 @@ local function paintRow(f, row, now)
   f.cells.stars:SetText(c.stars ~= "" and hex(c.stars, GOLD) or "")
   f.cells.ench:SetText(hex(c.ench, c.enchHex))
   f.cells.delta:SetText(c.delta ~= "" and hex(c.delta, c.deltaHex) or "")
-  f.cells.seenin:SetText(c.seenIn ~= "" and hex(c.seenIn, GREY) or "")  
+  f.cells.seenin:SetText(c.seenIn ~= "" and hex(c.seenIn, GREY) or "")
   if c.shared then f.mark:Show() else f.mark:Hide() end
   if row.self then f.own:Show() else f.own:Hide() end
   f.data = row
   f.by = c.by or false
   f.shareText = c.shareText or false
   f.starsText = c.starsText or false
-  f.seenTip, f.inspectedText, f.readingText = c.seenTip or false, c.inspectedText or false, c.readingText or false  
-  f.seenByTip = c.seenByTip or false  
+  f.seenTip, f.inspectedText, f.readingText = c.seenTip or false, c.inspectedText or false, c.readingText or false
+  f.seenByTip = c.seenByTip or false
   f:Show()
 end
 
- 
+
 local function layoutList()
   if not board then return end
   local top, n = listTop(), visibleRows()
@@ -601,7 +611,7 @@ paint = function()
   local foot = "Showing " .. tostring(plainNum(m.shown) and m.shown or #S.rows) .. " of " ..
     tostring(plainNum(m.total) and m.total or #S.rows) .. " players"
   if plainNum(m.ownRank) then foot = foot .. ". You are " .. HPI.Ordinal(m.ownRank) end
-   
+
   local low = plainNum(m.lowHidden) and m.lowHidden or 0
   if low > 0 then foot = foot .. ". " .. low .. " under level " .. tostring(HPI.BOARD_MIN_LEVEL or 10) .. " hidden" end
   if plainNum(m.about) and m.about > 0 then foot = foot .. ". ~" .. m.about .. " still reading gear" end
@@ -631,7 +641,7 @@ local function scrollTo(off)
   paint()
 end
 
- 
+
 local function paintControls()
   if not board or not board.classButtons then return end
   for _, cb in ipairs(board.classButtons) do
@@ -667,7 +677,7 @@ local function paintControls()
     setPicked(board.tabs.alltime, S.tab == "alltime")
   else board.tabs.week:Hide(); board.tabs.alltime:Hide() end
   board.heads.delta:SetText(S.tab == "alltime" and "All time" or "Week")
-  if board.tabs.recent then  
+  if board.tabs.recent then
     setPicked(board.tabs.recent, S.tab == "recent")
     for _, k in ipairs({ "hour", "today" }) do
       local b = board.tabs["recent_" .. k]
@@ -701,10 +711,10 @@ local function rowTooltip(f)
         mv > 0 and 0.25 or 1, mv > 0 and 0.75 or 0.25, 0.25)
     end
     if f.starsText then GameTooltip:AddLine("Your stars: " .. f.starsText, 1, 0.82, 0) end
-     
+
     if f.seenTip then GameTooltip:AddLine(f.seenTip, 0.8, 0.8, 0.82) end
-    if f.seenByTip then GameTooltip:AddLine(f.seenByTip, 0.8, 0.8, 0.82) end  
-     
+    if f.seenByTip then GameTooltip:AddLine(f.seenByTip, 0.8, 0.8, 0.82) end
+
     if HPI.BoardTrendTips then
       local ok, tips = pcall(HPI.BoardTrendTips, row, HPI.Now and HPI.Now() or nil)
       if ok and type(tips) == "table" then
@@ -742,20 +752,20 @@ local function makeRow(parent, i, y)
   f.mark:SetPoint("LEFT", f, "LEFT", B.MARK_X, 0)
   f.mark:Hide()
   f.data, f.by, f.shareText = false, false, false
-  f.seenTip, f.inspectedText, f.readingText = false, false, false  
-  f.seenByTip = false  
+  f.seenTip, f.inspectedText, f.readingText = false, false, false
+  f.seenByTip = false
   f:SetScript("OnClick", function(self)
     local row = self.data
     if type(row) == "table" and row.key and HPI.SheetOpen then pcall(HPI.SheetOpen, row.key) end
   end)
   f:SetScript("OnEnter", rowTooltip)
   f:SetScript("OnLeave", function() if GameTooltip then pcall(GameTooltip.Hide, GameTooltip) end end)
-   
+
   hover(f, nil, nil, nil, { brighten = f.cells.name })
   return f
 end
 
- 
+
 HEAD_HELP = {
   rank = { "Place", "Their place in this list." },
   move = { "Move", "Places up or down since a week back." },
@@ -770,12 +780,12 @@ HEAD_HELP = {
   delta = { "Week", "How much they gained over the week (or all time)." },
   seen = { "Seen", "How long ago you last saw them." },
   seenin = { "Last seen at", "Where and how long ago they were last seen: by you, or by whoever shared their card. " ..
-    "Hover a row for the subzone and who saw them." },  
+    "Hover a row for the subzone and who saw them." },
 }
 local function buildPlayers(pg)
   local f = board
   f.playersPage = pg
-   
+
   f.classButtons = {}
   local all = chip(pg, "All", 32, 24, nil)
   all.class, all.icon = false, false
@@ -803,7 +813,7 @@ local function buildPlayers(pg)
     end, nil, { hint = "Click to show only them", anchor = "ANCHOR_BOTTOM" })
     f.classButtons[#f.classButtons + 1] = b
   end
-   
+
   f.specChips = {}
   local sx = 290
   for i = 1, 4 do
@@ -847,7 +857,7 @@ local function buildPlayers(pg)
   f.search = search
   hover(search, "Search", { "Type part of a name or a guild to find them." }, nil, { hint = "Click to type" })
 
-   
+
   f.tabs = {}
   f.tabs.points = chip(pg, HPI.BRAND, 96, 22, function() S.tab = "points"; changed() end)
   f.tabs.points:SetPoint("TOPLEFT", pg, "TOPLEFT", 10, -66)
@@ -862,8 +872,8 @@ local function buildPlayers(pg)
   f.tabs.week:SetPoint("TOPLEFT", pg, "TOPLEFT", 342, -68)
   f.tabs.alltime = chip(pg, "All time", 66, 18, function() S.tab = "alltime"; bdb().prog = "alltime"; changed() end)
   f.tabs.alltime:SetPoint("TOPLEFT", pg, "TOPLEFT", 396, -68)
-   
-   
+
+
   f.tabs.recent = chip(pg, "Recent", 66, 22, function() S.tab = "recent"; changed() end)
   f.tabs.recent:SetPoint("TOPLEFT", pg, "TOPLEFT", 466, -66)
   local function within(k) return function() S.recentWithin = S.recentWithin ~= k and k or nil; bdb().recent = S.recentWithin or false; changed() end end
@@ -876,7 +886,7 @@ local function buildPlayers(pg)
     ", item level and spec." }, nil, { hint = "Click to show them" })
   hover(f.tabs.recent_hour, "Last hour", { "Only players seen in the last hour." }, nil, { hint = "Click to turn it on or off", glow = false })
   hover(f.tabs.recent_today, "Today", { "Only players seen today." }, nil, { hint = "Click to turn it on or off", glow = false })
-   
+
   f.guildChip = chip(pg, "", 250, 20, function() HPI.BoardOpenGuild(nil) end)
   f.guildChip:SetPoint("TOPRIGHT", pg, "TOPRIGHT", -12, -67)
   setPicked(f.guildChip, true)
@@ -899,7 +909,7 @@ local function buildPlayers(pg)
   f.gstrip:SetSize(B.ROW_W + 10, B.GSTRIP - 6)
   f.gstrip:Hide()
 
-   
+
   f.heads, f.headHover = {}, {}
   for _, col in ipairs(B.COLS) do
     local h = fs(pg, "GameFontNormalSmall", col.justify)
@@ -907,7 +917,7 @@ local function buildPlayers(pg)
     h:SetWidth(col.w)
     h:SetText(col.head)
     f.heads[col.key] = h
-     
+
     local hh = CreateFrame("Frame", nil, pg)
     hh:SetSize(col.w, 14)
     hh:SetPoint("TOPLEFT", pg, "TOPLEFT", B.ROW_X + col.x, -92)
@@ -916,7 +926,7 @@ local function buildPlayers(pg)
     f.headHover[col.key] = hh
   end
 
-   
+
   f.rows = {}
   for i = 1, B.ROWS do f.rows[i] = makeRow(pg, i, -B.LIST_TOP - (i - 1) * B.ROW_H) end
   local pinY = -B.LIST_TOP - B.ROWS * B.ROW_H - 3
@@ -936,7 +946,7 @@ local function buildPlayers(pg)
   f.hint = fs(pg, "GameFontDisableSmall", "RIGHT")
   f.hint:SetPoint("BOTTOMRIGHT", pg, "BOTTOMRIGHT", -12, 5)
   f.hint:SetText("Click a player to see their card")
-   
+
   f.lowChip = chip(pg, "Show under 10", 96, 16, function()
     S.lowLevels = not S.lowLevels
     bdb().lowLevels = S.lowLevels
@@ -948,7 +958,7 @@ local function buildPlayers(pg)
   hover(f.lowChip, "Players under level 10", { "Low-level characters (bank and mail alts) are left out of the list.",
     "Click to show them, click again to hide them." }, nil, { hint = false })
 
-   
+
   local sc = CreateFrame("Slider", nil, pg)
   sc:SetPoint("TOPLEFT", pg, "TOPLEFT", B.ROW_X + B.ROW_W + 4, -B.LIST_TOP)
   sc:SetSize(10, B.ROWS * B.ROW_H)
@@ -972,11 +982,11 @@ end
 
 HPI.WindowAddTab("players", buildPlayers, function() paintControls(); layoutList(); buildList() end,
   { label = "Players", order = 10 })
- 
+
 HPI.WindowAddTab("settings", function(pg) if HPI.SettingsBuild then HPI.SettingsBuild(pg) end end,
   function(pg) if HPI.SettingsRefresh then HPI.SettingsRefresh(pg) end end, { label = "Settings", order = 90 })
 
- 
+
 local function savePos(f)
   pcall(f.StopMovingOrSizing, f)
   local ok, point, _, rel, x, y = pcall(f.GetPoint, f)
@@ -989,7 +999,7 @@ end
 local function create()
   local f = CreateFrame("Frame", HPI.WINDOW_NAME, UIParent, "BackdropTemplate")
   board = f
-  f:SetSize(B.W, B.H)
+  f:SetSize(B.W, B.H + B.REPORT_HEADER)
   f:SetFrameStrata("DIALOG")
   f:SetMovable(true)
   f:EnableMouse(true)
@@ -1004,7 +1014,7 @@ local function create()
     pcall(f.SetBackdropBorderColor, f, B.EDGE[1], B.EDGE[2], B.EDGE[3], B.EDGE[4])
   end
   if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, HPI.WINDOW_NAME) end
-   
+
   local band = solid(f:CreateTexture(nil, "BORDER"), B.BAND)
   band:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
   band:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
@@ -1019,10 +1029,11 @@ local function create()
   local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 2, 1)
   f.close = close
-  f.feedback = HPI.UIChip(f, "Feedback", 76, 18, function() if HPI.FeedbackOpen then HPI.FeedbackOpen() end end)
-  f.feedback:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -12, 8)
+  f.feedback = chip(f, "Feedback / Bug", 110, 20, function() HPI.FeedbackOpen("bug") end)
+  f.feedback:SetPoint("TOPRIGHT", f, "TOPLEFT", B.W - 34, -4)
+  hover(f.feedback, "Report a bug", { "Write a report, copy it, then paste it on the page. Nothing is sent automatically." })
   hover(close, "Close", { "Closes the window. Escape closes it too." }, nil, { glow = false })
-   
+
   f:EnableMouseWheel(true)
   f:SetScript("OnMouseWheel", function(_, delta)
     if not plainNum(delta) then return end
@@ -1032,17 +1043,17 @@ local function create()
   end)
   f:SetScript("OnHide", function() if GameTooltip then pcall(GameTooltip.Hide, GameTooltip) end end)
   layoutChips()
-   
+
   local d = bdb()
   if d.tab == "points" or d.tab == "ilvl" or d.tab == "week" or d.tab == "alltime" or d.tab == "recent" then S.tab = d.tab end
-  if d.recent == "hour" or d.recent == "today" then S.recentWithin = d.recent end  
+  if d.recent == "hour" or d.recent == "today" then S.recentWithin = d.recent end
   if d.class == false then S.class = nil
   elseif type(d.class) == "string" and CLASS_COORDS[d.class] then S.class = d.class
   else
     local _, mine = HPI.Safe(UnitClass, "player")
     S.class = CLASS_COORDS[mine] and mine or nil
   end
-  S.lowLevels = d.lowLevels == true  
+  S.lowLevels = d.lowLevels == true
   f:Hide()
 end
 
@@ -1056,35 +1067,35 @@ local function place()
   end
 end
 
- 
+
 function HPI.WindowEnsure()
   if not HPI.db then return nil end
   if not board then create() end
   return board
 end
 
- 
+
 function HPI.WindowLayout()
   if not board then return end
   local SH = HPI.SHEET
   local card = SH and HPI.SheetPaneShown and HPI.SheetPaneShown()
-  board:SetSize(B.W + (card and SH.W or 0), math.max(B.H, card and SH.H or 0))
-   
+  board:SetSize(B.W + (card and SH.W or 0), math.max(B.H + B.REPORT_HEADER, card and SH.H or 0))
+
   if board.close then
     local ok, lv = pcall(board.GetFrameLevel, board)
     pcall(board.close.SetFrameLevel, board.close, (ok and plainNum(lv) and lv or 1) + 20)
   end
 end
 
- 
+
 function HPI.WindowShow(tab)
   if not HPI.WindowEnsure() then return nil end
-   
+
   if HPI.RebuildPartials then pcall(HPI.RebuildPartials, "board") end
   if not board:IsShown() then place(); board:Show() end
   HPI.WindowLayout()
   HPI.WindowTab(tab or bdb().main or "players")
-  if HPI.InfoHint then pcall(HPI.InfoHint, board) end  
+  if HPI.InfoHint then pcall(HPI.InfoHint, board) end
   return board
 end
 
@@ -1092,14 +1103,14 @@ function HPI.WindowHide() if board then board:Hide() end end
 function HPI.WindowFrame() return board end
 function HPI.WindowShown() return board ~= nil and board:IsShown() end
 
- 
+
 function HPI.BoardToggle(tab)
   if not HPI.db then return end
   if board and board:IsShown() and not tab then board:Hide(); return end
   HPI.WindowShow(tab)
 end
 
- 
+
 function HPI.BoardOpenGuild(guild)
   S.guild = type(guild) == "string" and guild ~= "" and guild or nil
   S.offset = 0
@@ -1107,7 +1118,7 @@ function HPI.BoardOpenGuild(guild)
 end
 function HPI.BoardGuild() return S.guild end
 
- 
+
 local function rebuild()
   if current == "players" then buildList()
   else

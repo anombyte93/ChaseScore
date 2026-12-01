@@ -1,33 +1,33 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local PL = {}
 HPI.PLANNER = PL
 PL.NAMES_MAX, PL.PLAYERS_MAX, PL.CANDS_MAX = 10, 40, 30
-PL.AP_PER_DPS = 14  
-PL.SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }  
+PL.AP_PER_DPS = 14
+PL.SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
 PL.SLOT_NAME = { [1] = "Head", [2] = "Neck", [3] = "Shoulder", [5] = "Chest", [6] = "Waist", [7] = "Legs", [8] = "Feet",
   [9] = "Wrist", [10] = "Hands", [11] = "Ring", [12] = "Ring", [13] = "Trinket", [14] = "Trinket", [15] = "Back",
   [16] = "Main hand", [17] = "Off hand", [18] = "Ranged" }
@@ -44,7 +44,7 @@ local function copy(t) local o = {}; for k, v in pairs(type(t) == "table" and t 
 local function slots() return (HPI.Rules and HPI.Rules.READ_SLOTS) or PL.SLOTS end
 local function computeOK() return not HPI.CanCompute or HPI.CanCompute() end
 
- 
+
 function HPI.PlanItem(x, slot)
   if type(x) == "table" then return x end
   if type(x) == "number" then x = "item:" .. x end
@@ -63,7 +63,7 @@ local function keyOf(it)
   if type(it) ~= "table" then return "-" end
   return tostring(it.id) .. ":" .. tostring(it.ench or 0) .. ":" .. tostring(it.suffix or "")
 end
- 
+
 local function slotsOf(it)
   local loc = type(it) == "table" and it.loc
   return loc and HPI.GS_SLOTS and HPI.GS_SLOTS[loc] or nil
@@ -76,14 +76,14 @@ function HPI.PlanFits(it, slot)
 end
 local fits = HPI.PlanFits
 
- 
+
 local function codeOf(items)
   local b = {}
   for _, s in ipairs(slots()) do b[#b + 1] = keyOf(items[s]) end
   return table.concat(b, ",")
 end
 
- 
+
 local function specOf(rec)
   local ok, s = pcall(HPI.SpecFor, rec)
   return ok and s or nil
@@ -93,7 +93,7 @@ local function recOf(st)
   return HPI.db and HPI.db.players and HPI.db.players[st.key] or st.rec
 end
 
- 
+
 local function cardItems(st)
   local rec = recOf(st)
   local insp = type(rec) == "table" and rec.inspect
@@ -129,7 +129,7 @@ function HPI.PlanSets(st)
   return out
 end
 
- 
+
 function HPI.PlanSetItems(st, id)
   if id == "card" then return cardItems(st) end
   if id == "bis" then local b = bisItems(st, st.spec); return next(b) and b or nil end
@@ -159,16 +159,16 @@ function HPI.PlanSpecs(class)
   return row and row.tree_order or {}
 end
 
- 
- 
+
+
 local function ownSpec()
   local card = HPI.OwnCard and HPI.OwnCard()
   if type(card) == "table" and type(card.spec) == "string" and card.spec ~= "" and not card.guessed then return card.spec end
   return nil
 end
 
- 
- 
+
+
 function HPI.PlanOpen(key, spec)
   if type(key) ~= "string" or not HPI.db then return nil end
   local own = HPI.OwnKey and key == HPI.OwnKey() or false
@@ -184,13 +184,13 @@ function HPI.PlanOpen(key, spec)
   return st
 end
 
- 
+
 function HPI.PlanSpec(st, spec)
   if type(st) ~= "table" or type(spec) ~= "string" then return end
   st.spec = spec
 end
 
- 
+
 function HPI.PlanPut(st, slot, item)
   if type(st) ~= "table" or not num(slot) then return {} end
   local it = item ~= nil and asItem(item, slot) or nil
@@ -207,7 +207,7 @@ function HPI.PlanPut(st, slot, item)
   return changed
 end
 
- 
+
 function HPI.PlanScore(st, items, spec)
   if type(st) ~= "table" or type(items) ~= "table" then return nil end
   spec = spec or st.spec
@@ -241,7 +241,7 @@ function HPI.PlanScore(st, items, spec)
   return res
 end
 
- 
+
 function HPI.PlanRank(st, points, spec)
   spec = spec or st.spec
   if not num(points) then return nil end
@@ -280,7 +280,7 @@ local function setLines(a, b)
   return out
 end
 
- 
+
 local function estLines(st, a, b, spec)
   local out = {}
   if not (a and b and num(a.raw) and num(b.raw)) then return out end
@@ -307,7 +307,7 @@ local function estLines(st, a, b, spec)
   return out
 end
 
- 
+
 function HPI.PlanDelta(st)
   if type(st) ~= "table" then return nil end
   local a, whyA = HPI.PlanScore(st, st.base)
@@ -321,7 +321,7 @@ function HPI.PlanDelta(st)
   if ra and rb and num(ra.rank) and num(rb.rank) then
     out.rankText = "#" .. ra.rank .. " -> #" .. rb.rank .. (num(rb.of) and (" of " .. rb.of) or "")
   end
-   
+
   local w = HPI.WeightsFor and HPI.WeightsFor(st.class, st.spec) or {}
   local stats, seen = {}, {}
   for _, t in ipairs({ a.totals, b.totals }) do
@@ -343,7 +343,7 @@ function HPI.PlanDelta(st)
   return out
 end
 
- 
+
 local function bagItems()
   local out = {}
   local C = HPI.Global and HPI.Global("C_Container")
@@ -384,7 +384,7 @@ function HPI.PlanCandidates(st, slot)
   for _, r in ipairs(okM and type(m) == "table" and m.all or {}) do add(r.it, "seen") end
   for _, it in pairs(bisItems(st, st.spec)) do add(it, "bis") end
   if st.own then for _, l in ipairs(bagItems()) do add(l, "bags") end end
-   
+
   local now = HPI.PlanScore(st, st.cur)
   for _, c in ipairs(out) do
     local tmp = { cur = copy(st.cur) }
@@ -403,7 +403,7 @@ function HPI.PlanCandidates(st, slot)
   return out
 end
 
- 
+
 function HPI.PlanLink(st, link)
   if type(st) ~= "table" then return nil end
   local it = asItem(link)
@@ -431,7 +431,7 @@ function HPI.PlanLink(st, link)
   return pick
 end
 
- 
+
 local function store(make)
   if not HPI.db then return nil end
   if type(HPI.db.plans) ~= "table" then
@@ -461,12 +461,12 @@ function HPI.PlanSave(st, name)
   for slot, it in pairs(st.cur) do local l = linkOf(it); if l then items[slot] = HPI.ItemString and HPI.ItemString(l) or l end end
   local now = HPI.Now and HPI.Now() or 0
   if not mine[name] then
-     
+
     local list = HPI.PlanNames(st)
     while #list >= PL.NAMES_MAX do mine[list[#list].name] = nil; table.remove(list) end
   end
   mine[name] = { t = now, spec = st.spec, items = items }
-   
+
   local players = {}
   for k, v in pairs(s) do
     local newest = 0

@@ -1,32 +1,32 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
- 
- 
+
+
 HPI.RECORD_STATS = { "STR", "AGI", "STA", "INT", "SPI", "ATTACK_POWER", "SPELL_POWER", "HEALING", "CRIT", "HIT", "DEFENSE",
   "ARMOR", "AP_TOTAL",
-   
-   
-   
+
+
+
   "FIRE_RES", "NATURE_RES", "FROST_RES", "SHADOW_RES", "ARCANE_RES", "EXPERTISE", "WEAPON_SKILL" }
- 
- 
+
+
 HPI.RECORD_SV = 2
 HPI.REC_MIN_SEEN, HPI.REC_SOUND_GAP, HPI.SEED_SLICE, HPI.SEED_EVERY = 5, 10, 10, 0.1
-HPI.REC_LOG_MAX = 50  
-HPI.SEED_BUDGET_MS = 3  
+HPI.REC_LOG_MAX = 50
+HPI.SEED_BUDGET_MS = 3
 
 local STAT_WORD = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "Intellect", SPI = "Spirit",
   ATTACK_POWER = "Attack power", SPELL_POWER = "Spell power", HEALING = "Healing", CRIT = "Crit", HIT = "Hit",
@@ -34,19 +34,19 @@ local STAT_WORD = { STR = "Strength", AGI = "Agility", STA = "Stamina", INT = "I
   FIRE_RES = "Fire resistance", NATURE_RES = "Nature resistance", FROST_RES = "Frost resistance",
   SHADOW_RES = "Shadow resistance", ARCANE_RES = "Arcane resistance", EXPERTISE = "Expertise",
   WEAPON_SKILL = "Weapon skill" }
-HPI.RECORD_WORD = STAT_WORD  
+HPI.RECORD_WORD = STAT_WORD
 local PCT = { CRIT = true, HIT = true, EXPERTISE = true }
 
 local function plainNum(v) return type(v) == "number" and v == v end
 
- 
- 
+
+
 HPI.RECORDS_GEN = 0
 function HPI.RecordsChanged() HPI.RECORDS_GEN = HPI.RECORDS_GEN + 1 end
 
- 
+
 local function statValue(card, tok)
-  if HPI.RecordStatValue then return HPI.RecordStatValue(card, tok) end  
+  if HPI.RecordStatValue then return HPI.RecordStatValue(card, tok) end
   if tok == "AP_TOTAL" then return HPI.ApTotal and HPI.ApTotal(card.class, card.totals) or nil end
   return card.totals[tok]
 end
@@ -61,15 +61,15 @@ function HPI.RecordsInit(db, wv)
   end
   if type(r.spec) ~= "table" then r.spec = {} end
   if type(r.class) ~= "table" then r.class = {} end
-   
-   
-   
-   
+
+
+
+
   if r.sv ~= HPI.RECORD_SV then r.sv, r.resv = HPI.RECORD_SV, true end
   if r.wv ~= wv then
-     
+
     for _, e in pairs(r.spec) do if type(e) == "table" then e.points = nil end end
-     
+
     if type(r.log) == "table" then
       local keep = {}
       for _, x in ipairs(r.log) do if type(x) == "table" and x.kind ~= "points" then keep[#keep + 1] = x end end
@@ -82,7 +82,7 @@ function HPI.RecordsInit(db, wv)
   return r
 end
 
- 
+
 function HPI.NewIndex() return { spec = {}, class = {}, classN = {} } end
 
 local function bucket(idx, class, spec, make)
@@ -92,7 +92,7 @@ local function bucket(idx, class, spec, make)
   return b
 end
 
- 
+
 local function countAbove(arr, v)
   local lo, hi = 1, #arr + 1
   while lo < hi do
@@ -109,7 +109,7 @@ function HPI.IndexPut(idx, class, spec, guid, points)
   if old == points then return end
   local arr = b.arr
   if old then
-    local i = countAbove(arr, old) + 1  
+    local i = countAbove(arr, old) + 1
     while arr[i] ~= nil and arr[i] ~= old do i = i + 1 end
     if arr[i] == old then table.remove(arr, i) end
   end
@@ -117,7 +117,7 @@ function HPI.IndexPut(idx, class, spec, guid, points)
   b.by[guid] = points
 end
 
- 
+
 function HPI.IndexClassPut(idx, class, guid)
   if not (idx and class and guid) then return end
   local c = idx.class[class]
@@ -125,8 +125,8 @@ function HPI.IndexClassPut(idx, class, guid)
   if not c[guid] then c[guid] = true; idx.classN[class] = (idx.classN[class] or 0) + 1 end
 end
 
- 
- 
+
+
 function HPI.RowId(rec, key)
   local g = type(rec) == "table" and rec.guid
   if type(g) == "string" and g ~= "" then return g end
@@ -134,7 +134,7 @@ function HPI.RowId(rec, key)
   return nil
 end
 
- 
+
 function HPI.IndexDrop(idx, id)
   if not (idx and id) then return end
   for _, b in pairs(idx.spec) do
@@ -152,8 +152,8 @@ function HPI.IndexDrop(idx, id)
   end
 end
 
- 
- 
+
+
 function HPI.RankIn(idx, class, spec, guid, points, alt)
   if not plainNum(points) then return nil end
   local b = idx and bucket(idx, class, spec, false)
@@ -170,8 +170,8 @@ function HPI.SpecCount(idx, class, spec)
 end
 function HPI.ClassCount(idx, class) return idx and idx.classN[class] or 0 end
 
- 
- 
+
+
 function HPI.BestUpdate(rec, card)
   if type(rec) ~= "table" or type(card) ~= "table" or card.partial or card.guessed or not card.spec then return nil end
   if type(rec.best) ~= "table" then rec.best = {} end
@@ -183,7 +183,7 @@ function HPI.BestUpdate(rec, card)
   return b
 end
 
- 
+
 function HPI.RankValue(rec, card)
   local p = card and card.points
   local b = type(rec) == "table" and type(rec.best) == "table" and card and rec.best[card.spec]
@@ -191,14 +191,14 @@ function HPI.RankValue(rec, card)
   return p
 end
 
- 
+
 local function sameHolder(old, holder)
   if type(old) ~= "table" then return false end
   if old.guid ~= nil and old.guid == holder.guid then return true end
   return old.key ~= nil and old.key == holder.key
 end
- 
- 
+
+
 local function holderGear(holder)
   local g = holder.gear
   if g == nil and type(holder.gearFn) == "function" then
@@ -211,7 +211,7 @@ end
 HPI.HolderGear = holderGear
 local function holderRow(holder, v, now, card, old)
   local row = { v = v, guid = holder.guid, name = holder.name, t = now, level = holder.level or card.level,
-    key = holder.key, g = holderGear(holder) }  
+    key = holder.key, g = holderGear(holder) }
   if type(old) == "table" then
     if sameHolder(old, holder) then row.prev = old.prev
     else row.prev = { name = old.name, v = old.v, t = old.t } end
@@ -220,8 +220,8 @@ local function holderRow(holder, v, now, card, old)
   return row
 end
 
- 
- 
+
+
 local function logBreak(records, kind, card, tok, old, holder, v, now)
   if type(old) ~= "table" or sameHolder(old, holder) then return end
   if type(holder.pass) == "table" and holder.pass[old] then return end
@@ -233,12 +233,12 @@ local function logBreak(records, kind, card, tok, old, holder, v, now)
   while #log > HPI.REC_LOG_MAX do table.remove(log, 1) end
 end
 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 function HPI.RecordsRevalue(db, cards, now)
   local r = type(db) == "table" and db.records
   if type(r) ~= "table" or not r.resv or type(cards) ~= "table" then return 0 end
@@ -290,10 +290,10 @@ function HPI.RecordsRevalue(db, cards, now)
   return n
 end
 
- 
- 
- 
- 
+
+
+
+
 function HPI.RecordsFill(db, cards, now, skipGuid)
   local r = type(db) == "table" and db.records
   if type(r) ~= "table" or type(cards) ~= "table" then return 0 end
@@ -326,8 +326,8 @@ function HPI.RecordsFill(db, cards, now, skipGuid)
   return n
 end
 
- 
- 
+
+
 function HPI.RecordsPassWanted(db)
   local r = type(db) == "table" and db.records
   if type(r) ~= "table" then return false end
@@ -380,13 +380,13 @@ local function statText(tok, v)
   return HPI.Thousands(v)
 end
 
- 
+
 function HPI.RecordLine(broken, card, holder)
   if type(broken) ~= "table" or not broken[1] then return nil end
   local order = { points = 1, ilvl = 2, stat = 3 }
   local first = broken[1]
   for _, b in ipairs(broken) do if order[b.kind] < order[first.kind] then first = b end end
-   
+
   local named = holder and not holder.self and type(holder.name) == "string" and holder.name ~= ""
   local head = function(label)
     if holder and holder.self then return "New " .. label .. " record by you: " end
@@ -397,7 +397,7 @@ function HPI.RecordLine(broken, card, holder)
   if first.kind == "points" then
     s = head(HPI.SpecLabel(card.class, card.spec)) .. HPI.BRAND .. " " .. HPI.Thousands(first.new) ..
       (first.old and (", was " .. HPI.Thousands(first.old)) or "") ..
-      (HPI.WeightsCardMark and HPI.WeightsCardMark(card) or "")  
+      (HPI.WeightsCardMark and HPI.WeightsCardMark(card) or "")
   elseif first.kind == "ilvl" then
     s = head(HPI.SpecLabel(card.class, card.spec)) .. "item level " .. ilvlText(first.new) ..
       (first.old and (", was " .. ilvlText(first.old)) or "")
@@ -407,7 +407,7 @@ function HPI.RecordLine(broken, card, holder)
   end
   local more = #broken - 1
   if more > 0 then s = s .. ", and " .. more .. (more == 1 and " more record" or " more records") end
-   
+
   if holder and holder.shared then
     local by = type(holder.by) == "string" and holder.by ~= "" and (HPI.SenderName and HPI.SenderName(holder.by) or holder.by)
     s = s .. (by and (" (shared by " .. by .. ")") or " (shared)")
@@ -415,9 +415,9 @@ function HPI.RecordLine(broken, card, holder)
   return s
 end
 
- 
- 
- 
+
+
+
 function HPI.ShouldAnnounce(broken, card, holder, idx, state, now, settings)
   state, settings = state or {}, settings or {}
   if not state.seeded or state.seeding or type(broken) ~= "table" or not broken[1] then return nil, false end
@@ -436,18 +436,18 @@ function HPI.ShouldAnnounce(broken, card, holder, idx, state, now, settings)
   return line, sound
 end
 
- 
+
 function HPI.SeedNew(db)
   local keys = {}
   for k, p in pairs(db and db.players or {}) do if type(p) == "table" and type(p.inspect) == "table" then keys[#keys + 1] = k end end
   table.sort(keys)
-   
+
   return { keys = keys, i = 1, pass = 1, retry = {}, retried = 0, db = db, done = false, handled = 0,
     pass_rows = setmetatable({}, { __mode = "k" }) }
 end
 
- 
- 
+
+
 function HPI.CardIntoRecords(rec, card, idx, records, now, key, holderExtra)
   if type(card) ~= "table" or card.partial then return nil end
   local id = HPI.RowId(rec, key)
@@ -459,16 +459,16 @@ function HPI.CardIntoRecords(rec, card, idx, records, now, key, holderExtra)
   end
   HPI.IndexClassPut(idx, card.class, id)
   local holder = { guid = id, key = key, name = HPI.FullName and HPI.FullName(rec) or rec.name, level = rec.level }
-   
-   
+
+
   if HPI.ScoredGearCode then holder.gearFn = function() return HPI.ScoredGearCode(rec, key) end end
-   
+
   if type(holderExtra) == "table" then holder.pass, holder.shared = holderExtra.pass, holderExtra.shared end
   if holder.shared == nil and (rec.src == "sync" or rec.src == "self") then holder.shared = true end
   return HPI.RecordCheck(records, card, holder, now)
 end
 
- 
+
 function HPI.SeedStep(state, opts)
   opts = opts or {}
   if state.done then return true, 0 end
@@ -496,25 +496,25 @@ function HPI.SeedStep(state, opts)
       if type(p) == "table" and type(p.inspect) == "table" then
         local card
         if HPI.CardWaits and HPI.CardWaits(p, p.pts, opts.enchCounted == true) then
-          card = p.pts  
+          card = p.pts
           if state.pass == 2 then state.retried = state.retried + 1 end
         else
           if state.pass == 2 then p.pts = nil; state.retried = state.retried + 1 end
           card = HPI.CardFor(p, opts)
         end
-         
+
         if card and HPI.CardFillExtras and HPI.CardFillExtras(p, card) then state.filled = (state.filled or 0) + 1 end
         if card and card.partial then
-           
+
           if state.pass == 1 and not (HPI.GaveUpHeld and HPI.GaveUpHeld(card)) then state.retry[#state.retry + 1] = key end
         elseif card then
           HPI.CardIntoRecords(p, card, opts.idx, records, opts.now, key, { pass = state.pass_rows })
-           
+
           if HPI.SnapMerge and HPI.SnapOf then HPI.SnapMerge(db, key, HPI.SnapOf(p, card, key)) end
-           
+
           if HPI.OutfitMerge then pcall(HPI.OutfitMerge, db, key, p, card, opts.now) end
         end
-         
+
         if opts.raceFor and state.pass == 1 and not (p.race and p.sex) and p.guid then pcall(opts.raceFor, p) end
       end
     end

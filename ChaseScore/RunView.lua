@@ -1,10 +1,10 @@
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then return end
@@ -12,7 +12,7 @@ if not HPI.IsForever() then return end
 local RV = { LEFT_W = 236, DIV_X = 248, X = 258, Y = -34, W = 510, LIST = 22, LIST_TOP = -62, LIST_H = 19, ROWS = 10,
   ROW_H = 18, TABLE_TOP = -92, LINE_H = 15, STRIP_LINES = 3, STRIP_LINE_H = 14, WHEEL = 3 }
 HPI.RUNVIEW = RV
- 
+
 local COLS = {
   { k = "name", head = "Name", x = 6, w = 124, j = "LEFT" },
   { k = "role", head = "Role", x = 132, w = 50, j = "LEFT" },
@@ -24,7 +24,7 @@ local COLS = {
   { k = "stars", head = "Stars", x = 468, w = 36, j = "RIGHT" },
 }
 
- 
+
 local function hover(f, title, lines, onClick, opts)
   if not HPI.Hoverable then return f end
   opts = opts or {}
@@ -45,13 +45,21 @@ local function calm() return HPI.CanCompute() and HPI.Safe(UnitAffectingCombat, 
 local function count(v) return num(v) and HPI.Thousands(math.floor(v + 0.5)) or "" end
 local OUTCOME_WORD = { finished = "Finished", ["fell apart"] = "Fell apart", ended = "Ended" }
 
- 
+
+local function getRun(id)
+  return HPI.RunsGet(id) or (HPI.RatingGroupEntry and HPI.RatingGroupEntry(HPI.db, id))
+end
 local function listRuns()
-  if S.filter then return HPI.RunsFor(S.filter) end
-  return HPI.RunsList()
+  local logs = S.filter and HPI.RunsFor(S.filter) or HPI.RunsList()
+  if not HPI.RatingGroups then return logs end
+  local out = {}
+  for _, run in ipairs(logs) do out[#out + 1] = run end
+  for _, run in ipairs(HPI.RatingGroups(HPI.db, S.filter)) do out[#out + 1] = run end
+  table.sort(out, function(a, b) if a.t0 ~= b.t0 then return a.t0 > b.t0 end; return a.id < b.id end)
+  return out
 end
 
- 
+
 local function findKey(text)
   text = type(text) == "string" and text:lower():gsub("^%s+", ""):gsub("%s+$", "") or ""
   if text == "" then return nil end
@@ -74,14 +82,14 @@ local function findKey(text)
   return best
 end
 
- 
+
 function HPI.RunOpen(id, pull)
   if not HPI.db then return false end
   if not calm() then HPI.Print("Not while fighting."); return false end
   S.id = id
   S.pull = num(pull) and pull or nil
   S.toff = 0
-  if S.filter and id and not (HPI.RunsGet(id) and HPI.RunsGet(id).m[S.filter]) then S.filter = nil end
+  if S.filter and id and not (getRun(id) and getRun(id).m[S.filter]) then S.filter = nil end
   HPI.WindowShow("runs")
   HPI.RunsRefresh()
   return true
@@ -90,7 +98,7 @@ end
 function HPI.RunViewPage() return page end
 function HPI.RunViewState() return { id = S.id, pull = S.pull, filter = S.filter, off = S.off, toff = S.toff } end
 
- 
+
 function HPI.RunsSlash(rest)
   rest = type(rest) == "string" and rest:gsub("^%s+", ""):gsub("%s+$", "") or ""
   if rest == "" then
@@ -105,7 +113,7 @@ function HPI.RunsSlash(rest)
   return HPI.RunOpen(first and first.id or nil)
 end
 
- 
+
 local function wheel(frame, fn)
   pcall(frame.EnableMouseWheel, frame, true)
   frame:SetScript("OnMouseWheel", function(_, delta) fn(num(delta) and delta or 0) end)
@@ -115,7 +123,7 @@ local function build(pg)
   page = pg
   local chip, solid, fs = HPI.UIChip, HPI.UISolid, HPI.UIText
   local B = HPI.BOARD
-   
+
   pg.head = fs(pg, "GameFontNormalSmall")
   pg.head:SetPoint("TOPLEFT", pg, "TOPLEFT", 14, -42)
   pg.head:SetWidth(RV.LEFT_W - 70)
@@ -159,7 +167,7 @@ local function build(pg)
   local div = solid(pg:CreateTexture(nil, "ARTWORK"), B.LINE)
   div:SetPoint("TOPLEFT", pg, "TOPLEFT", RV.DIV_X, -36)
   div:SetSize(1, 474)
-   
+
   local v = CreateFrame("Frame", nil, pg)
   v:SetPoint("TOPLEFT", pg, "TOPLEFT", RV.X, RV.Y)
   v:SetSize(RV.W, 476)
@@ -169,6 +177,13 @@ local function build(pg)
   pg.sub = fs(v, "GameFontHighlightSmall")
   pg.sub:SetPoint("TOPLEFT", v, "TOPLEFT", 4, -28)
   pg.sub:SetWidth(RV.W - 8)
+  pg.rate = chip(v, "Rate this run", 104, 20, function()
+    local run = HPI.RunsGet(S.id)
+    if run and HPI.RatePopupOpen then HPI.RatePopupOpen(HPI.RatingKey(HPI.db, run)) end
+  end)
+  pg.rate:SetPoint("TOPRIGHT", v, "TOPRIGHT", -4, -2)
+  hover(pg.rate, "Rate this run", { "Your overall stars, each player and your notes. You can change them any time." }, nil,
+    { hint = "Click to rate or edit" })
   pg.sub:SetTextColor(0.8, 0.8, 0.82)
   pg.whole = chip(v, "Whole run", 76, 20, function() S.pull, S.toff = nil, 0; HPI.RunsRefresh() end)
   pg.whole:SetPoint("TOPLEFT", v, "TOPLEFT", 4, -48)
@@ -190,7 +205,7 @@ local function build(pg)
   pg.pullWord = fs(v, "GameFontDisableSmall", "RIGHT")
   pg.pullWord:SetPoint("TOPRIGHT", v, "TOPRIGHT", -8, -52)
   pg.pullWord:SetWidth(200)
-   
+
   pg.cols = {}
   for i, c in ipairs(COLS) do
     local h = fs(v, "GameFontNormalSmall", c.j)
@@ -228,15 +243,25 @@ local function build(pg)
     r.pick = solid(r:CreateTexture(nil, "BORDER"), B.OWN)
     r.pick:SetAllPoints(r)
     r.pick:Hide()
-    r.cell = {}  
+    r.cell = {}
     for _, c in ipairs(COLS) do
       local t = fs(r, "GameFontHighlightSmall", c.j)
       t:SetPoint("LEFT", r, "LEFT", c.x, 0)
       t:SetWidth(c.w)
       r.cell[c.k] = t
     end
+    r.rateCell = CreateFrame("Button", nil, r)
+    r.rateCell:SetSize(36, RV.ROW_H)
+    r.rateCell:SetPoint("LEFT", r, "LEFT", 468, 0)
+    r.rateCell:SetScript("OnClick", function()
+      local run = HPI.RunsGet(S.id)
+      if r.key and run and HPI.RatePopupOpen then HPI.RatePopupOpen(HPI.RatingKey(HPI.db, run), r.key) end
+    end)
+    hover(r.rateCell, "Your rating", function(self)
+      return { self.note ~= "" and self.note or "No note for this run." }
+    end, nil, { hint = "Click to rate this player", brighten = r.cell.stars })
     r.key = false
-     
+
     r:SetScript("OnClick", function(self) if self.key and HPI.VetOpen then HPI.VetOpen(self.key) end end)
     hover(r, function(self) return textOf(self.cell.name) end, function(self)
       local out = {}
@@ -251,7 +276,7 @@ local function build(pg)
   end
   pg.more = fs(v, "GameFontDisableSmall")
   pg.more:SetPoint("TOPLEFT", v, "TOPLEFT", 6, RV.TABLE_TOP - RV.ROWS * RV.ROW_H - 4)
-   
+
   pg.deathHead = fs(v, "GameFontNormalSmall")
   pg.deathHead:SetText("Deaths")
   pg.deaths = {}
@@ -273,6 +298,36 @@ local function build(pg)
   pg.listEmpty:SetPoint("TOPLEFT", pg, "TOPLEFT", 14, RV.LIST_TOP - 4)
   pg.listEmpty:SetWidth(RV.LEFT_W - 16)
   pcall(pg.listEmpty.SetWordWrap, pg.listEmpty, true)
+
+
+  local gv = CreateFrame("Frame", nil, pg)
+  gv:SetPoint("TOPLEFT", pg, "TOPLEFT", RV.X, RV.Y); gv:SetSize(RV.W, 476)
+  pg.groupView = gv
+  gv.title = fs(gv, "GameFontNormalLarge"); gv.title:SetPoint("TOPLEFT", gv, "TOPLEFT", 4, -6); gv.title:SetWidth(390)
+  gv.sub = fs(gv, "GameFontHighlightSmall"); gv.sub:SetPoint("TOPLEFT", gv, "TOPLEFT", 4, -32); gv.sub:SetWidth(500)
+  gv.info = fs(gv, "GameFontDisableSmall"); gv.info:SetPoint("TOPLEFT", gv, "TOPLEFT", 4, -58)
+  gv.info:SetText("Group log only. Detailed combat log not imported yet.")
+  gv.id, gv.off = false, 0
+  pg.groupRate = chip(gv, "Rate this run", 104, 20, function()
+    if gv.id then HPI.RatePopupOpen(gv.id) end
+  end)
+  pg.groupRate:SetPoint("TOPRIGHT", gv, "TOPRIGHT", -4, -2)
+  gv.rows = {}
+  for i = 1, RV.ROWS do
+    local b = CreateFrame("Button", nil, gv)
+    b:SetSize(RV.W - 8, 24); b:SetPoint("TOPLEFT", gv, "TOPLEFT", 4, -84 - (i - 1) * 26)
+    b.label = fs(b, "GameFontHighlightSmall"); b.label:SetPoint("LEFT", b, "LEFT", 0, 0); b.label:SetWidth(RV.W - 12)
+    b.key, b.note = false, ""
+    b:SetScript("OnClick", function(self) if self.key then HPI.RatePopupOpen(gv.id, self.key) end end)
+    hover(b, "Your rating", function(self) return { self.note ~= "" and self.note or "No note for this run." } end,
+      nil, { hint = "Click to rate this player", brighten = b.label })
+    gv.rows[i] = b
+  end
+  gv.more = fs(gv, "GameFontDisableSmall"); gv.more:SetPoint("TOPLEFT", gv, "TOPLEFT", 4, -352)
+  wheel(gv, function(delta)
+    gv.off = math.max(0, gv.off - delta * RV.WHEEL); HPI.RunsRefresh()
+  end)
+  gv:Hide()
 end
 
 local function paintList(pg, runs)
@@ -288,6 +343,11 @@ local function paintList(pg, runs)
       if type(m) == "table" then
         right = m.r == "h" and (count(m.h) .. " hps") or (count(m.d) .. " dps")
       else right = OUTCOME_WORD[HPI.RunsOutcome(run)] or "Ended" end
+      if HPI.RatingStatus then
+        local status = HPI.RatingStatus(HPI.db, HPI.RatingKey(HPI.db, run))
+        if S.filter and not run.groupOnly then b.name:SetText(status .. " " .. HPI.DayText(run.t0) .. " " .. tostring(run.inst or "?"))
+        else right = status end
+      end
       b.right:SetText(right)
       HPI.UIShowIf(b.pick, run.id == S.id)
       b:Show()
@@ -320,6 +380,9 @@ local function paintRun(pg, run)
       c.int:SetText(count(e.int))
       c.disp:SetText(count(e.disp))
       c.stars:SetText(num(e.stars) and tostring(e.stars) or "")
+      local vote = HPI.RatingVote and HPI.RatingVote(HPI.db, HPI.RatingKey(HPI.db, run), e.key)
+      r.rateCell.note = vote and vote.n or ""
+      HPI.UIShowIf(r.rateCell, not e.own)
       HPI.UIShowIf(r.pick, e.own)
       HPI.UIShowIf(r.stripe, (S.toff + i) % 2 == 0)
       r:Show()
@@ -327,7 +390,7 @@ local function paintRun(pg, run)
   end
   local below = #rows - S.toff - RV.ROWS
   pg.more:SetText(below > 0 and ("and " .. below .. " more (scroll)") or "")
-   
+
   local v = pg.view
   local y = RV.TABLE_TOP - math.min(#rows, RV.ROWS) * RV.ROW_H - (below > 0 and 26 or 14)
   pg.deathHead:ClearAllPoints()
@@ -346,19 +409,48 @@ local function paintRun(pg, run)
   pg.env:SetText(S.pull == nil and P.env or "")
 end
 
+local function paintGroup(pg, entry)
+  local gv, gid = pg.groupView, entry.gid
+  if gv.id ~= gid then gv.off = 0 end
+  gv.id = gid
+  local rows, run = HPI.RateRows(HPI.db, gid)
+  gv.title:SetText(tostring(entry.inst or "?"))
+  gv.sub:SetText(HPI.RateSubText(run) .. " " .. HPI.RatingStatus(HPI.db, gid))
+  gv.off = math.min(gv.off, math.max(0, #rows - RV.ROWS))
+  for i, b in ipairs(gv.rows) do
+    local row = rows[gv.off + i]
+    b.key = row and row.key or false
+    if row then
+      local vote = HPI.RatingVote(HPI.db, gid, row.key)
+      b.note = vote and vote.n or ""
+      b.label:SetText(HPI.BoardColorName(HPI.FitText(row.name, 24), row.class) .. "  " ..
+        (row.roleWord or "") .. "  " .. (row.nums or "") .. (vote and vote.s and ("  " .. vote.s .. "/5 stars") or "  to rate"))
+      b:Show()
+    else b:Hide() end
+  end
+  gv.more:SetText(#rows > RV.ROWS and "Scroll for more members, or open Rate this run." or "Click a member to rate them and add a note.")
+  pg.view:Hide(); pg.empty:Hide(); gv:Show()
+end
+
 local function paint(pg)
   if not pg or not pg.view then return end
   local runs = listRuns()
   local all = HPI.RunsCount()
   if S.filter then
     pg.head:SetText("Runs with " .. (HPI.RunsName(HPI.db, S.filter)))
-  else pg.head:SetText("Runs from your combat log") end
+  else
+    local hasGroup = false
+    for _, r in ipairs(runs) do if r.groupOnly then hasGroup = true; break end end
+    pg.head:SetText(hasGroup and "Runs and group log" or "Runs from your combat log")
+  end
   HPI.UIShowIf(pg.clear, S.filter ~= nil)
   paintList(pg, runs)
   HPI.UIShowIf(pg.listEmpty, #runs == 0)
   pg.listEmpty:SetText("Your runs show here.")
-  local run = S.id and HPI.RunsGet(S.id) or nil
+  local run = S.id and getRun(S.id) or nil
   if not run and runs[1] then run = runs[1]; S.id = run.id; S.pull = nil; paintList(pg, runs) end
+  pg.groupView:Hide()
+  if run and run.groupOnly then paintGroup(pg, run); return end
   if not run then
     pg.view:Hide()
     pg.empty:SetText(all == 0 and "No runs yet. They show here after a dungeon, read from your combat log." or
@@ -377,8 +469,8 @@ end
 
 HPI.WindowAddTab("runs", build, function(pg) paint(pg) end, { label = "Runs", order = 38 })
 
- 
- 
+
+
 function HPI.RunsCardStrip(parent, key, p)
   if type(parent) ~= "table" or type(key) ~= "string" or not HPI.db then return 0 end
   local lines = HPI.RunsPlayerLines(HPI.db, key, RV.STRIP_LINES)
@@ -418,7 +510,7 @@ function HPI.RunsCardStrip(parent, key, p)
   return 14 + #lines * RV.STRIP_LINE_H + 2
 end
 
- 
+
 function HPI.RunsStart()
   if HPI.SlashAdd then
     HPI.SlashAdd("runs", function(rest) HPI.RunsSlash(rest) end,

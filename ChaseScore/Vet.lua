@@ -1,11 +1,11 @@
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local VT = { MAX = 3000, LAST_RUNS = 50, OLD = 60 * 86400, FEW = 3 }
@@ -34,15 +34,15 @@ function HPI.StarsDirty(key) if key then cache[key] = nil else cache = {} end en
 
 local function selfKey() return HPI.GroupSelfKey and HPI.GroupSelfKey() or nil end
 
- 
+
 local function runWith(db, run, key)
-  local r = HPI.RunView and HPI.RunView(db, run)
+  local r = HPI.RatingRun and HPI.RatingRun(db, run) or (HPI.RunView and HPI.RunView(db, run))
   if not r or type(r.m) ~= "table" or not r.m[key] then return nil end
   return r
 end
 
- 
-function HPI.VoteSet(db, run, key, stars, now)
+
+function HPI.VoteSet(db, run, key, stars, now, note)
   local Vv = votes(db)
   if not Vv or type(run) ~= "string" or type(key) ~= "string" then return false, "no run" end
   local me = selfKey()
@@ -50,10 +50,13 @@ function HPI.VoteSet(db, run, key, stars, now)
   local r = runWith(db, run, key)
   if not r then return false, "not in that run" end
   local id = run .. "|" .. key
-  if stars == nil then Vv.list[id] = nil; HPI.StarsDirty(key); return true end
-  if not num(stars) or stars ~= math.floor(stars) or stars < 1 or stars > 5 then return false, "1 to 5 stars" end
-  Vv.list[id] = { r = me, p = key, run = run, role = r.m[key].role, s = stars, t = num(now) and now or HPI.Now() }
-   
+  local old = Vv.list[id]
+  local words = note ~= nil and HPI.RatingNote and HPI.RatingNote(note) or (old and old.n)
+  if stars == nil and (note == nil or not words or words == "") then Vv.list[id] = nil; HPI.StarsDirty(key); return true end
+  if stars ~= nil and (not num(stars) or stars ~= math.floor(stars) or stars < 1 or stars > 5) then return false, "1 to 5 stars" end
+  Vv.list[id] = { r = me, p = key, run = run, role = r.m[key].role or r.m[key].r, s = stars,
+    t = num(now) and now or HPI.Now(), n = words ~= "" and words or nil }
+
   local n = 0
   for _ in pairs(Vv.list) do n = n + 1 end
   while n > VT.MAX do
@@ -72,7 +75,7 @@ function HPI.VoteGet(db, run, key)
   return v and v.s or nil
 end
 
- 
+
 function HPI.StarsFrom(list, now)
   local l = {}
   for _, v in ipairs(type(list) == "table" and list or {}) do
@@ -93,13 +96,13 @@ function HPI.StarsFrom(list, now)
   return { avg = sum / wsum, runs = #l, raters = nr, few = nr < VT.FEW, spread = spread }
 end
 
- 
+
 function HPI.StarsText(s)
   if type(s) ~= "table" or not num(s.avg) then return "" end
   return r1(s.avg) .. " stars, " .. s.runs .. (s.runs == 1 and " run" or " runs") .. (s.few and ", few ratings" or "")
 end
 
- 
+
 function HPI.StarsSpreadText(s)
   if type(s) ~= "table" or type(s.spread) ~= "table" then return "" end
   local words = { "one", "two", "three", "four", "five" }
@@ -108,10 +111,10 @@ function HPI.StarsSpreadText(s)
   return "Stars: " .. table.concat(out, ", ")
 end
 
- 
- 
- 
- 
+
+
+
+
 HPI.REVIEW_CHARS = 200
 local function reviews(db)
   local Vv = votes(db)
@@ -126,8 +129,8 @@ function HPI.ReviewGet(db, key)
   if not (num(R.s) or (type(R.text) == "string" and R.text ~= "")) then return nil end
   return R
 end
- 
- 
+
+
 function HPI.ReviewSet(db, key, stars, text, now)
   local list = reviews(db)
   if not list or type(key) ~= "string" or key == "" then return false, "no player" end
@@ -136,7 +139,7 @@ function HPI.ReviewSet(db, key, stars, text, now)
     return false, "1 to 5 stars"
   end
   text = type(text) == "string" and text:gsub("[\r\n]+", " "):gsub("^%s+", ""):gsub("%s+$", "") or ""
-  text = text:gsub("|", "/")  
+  text = text:gsub("|", "/")
   if #text > HPI.REVIEW_CHARS then text = text:sub(1, HPI.REVIEW_CHARS) end
   now = num(now) and now or HPI.Now()
   if stars == nil and text == "" then
@@ -148,7 +151,7 @@ function HPI.ReviewSet(db, key, stars, text, now)
   HPI.StarsDirty(key)
   return true, "saved"
 end
- 
+
 function HPI.ReviewText(R, opts)
   if type(R) ~= "table" then return nil end
   opts = opts or {}
@@ -165,7 +168,7 @@ function HPI.ReviewText(R, opts)
   if words then s = s .. (s ~= "" and ": " or "") .. "\"" .. words .. "\"" end
   return s
 end
- 
+
 function HPI.ReviewKeyOf(p)
   if type(p) ~= "table" then return nil end
   local db = HPI.db
@@ -176,22 +179,22 @@ function HPI.ReviewKeyOf(p)
   for key, row in pairs(players) do if row == p then return key end end
   return nil
 end
- 
+
 function HPI.ReviewLine(key, chars)
   local R = HPI.db and HPI.ReviewGet(HPI.db, key)
   if not R then return nil end
   return { text = "Your review: " .. HPI.ReviewText(R, { chars = chars or 60 }), hex = "ffd100" }
 end
 
- 
+
 function HPI.Stars(db, key, now)
   if type(key) ~= "string" then return nil end
   local c = cache[key]
   if c ~= nil and db == HPI.db then return c or nil end
   local Vv = votes(db)
   local list = {}
-  for _, v in pairs(Vv and Vv.list or {}) do if v.p == key then list[#list + 1] = v end end
-   
+  for _, v in pairs(Vv and Vv.list or {}) do if v.p == key and num(v.s) then list[#list + 1] = v end end
+
   local R = HPI.ReviewGet(db, key)
   if R and num(R.s) then list[#list + 1] = { run = "review", p = key, s = R.s, t = R.e or R.t or now, r = selfKey() } end
   if #list == 0 then
@@ -205,13 +208,13 @@ function HPI.Stars(db, key, now)
   return s
 end
 
- 
+
 local function lastSeen(p)
   local s = type(p) == "table" and type(p.seen) == "table" and p.seen[1]
   if type(s) == "table" and num(s.t) then return s.t, type(s.zone) == "string" and s.zone or nil end
   return nil
 end
- 
+
 function HPI.VetIlvl(db, key)
   local p = db.players and db.players[key]
   local best, bt
@@ -223,7 +226,7 @@ function HPI.VetIlvl(db, key)
   return best, bt
 end
 
- 
+
 function HPI.VetAnswer(db, key, now)
   if type(db) ~= "table" or type(key) ~= "string" then return nil end
   local a = {}
@@ -258,7 +261,7 @@ function HPI.VetAnswerFor(key)
   return HPI.VetAnswer(HPI.db, key, HPI.Now())
 end
 
- 
+
 local function hm(min)
   min = math.floor(min or 0)
   if min < 60 then return min .. " min" end
@@ -277,7 +280,7 @@ local function per(b)
 end
 HPI.VetPerText = per
 
- 
+
 function HPI.VetHistory(db, key, now)
   local out = {}
   local G = type(db) == "table" and db.groups
@@ -308,22 +311,22 @@ function HPI.VetHistory(db, key, now)
   end
   local Vv = votes(db)
   local mine = {}
-  for _, v in pairs(Vv and Vv.list or {}) do if v.p == key then mine[#mine + 1] = v end end
-  if #mine > 0 then
-    local s = HPI.StarsFrom(mine, now)
+  for _, v in pairs(Vv and Vv.list or {}) do if v.p == key and num(v.s) then mine[#mine + 1] = v end end
+  local s = HPI.StarsFrom(mine, now)
+  if s then
     out[#out + 1] = "Your stars: " .. r1(s.avg) .. ", " .. s.runs .. (s.runs == 1 and " run." or " runs.")
   elseif type(p) == "table" and p.rating == "good" then out[#out + 1] = "Your thumb: up."
   elseif type(p) == "table" and p.rating == "bad" then out[#out + 1] = "Your thumb: down."
   elseif type(b) == "table" then out[#out + 1] = "You have not rated them." end
   if type(p) == "table" and type(p.note) == "string" and p.note ~= "" then out[#out + 1] = "Your note: " .. p.note end
-  local R = HPI.ReviewGet(db, key)  
+  local R = HPI.ReviewGet(db, key)
   if R then out[#out + 1] = "Your review: " .. HPI.ReviewText(R, { chars = 90 }) end
   if #out == 1 and out[1] == "Not grouped with you yet." then return out end
   return out
 end
 
- 
- 
+
+
 function HPI.VetAnswerLine(a, from, now)
   if type(a) ~= "table" then return "" end
   local parts = {}
@@ -348,7 +351,7 @@ function HPI.VetAnswerLine(a, from, now)
   return text:sub(1, 1):upper() .. text:sub(2) .. " - said by " .. tostring(from or "someone")
 end
 
- 
+
 function HPI.VetHeardSummary(list)
   local n = #(type(list) == "table" and list or {})
   if n == 0 then return "No one online knows them." end
@@ -359,7 +362,7 @@ function HPI.VetHeardSummary(list)
   return out
 end
 
- 
+
 function HPI.VetShiftRows(key, now)
   local db = HPI.db
   local rows = {}
@@ -376,11 +379,11 @@ function HPI.VetShiftRows(key, now)
     local pr = per(b)
     if pr then rows[#rows + 1] = { text = pr:gsub("%.$", ""), hex = "e8e8e8" } end
   end
-  while #rows > 4 do table.remove(rows, 2) end  
+  while #rows > 4 do table.remove(rows, 2) end
   return rows
 end
 
- 
+
 function HPI.VetKeyFromText(text)
   if type(text) ~= "string" then return nil, "no name" end
   text = text:gsub("^%s+", ""):gsub("%s+$", "")
@@ -401,7 +404,7 @@ function HPI.VetKeyFromText(text)
   return nil, why == "not stored" and ("no player named " .. text .. " is stored") or why
 end
 
- 
+
 function HPI.CardStarsText(key, own)
   if not HPI.db then return "" end
   if own then
@@ -413,7 +416,7 @@ function HPI.CardStarsText(key, own)
   end
   local s = HPI.Stars(HPI.db, key, HPI.Now())
   local out = s and HPI.StarsText(s) or ""
-   
+
   local R = HPI.ReviewGet(HPI.db, key)
   if R then out = out .. (out ~= "" and "  " or "") .. "Your review: " .. (num(R.s) and (R.s .. "/5") or "words only") end
   return out

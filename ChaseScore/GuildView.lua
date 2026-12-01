@@ -1,16 +1,16 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then return end
@@ -28,7 +28,7 @@ local function own() return HPI.BoardOwnOpts and HPI.BoardOwnOpts() or nil end
 local function hover(...) if HPI.Hoverable then return HPI.Hoverable(...) end end
 local CARD_HINT = "Click to open their card"
 
- 
+
 local GV = { ROWS = 24, ROW_H = 16, TOP = 84 }
 HPI.GUILDVIEW = GV
 GV.COLS = {
@@ -43,8 +43,8 @@ GV.COLS = {
   { key = "week", x = 604, w = 126, justify = "RIGHT", head = "Week", sort = "week" },
 }
 local G = { sort = "ilvl", top = false, search = "", offset = 0, rows = {}, meta = {} }
- 
- 
+
+
 local GUILD_HEAD_HELP = { rank = "The guild's place. A place needs 10 players with their gear read.", guild = "The guild's name.",
   seen = "Players of this guild you have seen.", geared = "Players of this guild with their gear read.",
   ilvl = "Average item level of its top 10 level 60s. * = fewer than 10 seen yet.",
@@ -53,7 +53,7 @@ local GUILD_HEAD_HELP = { rank = "The guild's place. A place needs 10 players wi
   week = "Its item level gain this week (click again for all time)." }
 local gpage
 
- 
+
 function HPI.GuildShortLines(r)
   local out = {}
   if type(r) ~= "table" then return out end
@@ -64,12 +64,12 @@ function HPI.GuildShortLines(r)
   return out
 end
 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 function HPI.GuildBoardHex(all)
   local list = {}
   for _, r in ipairs(type(all) == "table" and all or {}) do
@@ -79,7 +79,7 @@ function HPI.GuildBoardHex(all)
   local n, out = #list, {}
   for i, r in ipairs(list) do
     local above = i - 1
-    while above > 0 and list[above].avgPoints == r.avgPoints do above = above - 1 end  
+    while above > 0 and list[above].avgPoints == r.avgPoints do above = above - 1 end
     local pct = HPI.PercentileOf and HPI.PercentileOf(above + 1, n)
     if pct and HPI.PercentileColor then out[r.guild] = HPI.PercentileColor(pct) end
   end
@@ -94,14 +94,14 @@ function HPI.GuildCells(r)
   c.seen = tostring(r.seen or 0)
   c.geared = tostring(r.geared or 0)
   c.ilvl = plainNum(r.avgIlvl) and ilvlText(r.avgIlvl) or "-"
-  c.points = plainNum(r.avgPoints) and ((r.pointsAbout and "~" or "") .. thousands(r.avgPoints)) or "-"  
-   
+  c.points = plainNum(r.avgPoints) and ((r.pointsAbout and "~" or "") .. thousands(r.avgPoints)) or "-"
+
   if r.ilvlShort and c.ilvl ~= "-" then c.ilvl = c.ilvl .. "*" end
   if r.pointsShort and c.points ~= "-" then c.points = c.points .. "*" end
-  if r.boardHex then c.guildHex = r.boardHex  
+  if r.boardHex then c.guildHex = r.boardHex
   elseif HPI.GuildHex and c.guild ~= "?" then local ok, h = pcall(HPI.GuildHex, r.guild); if ok and h then c.guildHex = h end end
   c.best = r.best and HPI.BoardColorName(r.best.name or "?", r.best.class) or ""
-   
+
   if r.best and r.best.byIlvl and c.best ~= "" then c.best = c.best .. " |cff8c8c8cby ilvl|r" end
   c.week = HPI.GuildWeekText and HPI.GuildWeekText(r.week) or ""
   return c
@@ -126,7 +126,7 @@ local function classBar(f, classes)
   end
 end
 
- 
+
 local function guildTitle(f)
   local r = rawget(f, "data")
   return type(r) == "table" and ("<" .. tostring(r.guild) .. ">") or nil
@@ -149,10 +149,10 @@ local function guildLines(f)
   return out
 end
 
- 
-local valueTextFwd  
+
+local valueTextFwd
 local counts = { class = {}, spec = {}, at = nil }
- 
+
 local function countCards()
   counts.class, counts.spec = {}, {}
   for _, p in pairs(HPI.db and HPI.db.players or {}) do
@@ -182,8 +182,8 @@ local function fmtKind(kind, v)
   if kind == "stat" or kind == "points" then return thousands(v) end
   return valueTextFwd(kind, v)
 end
- 
- 
+
+
 function HPI.RecordTip(h, kind, label)
   if type(h) ~= "table" then return nil, {} end
   local now = HPI.Now and HPI.Now() or 0
@@ -230,7 +230,7 @@ function HPI.RecordTip(h, kind, label)
   return HPI.BoardColorName(name, class), out
 end
 
- 
+
 function HPI.RecordBestLink(key, token, class)
   local p = type(key) == "string" and HPI.db and HPI.db.players[key]
   local items = type(p) == "table" and type(p.inspect) == "table" and type(p.inspect.items) == "table" and p.inspect.items
@@ -253,7 +253,7 @@ function HPI.RecordBestLink(key, token, class)
   end
   return best and best.link or nil
 end
- 
+
 local function linkInChat(link)
   if type(link) ~= "string" then
     if HPI.Print then HPI.Print("No stored item for that yet.") end
@@ -270,8 +270,8 @@ local function linkInChat(link)
 end
 HPI.RecordLinkInChat = linkInChat
 
- 
- 
+
+
 local function holderHover(f, getter, opts)
   opts = opts or {}
   return hover(f, function(self)
@@ -322,13 +322,13 @@ local function guildRow(pg, i)
   end
   f.segs = {}
   for k = 1, #B.CLASSES do f.segs[k] = solid(f:CreateTexture(nil, "ARTWORK"), { 1, 1, 1, 1 }); f.segs[k]:Hide() end
-   
+
   f.bestBtn = CreateFrame("Button", nil, f)
   f.bestBtn:SetPoint("LEFT", f, "LEFT", 416, 0)
   f.bestBtn:SetSize(118, GV.ROW_H)
   f.bestBtn.key = false
   f.bestBtn:SetScript("OnClick", function(self) openCard(self.key) end)
-   
+
   holderHover(f.bestBtn, function(self)
     local r = rawget(f, "data")
     local b = type(r) == "table" and r.best
@@ -348,7 +348,7 @@ local function paintGuilds()
     if r then
       local c = HPI.GuildCells(r)
       f.cells.rank:SetText(c.rank ~= "" and hex(c.rank, r.rank <= 3 and GOLD or GREY) or "")
-      f.cells.guild:SetText(hex(c.guild, c.guildHex or (r.rank and WHITE or GREY)))  
+      f.cells.guild:SetText(hex(c.guild, c.guildHex or (r.rank and WHITE or GREY)))
       f.cells.seen:SetText(hex(c.seen, WHITE))
       f.cells.geared:SetText(hex(c.geared, WHITE))
       f.cells.ilvl:SetText(hex(c.ilvl, WHITE))
@@ -391,7 +391,7 @@ local function buildGuildRows()
     if ok and type(r) == "table" then rows, meta = r, m end
   end
   G.rows, G.meta = rows or {}, type(meta) == "table" and meta or {}
-   
+
   if HPI.GuildRows and HPI.GuildBoardHex then
     local ok, all = pcall(HPI.GuildRows, HPI.db, { topLevelOnly = G.top, sort = "points", own = own() })
     local map = ok and HPI.GuildBoardHex(all) or {}
@@ -435,7 +435,7 @@ local function buildGuilds(pg)
   hover(search, "Search guilds", { "Type part of a guild's name to find it." }, nil, { hint = "Click to type" })
   local line = solid(pg:CreateTexture(nil, "ARTWORK"), B.LINE)
   line:SetPoint("TOPLEFT", pg, "TOPLEFT", 8, -62); line:SetPoint("TOPRIGHT", pg, "TOPRIGHT", -8, -62); line:SetHeight(1)
-   
+
   pg.heads = {}
   for _, col in ipairs(GV.COLS) do
     local h = CreateFrame("Button", nil, pg)
@@ -476,9 +476,9 @@ end
 
 HPI.WindowAddTab("guilds", buildGuilds, function() buildGuildRows() end, { label = "Guilds", order = 20 })
 
- 
- 
- 
+
+
+
 local function strip(st)
   if rawget(st, "built") then return end
   st.built = true
@@ -497,8 +497,8 @@ local function strip(st)
   st.chartNote:SetPoint("TOPRIGHT", st, "TOPRIGHT", -12, -16)
 end
 
- 
- 
+
+
 function HPI.GuildKillsText(kills, logs)
   local function list(t, max)
     local out = {}
@@ -522,7 +522,7 @@ function HPI.GuildKillsText(kills, logs)
   return bits[1] and table.concat(bits, "  ") or nil
 end
 
- 
+
 function HPI.GuildStripText(r, ranked)
   if type(r) ~= "table" then return nil end
   local out = {}
@@ -571,7 +571,7 @@ function HPI.GuildStripPaint(st, guild)
     if ok then logs = l end
   end
   st.line3:SetText(HPI.GuildKillsText(kills, logs) or "")
-   
+
   local hist = HPI.db and type(HPI.db.guildHist) == "table" and HPI.db.guildHist[guild] or nil
   local series = {}
   for _, e in ipairs(type(hist) == "table" and hist or {}) do
@@ -585,18 +585,18 @@ function HPI.GuildStripPaint(st, guild)
   st.row = row or false
 end
 
- 
+
 local RV = { TILE_W = 146, TILE_H = 66, TILES_Y = -66, SPEC_Y = -150, SPEC_ROWS = 11, ROW_H = 16, GRID_Y = -352,
   RECENT_X = 528, RECENT_W = 244 }
 HPI.RECORDVIEW = RV
 local R = { class = nil, offset = 0, data = { top = {}, specs = {}, stats = {}, recent = {} } }
- 
+
 RV.STAT_PAGES = {
   main = { "STR", "AGI", "STA", "INT", "SPI", "ATTACK_POWER", "AP_TOTAL", "SPELL_POWER", "HEALING", "CRIT", "HIT", "DEFENSE" },
   res = { "FIRE_RES", "NATURE_RES", "FROST_RES", "SHADOW_RES", "ARCANE_RES", "ARMOR", "EXPERTISE", "WEAPON_SKILL" },
 }
 R.statPage = "main"
- 
+
 function HPI.RecordGridCells(st, page)
   local out = {}
   if type(st) ~= "table" or type(st.list) ~= "table" then return out end
@@ -712,7 +712,7 @@ local function paintRecords()
     else f:Hide() end
   end
   HPI.UIShowIf(rpage.specEmpty, #d.specs == 0)
-   
+
   local st = d.stats[1]
   local res = R.statPage == "res"
   local word = res and " resistances and more" or " stat records"
@@ -757,7 +757,7 @@ local function buildRecordRows()
     if ok and type(r) == "table" then data = r end
   end
   R.data = data or { top = {}, specs = {}, stats = {}, recent = {} }
-  countCards()  
+  countCards()
   R.offset = math.max(0, math.min(R.offset, #R.data.specs - RV.SPEC_ROWS))
   paintRecords()
 end
@@ -793,7 +793,7 @@ local function buildRecords(pg)
   pg.hintTop:SetText("Click a name to see their card")
   pg.tiles = {}
   for i = 1, 5 do pg.tiles[i] = tile(pg, i) end
-   
+
   pg.specHead = fs(pg, "GameFontNormal", "LEFT")
   pg.specHead:SetPoint("TOPLEFT", pg, "TOPLEFT", 12, RV.SPEC_Y)
   pg.specHead:SetText(hex("By spec", GOLD))
@@ -809,14 +809,14 @@ local function buildRecords(pg)
   pg.specEmpty:SetPoint("TOPLEFT", pg, "TOPLEFT", 12, RV.SPEC_Y - 22)
   pg.specEmpty:SetTextColor(0.6, 0.6, 0.62)
   pg.specEmpty:SetText("Records show here once players have been looked at.")
-   
+
   pg.gridHead = fs(pg, "GameFontNormal", "LEFT")
   pg.gridHead:SetPoint("TOPLEFT", pg, "TOPLEFT", 12, RV.GRID_Y)
   pg.grid = {}
   for i = 1, 12 do
     local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
     local x, y = 12 + col * 172, RV.GRID_Y - 20 - row * 30
-     
+
     local c = CreateFrame("Button", nil, pg)
     c.pi7cell = true
     c:SetSize(166, 28)
@@ -831,7 +831,7 @@ local function buildRecords(pg)
       { brighten = c.who })
     pg.grid[i] = c
   end
-   
+
   pg.statPageChip = chip(pg, "Resistances", 92, 18, function()
     R.statPage = (R.statPage == "res") and "main" or "res"
     paintRecords()
@@ -841,7 +841,7 @@ local function buildRecords(pg)
   pg.gridEmpty:SetPoint("TOPLEFT", pg, "TOPLEFT", 12, RV.GRID_Y - 22)
   pg.gridEmpty:SetTextColor(0.6, 0.6, 0.62)
   pg.gridEmpty:SetText("No stat records for this class yet.")
-   
+
   local vline = solid(pg:CreateTexture(nil, "ARTWORK"), B.LINE)
   vline:SetPoint("TOPLEFT", pg, "TOPLEFT", RV.RECENT_X - 8, RV.SPEC_Y + 4)
   vline:SetSize(1, 340)

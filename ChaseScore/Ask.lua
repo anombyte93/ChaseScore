@@ -1,30 +1,30 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local A = {}
 HPI.Ask = A
 
-A.WINDOW, A.SEND_WAIT = 5, 120           
-A.WAIT_MIN, A.WAIT_MAX = 0.3, 2          
-A.ANSWER_GAP, A.ANSWER_LATE = 600, 4     
-A.PENDING_CAP, A.SEEN_CAP = 20, 500      
-A.ASK_PER_MIN, A.OPEN_CAP = 6, 8         
+A.WINDOW, A.SEND_WAIT = 5, 120
+A.WAIT_MIN, A.WAIT_MAX = 0.3, 2
+A.ANSWER_GAP, A.ANSWER_LATE = 600, 4
+A.PENDING_CAP, A.SEEN_CAP = 20, 500
+A.ASK_PER_MIN, A.OPEN_CAP = 6, 8
 A.MAX_PLACE, A.MAX_AGE, A.MAX_MSG = 60, 400 * 86400, 255
 A.FIELDS = { "grouped", "lastT", "lastPlace", "stars", "runs", "dps", "hps", "fights", "ilvl", "ilvlT", "seenT",
   "seenPlace" }
@@ -39,7 +39,7 @@ local function oneDecimal(v)
   return string.format("%d.%d", math.floor(r / 10), r % 10)
 end
 
- 
+
 local function cutUtf8(s, max)
   if #s <= max then return s end
   local j = max
@@ -54,7 +54,7 @@ local function placeText(v, max)
   return (string.gsub(s, "%s+$", ""))
 end
 
- 
+
 local function encodeField(kind, v, now)
   if kind == "place" then return "" end
   if not finite(v) then return "" end
@@ -79,7 +79,7 @@ local function encodeField(kind, v, now)
   return ""
 end
 
- 
+
 function A.Encode(key, ans, now)
   if type(ans) ~= "table" or type(key) ~= "string" then return nil end
   local f, any = {}, false
@@ -90,7 +90,7 @@ function A.Encode(key, ans, now)
   if not any then return nil end
   local head = "1|A|" .. key .. "|"
   local text = head .. table.concat(f, "|")
-   
+
   local order = { 12, 3 }
   for _, i in ipairs(order) do
     if #text <= A.MAX_MSG then break end
@@ -108,7 +108,7 @@ local function num(s, pattern, maxLen)
   return tonumber(s)
 end
 
- 
+
 function A.Decode(rest, now)
   if type(rest) ~= "string" or #rest > A.MAX_MSG then return nil end
   local f, i = {}, 1
@@ -146,9 +146,9 @@ function A.Decode(rest, now)
   return any and out or nil
 end
 
- 
- 
- 
+
+
+
 function A.New(env)
   return { env = env, open = {}, openN = 0, askTimes = {}, due = {}, seen = {}, seenN = 0,
     stats = { asked = 0, answered = 0, heard = 0, late = 0, bad = 0, refused = 0 } }
@@ -164,7 +164,7 @@ local function finish(st, key)
   if a.onDone then pcall(a.onDone, a.n) end
 end
 
- 
+
 function A.Ask(st, key, onAnswer, onDone)
   local env = st.env
   if not env.syncOn() then return false, "Sync is off (Settings, Sharing and sync)." end
@@ -172,7 +172,7 @@ function A.Ask(st, key, onAnswer, onDone)
   if not (HPI.Sync and HPI.Sync.ValidKey(key)) then return false, "That is not a player name the addon knows." end
   local now = env.clock()
   local a = st.open[key]
-  if a then  
+  if a then
     a.onAnswer, a.onDone = onAnswer, onDone
     return true
   end
@@ -242,7 +242,7 @@ local function onA(st, m, channel, sender)
   if a.onAnswer then pcall(a.onAnswer, ans, name) end
 end
 
- 
+
 function A.OnMessage(st, m, channel, sender)
   if type(m) ~= "table" then return end
   if channel ~= "GUILD" and not (HPI.Sync and HPI.Sync.IsBN(channel)) then return end
@@ -271,7 +271,7 @@ local function answerDue(st, now)
   end
 end
 
- 
+
 function A.Tick(st)
   local now = st.env.clock()
   local ended = {}
@@ -290,17 +290,17 @@ function A.Status(st)
     bad = s.bad, refused = s.refused }
 end
 
- 
- 
+
+
 local handler
 function A.Handler() return handler end
 function HPI.NetOnAsk(fn)
   if type(fn) == "function" then handler = fn end
 end
 
- 
- 
- 
+
+
+
 function HPI.NetAsk(key, onAnswer, onDone)
   local W = HPI.SyncWireState
   local st = W and W.ask

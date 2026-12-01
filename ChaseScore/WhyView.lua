@@ -1,20 +1,20 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local floor = math.floor
@@ -22,18 +22,18 @@ local function round(x) return floor(x + 0.5) end
 local function num(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end
 local function str(v) return type(v) == "string" and v ~= "" end
 
-HPI.WHY_CLOSE = 0.9  
-HPI.WHY_GAINS = 3  
-HPI.WHY_LINE_CHARS = 108  
+HPI.WHY_CLOSE = 0.9
+HPI.WHY_GAINS = 3
+HPI.WHY_LINE_CHARS = 108
 
- 
+
 local PART_ORDER = { "gear_fit", "spec", "gear_level", "enchants" }
 local PART_NAME = { gear_fit = "Gear fit", spec = "Spec", gear_level = "Gear level", enchants = "Enchants" }
 HPI.WHY_PART_NAME = PART_NAME
 
- 
- 
- 
+
+
+
 function HPI.WhyParts(rec, now, curLevel, rubric)
   if type(rec) ~= "table" or not rec.inspect then return nil, "not inspected yet" end
   if not HPI.ScoreFor then return nil, "not enough data" end
@@ -52,7 +52,7 @@ function HPI.WhyParts(rec, now, curLevel, rubric)
     if p then
       local exact = judged > 0 and p.value * span / judged or 0
       local reason = type(c) == "table" and str(c.reason) and c.reason or ""
-       
+
       local on, of = tostring(p.note or ""):match("^(%d+) of (%d+)")
       if k == "gear_fit" and on and not reason:find(on .. " of " .. of, 1, true) then
         reason = reason ~= "" and (reason .. " (" .. p.note .. ")") or p.note
@@ -61,8 +61,8 @@ function HPI.WhyParts(rec, now, curLevel, rubric)
       raw[#raw + 1] = rows[#rows]
     elseif type(c) == "table" and c.scored ~= false then
       local label, reason, fromGear = "not judged", str(c.reason) and c.reason or "not enough data", nil
-       
-       
+
+
       if k == "spec" and type(v) == "table" and str(v.spec) and v.specGuessed then
         label = (HPI.SpecWord and HPI.SpecWord(v.spec) or v.spec) .. " (from gear)"
         reason, fromGear = reason .. "; the spec is read from their gear", true
@@ -70,7 +70,7 @@ function HPI.WhyParts(rec, now, curLevel, rubric)
       rows[#rows + 1] = { key = k, name = PART_NAME[k], label = label, add = 0, reason = reason, fromGear = fromGear }
     end
   end
-   
+
   local want = n - how.lo
   local got = 0
   for _, r in ipairs(raw) do got = got + r.add end
@@ -91,16 +91,16 @@ function HPI.WhyParts(rec, now, curLevel, rubric)
   return { n = n, label = label, lo = how.lo, hi = how.hi, partial = how.partial == true, rows = rows }
 end
 
- 
+
 local SLOT_WORD = { [1] = "Head", [2] = "Neck", [3] = "Shoulder", [5] = "Chest", [6] = "Waist", [7] = "Legs",
   [8] = "Feet", [9] = "Wrist", [10] = "Hands", [11] = "Finger", [12] = "Finger", [13] = "Trinket", [14] = "Trinket",
   [15] = "Back", [16] = "Main hand", [17] = "Off hand", [18] = "Ranged" }
-local SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }  
+local SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
 local PAIRS = { { 11, 12 }, { 13, 14 } }
 local DPS_TOKEN = { [16] = "MH_DPS", [17] = "OH_DPS", [18] = "RANGED_DPS" }
 HPI.WHY_SLOT_WORD = SLOT_WORD
 
- 
+
 local function kitValue(t, w, slot)
   local v = 0
   for tok, n in pairs(t or {}) do
@@ -114,7 +114,7 @@ local function kitValue(t, w, slot)
   return v
 end
 
- 
+
 local function enchValue(eid, w)
   local st = HPI.ENCHANT_STATS and HPI.ENCHANT_STATS[eid]
   if type(st) ~= "table" then return nil end
@@ -131,7 +131,7 @@ local function fitsWeapon(key, eid, it)
   return floor(m / 2 ^ sub) % 2 == 1
 end
 
- 
+
 function HPI.WhyBestEnchant(slot, it, w)
   local key = HPI.EnchantOptionKey and HPI.EnchantOptionKey(slot, it)
   if not key or type(w) ~= "table" then return nil end
@@ -145,7 +145,7 @@ function HPI.WhyBestEnchant(slot, it, w)
   return bestId, bestV
 end
 
- 
+
 function HPI.WhyEnchantName(slot, it, eid)
   if not num(eid) then return nil end
   local names = HPI.ENCHANT_NAMES or {}
@@ -158,7 +158,7 @@ function HPI.WhyEnchantName(slot, it, eid)
   return (n:gsub("^Enchant [^%-]+ %- ", ""))
 end
 
- 
+
 function HPI.WhyItemFrom(id)
   local L = HPI.BOSS_LOOT
   local bi = L and L[id]
@@ -185,7 +185,7 @@ local function idOf(it)
 end
 local function twoHand(it) return type(it) == "table" and it.loc == "INVTYPE_2HWEAPON" end
 
- 
+
 local function enchCell(slot, it, detail, w)
   local d = type(detail) == "table" and detail[slot] or nil
   if type(d) ~= "table" then
@@ -208,12 +208,12 @@ local function enchCell(slot, it, detail, w)
   return { has = true, best = d.best == true, text = worn }
 end
 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 function HPI.WhySlots(rec, card, opts)
   opts = opts or {}
   rec = type(rec) == "table" and rec or {}
@@ -244,7 +244,7 @@ function HPI.WhySlots(rec, card, opts)
     if not ok or type(st) ~= "table" then return nil end
     return HPI.StatPointsRaw(st, w)
   end
-   
+
   local rows, against = {}, {}
   for _, slot in ipairs(SLOTS) do
     local it = items[slot]
@@ -265,14 +265,14 @@ function HPI.WhySlots(rec, card, opts)
       against[slot] = kit and kit[slot] or nil
     end
   end
-   
+
   for _, pr in ipairs(PAIRS) do
     local a, b = pr[1], pr[2]
     local ka, kb = kit and kit[a], kit and kit[b]
     local ia, ib = rows[a] and rows[a].item and rows[a].item.id, rows[b] and rows[b].item and rows[b].item.id
     if (ka and ib == ka.id) or (kb and ia == kb.id) then against[a], against[b] = kb, ka end
   end
-   
+
   local mh, oh = rows[16], rows[17]
   local kitPair = kit and kit[16] and kit[17]
   local wornTwo = mh and not mh.empty and twoHand(items[16])
@@ -325,7 +325,7 @@ function HPI.WhySlots(rec, card, opts)
     return a.slot < b.slot
   end)
   for _, r in ipairs(res.rows) do r.raw = nil end
-   
+
   local names = {}
   for _, r in ipairs(res.rows) do
     if #names >= HPI.WHY_GAINS then break end
@@ -338,9 +338,9 @@ function HPI.WhySlots(rec, card, opts)
   return res
 end
 
- 
+
 local SRC_ORDER = { "sim", "pawn", "healer_rule" }
- 
+
 function HPI.WhyHowLines(class, spec)
   local th = HPI.Rubric and HPI.Rubric.thresholds or {}
   local gl = th.gear_level or {}
@@ -365,7 +365,7 @@ function HPI.WhyHowLines(class, spec)
     local row = W[class] and W[class][spec]
     local words = type(row) == "table" and SW[row.src] or nil
     local label = HPI.SpecLabel and HPI.SpecLabel(class, spec) or spec
-     
+
     if HPI.WeightsSourceLine then out[#out + 1] = HPI.WeightsSourceLine(class, spec); return out end
     out[#out + 1] = "Weights for " .. label .. ": " .. (words or "none yet")
     return out
@@ -382,7 +382,7 @@ function HPI.WhyHowLines(class, spec)
     end
   end
   out[#out + 1] = HPI.WeightsEvidenceOf and "Weights per spec (how sure, and every stat's number, source and error: the " ..
-    "Weights tab):" or "Weights per spec:"  
+    "Weights tab):" or "Weights per spec:"
   for _, src in ipairs(SRC_ORDER) do
     local list = by[src]
     if list then
@@ -393,7 +393,7 @@ function HPI.WhyHowLines(class, spec)
   return out
 end
 
- 
+
 local GOLD, WHITE, GREY, GREEN, YELLOW, ORANGE, RED = "ffd100", "e8e8e8", "8a8a90", "40c040", "ffd030", "ff9a30", "ff4040"
 local LABEL_HEX = { good = GREEN, ok = YELLOW, weak = ORANGE, bad = RED }
 local VERDICT_HEX = { BiS = GREEN, close = YELLOW, upgrade = ORANGE, ["?"] = GREY, [""] = GREY }
@@ -411,7 +411,7 @@ local function bandOf(points)
   for _, b in ipairs(BAND_WORDS) do if points >= b[1] then return b[2], b[3] end end
 end
 
- 
+
 local function ownRec()
   local rec = HPI.OwnRecord and HPI.OwnRecord()
   if type(rec) ~= "table" or type(rec.inspect) ~= "table" then return nil end
@@ -434,13 +434,13 @@ local function itemNameOf(id)
   return HPI.Plain and HPI.Plain(n, "string") or (type(n) == "string" and n or nil)
 end
 
- 
- 
- 
+
+
+
 function HPI.WhyEntries(st)
   local E = {}
   local function head(text, right) E[#E + 1] = { kind = "head", text = text, right = right } end
-   
+
   local function line(text, hex, right, rhex)
     text = tostring(text or "")
     if right or #text <= HPI.WHY_LINE_CHARS then
@@ -468,7 +468,7 @@ function HPI.WhyEntries(st)
   local rec = st.own and ownRec() or st.p
   local card = st.card
   local level = (type(rec) == "table" and type(rec.inspect) == "table" and rec.inspect.level) or st.level
-   
+
   head("At a glance")
   local hl = HPI.HeadLines and HPI.HeadLines(card, rec or { class = st.class }, { rank = st.rk, n = st.of, self = true }) or {}
   local ilvlLine, enchLine = hl[1], hl[2]
@@ -483,7 +483,7 @@ function HPI.WhyEntries(st)
     if num(st.rk) and num(st.of) then
       right = right .. (st.of <= 1 and ", first one seen" or (", " .. HPI.Ordinal(st.rk) .. " of " .. st.of .. " seen"))
     end
-    line(HPI.BRAND .. " " .. HPI.Thousands(pts) .. (HPI.WeightsCardMark and HPI.WeightsCardMark(card) or "") ..  
+    line(HPI.BRAND .. " " .. HPI.Thousands(pts) .. (HPI.WeightsCardMark and HPI.WeightsCardMark(card) or "") ..
       "  (" .. word .. " band, " .. range .. ")",
       HPI.RatScoreHex and HPI.RatScoreHex(pts) or WHITE, right, GREY)
   else
@@ -495,7 +495,7 @@ function HPI.WhyEntries(st)
   elseif type(card) == "table" and card.partial then
     line("Stat points: still reading their gear", GREY)
   end
-   
+
   local now = HPI.Now and HPI.Now() or 0
   local parts, why = HPI.WhyParts(rec, now, level)
   if parts then
@@ -510,7 +510,7 @@ function HPI.WhyEntries(st)
     head("Why this score")
     line("No 0 to 100 score yet: " .. tostring(why or "not enough data"), GREY)
   end
-   
+
   local res = HPI.WhySlots(rec or { class = st.class }, card, { reader = HPI.ReadRawStats,
     enchCounted = HPI.EnchantCounted and HPI.EnchantCounted(), items = (not (rec and rec.inspect)) and st.items or nil,
     spec = st.nums and st.nums.spec, itemName = itemNameOf })
@@ -544,12 +544,12 @@ function HPI.WhyEntries(st)
   line("BiS: the best item on the spec's Forever list. Close: at least " .. round(HPI.WHY_CLOSE * 100) ..
     "% of its stat points. Upgrade: less.", GREY)
   line("Hover an item for its tooltip; Shift-click links it in chat.", GREY)
-   
+
   head("How the score works")
   for _, l in ipairs(HPI.WhyHowLines(st.class, st.nums and st.nums.spec)) do line(l, "c8c8c8") end
   return E
 end
- 
+
 function HPI.WhyText(entries)
   local out = {}
   for _, e in ipairs(entries or {}) do
@@ -562,11 +562,11 @@ function HPI.WhyText(entries)
   return out
 end
 
- 
+
 if not (HPI.IsForever and HPI.IsForever()) then return end
 
 local WV = { ROW_H = 17, HEAD_H = 20, WHEEL = 3,
-   
+
   GEAR = { { 8, 66, "LEFT" }, { 76, 196, "LEFT" }, { 274, 34, "RIGHT" }, { 316, 180, "LEFT" }, { 498, 44, "RIGHT" },
     { 552, 106, "LEFT" } },
   PART = { { 8, 70, "LEFT" }, { 80, 62, "LEFT" }, { 144, 30, "RIGHT" }, { 182, 476, "LEFT" } },
@@ -589,7 +589,7 @@ local function linkEnter(b)
     GameTooltip:Show()
   end)
 end
- 
+
 local function linkClick(b)
   if not b.tipLink then return end
   local mod = HPI.Safe(IsModifiedClick, "CHATLINK") == true or HPI.Safe(IsShiftKeyDown) == true
@@ -605,7 +605,7 @@ local function linkClick(b)
 end
 
 local function widget(p)
-  local w = { cells = {}, has = {}, used = false }  
+  local w = { cells = {}, has = {}, used = false }
   w.band = solid(p:CreateTexture(nil, "ARTWORK"), (HPI.BOARD and HPI.BOARD.BAND) or { 0.13, 0.1, 0.045, 1 })
   w.band:SetHeight(WV.HEAD_H)
   for i = 1, 6 do w.cells[i] = newFs(p, "GameFontHighlightSmall", "LEFT") end
@@ -656,8 +656,8 @@ local function layout(p)
           if on then w.link:Show() end
         end
       end
-       
-       
+
+
       for i, c in ipairs(w.cells) do if on and w.has[i] then c:Show() end end
       y = top - h - (e.kind == "head" and 3 or 0)
       total = total + h + (e.kind == "head" and 7 or 0)
@@ -694,13 +694,13 @@ local function setText(w, e)
     c:SetFontObject(e.kind == "head" and "GameFontNormal" or (label and "GameFontNormalSmall") or "GameFontHighlightSmall")
     if (e.kind == "head" and i == 1) or label then c:SetTextColor(1, 0.82, 0) else c:SetTextColor(0.91, 0.91, 0.91) end
     c:SetText(t)
-    w.has[i] = type(t) == "string" and t ~= ""  
+    w.has[i] = type(t) == "string" and t ~= ""
   end
   w.link.tipLink = e.link or false
   w.link.linkName, w.link.q = e.linkName, e.q
 end
 
- 
+
 function HPI.WhyPanelPaint(p, st)
   if type(p) ~= "table" then return false end
   build(p)
@@ -730,7 +730,7 @@ function HPI.WhyPanelPaint(p, st)
   return true
 end
 
- 
+
 if HPI.SlashAdd then
   HPI.SlashAdd("why", function(rest)
     rest = tostring(rest or ""):match("^%s*(.-)%s*$")

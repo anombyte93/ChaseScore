@@ -1,5 +1,5 @@
- 
- 
+
+
 local ADDON, HPI = ...
 
 local RANK = { good = 1, ok = 2, weak = 3, bad = 4 }
@@ -32,7 +32,7 @@ local function slotList(slots)
   return table.concat(out, ", ")
 end
 
- 
+
 local function itemTokens(it, slot)
   local R = HPI.Rules
   local toks = {}
@@ -42,7 +42,7 @@ local function itemTokens(it, slot)
   return toks
 end
 
- 
+
 local function classify(spec, toks, level)
   if #toks == 0 then return "neutral" end
   for _, t in ipairs(toks) do
@@ -62,7 +62,7 @@ local function classify(spec, toks, level)
   return "other"
 end
 
- 
+
 local function classifyUnion(cls, toks, level)
   local anyOn, allOff, anyNeutral, badToks, any = false, true, false, nil, false
   for _, spec in pairs(cls.specs) do
@@ -83,7 +83,7 @@ local function isShield(it) return it and it.loc == "INVTYPE_SHIELD" end
 local function isOneHand(it) return it and HPI.Rules.ONE_HAND_LOCS[it.loc or ""] == true end
 local function isDagger(it) return it and it.cls == HPI.Rules.CLASS_WEAPON and it.sub == HPI.Rules.SUB_DAGGER end
 
- 
+
 local function slotState(insp, s)
   if insp.empty and insp.empty[s] then return "empty" end
   local it = insp.items and insp.items[s]
@@ -91,7 +91,7 @@ local function slotState(insp, s)
   return nil
 end
 
- 
+
 local function weaponRule(classToken, specName, insp, level, talents, specFromTalents)
   local rule = HPI.Rules.WEAPON_RULES[classToken] and HPI.Rules.WEAPON_RULES[classToken][specName]
   if not rule or level < (rule.from or 0) then return false end
@@ -141,7 +141,7 @@ local function primaryText(spec)
   return table.concat(out, "/")
 end
 
- 
+
 local function talentShape(t, level, th)
   if type(t) ~= "table" or type(t.points) ~= "table" then return nil end
   local a, b, c = t.points[1], t.points[2], t.points[3]
@@ -160,7 +160,7 @@ local function talentShape(t, level, th)
     minExpected = minExpected, maxPossible = maxPossible }
 end
 
- 
+
 local function guessSpec(classToken, insp, statItems)
   local R = HPI.Rules
   local defense, healing, strAgi = 0, 0, 0
@@ -177,8 +177,8 @@ local function guessSpec(classToken, insp, statItems)
     return R.PROT_TREE[classToken]
   end
   if R.HEAL_TREE[classToken] and healing >= 3 then return R.HEAL_TREE[classToken] end
-   
-   
+
+
   if classToken == "WARRIOR" and s16 == "item" then
     if s17 == "item" and isShield(oh) and R.PROT_TREE[classToken] then return R.PROT_TREE[classToken] end
     if s17 == "item" and oh.cls == R.CLASS_WEAPON and isOneHand(mh) then return "Fury" end
@@ -192,7 +192,7 @@ local function guessSpec(classToken, insp, statItems)
   return nil
 end
 
- 
+
 local function gearFit(cls, classToken, specName, insp, level, th, talents, fromTalents, guessed)
   local spec = specName and cls.specs[specName]
   local on, n, offs = 0, 0, {}
@@ -215,7 +215,7 @@ local function gearFit(cls, classToken, specName, insp, level, th, talents, from
   if spec then
     local broken, text, isInfo = weaponRule(classToken, specName, insp, level, talents, fromTalents)
     if isInfo then winfo = text
-    elseif broken and guessed then winfo = "wrong weapon? " .. text    
+    elseif broken and guessed then winfo = "wrong weapon? " .. text
     elseif broken then wr, wtext = true, text end
   end
   info.weapon = wtext or winfo
@@ -405,7 +405,7 @@ local function specCat(cls, shape, t, level, th, specName)
   return res
 end
 
- 
+
 function HPI.CombineOverall(cats)
   local known = {}
   for _, k in ipairs(ORDER) do
@@ -461,7 +461,7 @@ function HPI.CombineOverall(cats)
   return out
 end
 
- 
+
 local function daysFromCivil(y, m, d)
   y = m <= 2 and y - 1 or y
   local era = floor(y / 400)
@@ -475,7 +475,7 @@ end
 local function pvpFlags(rubric, honor, now, opts, th)
   local flags = {}
   local rank = honor and honor.rank
-  if HPI.PvpRank and type(rank) == "number" then rank = HPI.PvpRank(rank) end  
+  if HPI.PvpRank and type(rank) == "number" then rank = HPI.PvpRank(rank) end
   if type(rank) ~= "number" or rank < 1 then return flags end
   if opts and opts.pvpCeiling then
     local y, m, d = tostring(rubric.season_start or ""):match("^(%d+)-(%d+)-(%d+)$")
@@ -506,7 +506,7 @@ function HPI.Score(rec, rubric, now, opts)
   local cls = classToken and rubric.classes[classToken]
   if not cls then v.why = "class not known"; return v end
 
-   
+
   local statItems = {}
   for _, s in ipairs(HPI.Rules.READ_SLOTS) do
     local it = insp.items and insp.items[s]
@@ -533,7 +533,7 @@ function HPI.Score(rec, rubric, now, opts)
   v.cats.enchants = enchants(rubric, insp, level, th.enchants, gl.avg)
   v.cats.spec = specCat(cls, shape, t, level, th.spec, fromTalents and specName or nil)
 
-   
+
   if fromTalents and (fit.label == "weak" or fit.label == "bad") then
     for other in pairs(cls.specs) do
       if other ~= specName then
@@ -560,27 +560,27 @@ function HPI.Score(rec, rubric, now, opts)
   return v
 end
 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local BANDS = { bad = { 0, 39 }, weak = { 40, 59 }, ok = { 60, 79 }, good = { 80, 100 } }
 local LABEL_VALUE = { good = 1, ok = 2 / 3, weak = 1 / 3, bad = 0 }
 local SCORE_HEX = { good = "40c040", ok = "ffd030", weak = "ff9a30", bad = "ff4040", unknown = "8a8a90" }
 local PART_NAMES = { gear_fit = "gear fit", spec = "spec", gear_level = "gear level", enchants = "enchants" }
 HPI.SCORE_BANDS = BANDS
 
- 
+
 function HPI.ScoreHex(label) return SCORE_HEX[label or "unknown"] or SCORE_HEX.unknown end
 
 local function clamp01(x)
@@ -589,7 +589,7 @@ local function clamp01(x)
   return x
 end
 
- 
+
 local function partValue(k, c, level, th)
   local base = LABEL_VALUE[c.label]
   if k == "gear_fit" then
@@ -609,7 +609,7 @@ local function partValue(k, c, level, th)
   return base, nil
 end
 
- 
+
 function HPI.ScoreNumber(v, rubric)
   if type(v) ~= "table" then return nil end
   local band = BANDS[v.label]
@@ -631,8 +631,8 @@ function HPI.ScoreNumber(v, rubric)
     partial = v.partial == true }
 end
 
- 
- 
+
+
 function HPI.ScoreFor(rec, now, curLevel, rubric)
   local v = type(rec) == "table" and rec.verdict
   if type(v) ~= "table" or not rec.inspect then return nil, "unknown", "not inspected yet" end
@@ -646,7 +646,7 @@ function HPI.ScoreFor(rec, now, curLevel, rubric)
   return n, v.label, how
 end
 
- 
+
 function HPI.ScoreExplain(rec, now, curLevel, rubric)
   local n, label, how = HPI.ScoreFor(rec, now, curLevel, rubric)
   if not n then return { "? no score: " .. tostring(how) } end

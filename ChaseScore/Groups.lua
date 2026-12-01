@@ -1,23 +1,23 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local GR = { TICK = 15, MIN_TOGETHER = 120, BREAK_GRACE = 60, OUT_GRACE = 900, STALE = 900, RUN_MAX = 50,
   FIGHT_MAX = 30, BY_MAX = 2000, RUNS_PER_PLAYER = 20, SLOT = 300, STEP_CAP = 60, OFFER_FOR = 3600 }
 HPI.GROUPS = GR
 
- 
- 
- 
+
+
+
 HPI.RUN_FINALS = {
   [33] = { "archmage arugal" }, [36] = { "edwin vancleef" }, [43] = { "mutanus the devourer" },
   [47] = { "charlga razorflank" }, [48] = { "aku'mai" }, [70] = { "archaedas" }, [90] = { "mekgineer thermaplugg" },
@@ -57,15 +57,15 @@ function HPI.RunIsFinal(map, inst, boss)
   return false
 end
 
- 
+
 function HPI.RunHash(s)
   local h = 5381
   for i = 1, #s do h = (h * 33 + s:byte(i)) % 4294967296 end
   return string.format("%04x%04x", math.floor(h / 65536), h % 65536)
 end
 
- 
- 
+
+
 function HPI.RunId(inst, t, keys)
   inst = type(inst) == "table" and inst or {}
   local list = {}
@@ -98,7 +98,7 @@ local function groups(db)
   return db.groups
 end
 
- 
+
 function HPI.RunMemberStats(fights, key)
   local s = { fights = 0, d = 0, h = 0, deaths = 0, roles = {} }
   for _, f in ipairs(type(fights) == "table" and fights or {}) do
@@ -143,7 +143,7 @@ local function pruneBy(G)
   end
 end
 
- 
+
 local function close(G, cur, t1)
   G.cur = nil
   local isRun = cur.inst ~= nil
@@ -164,7 +164,8 @@ local function close(G, cur, t1)
     local id = cur.id or HPI.RunId({ id = cur.map, name = cur.inst }, cur.s0, counted)
     while G.runs[id] do id = id .. "x" end
     run = { id = id, inst = cur.inst, map = cur.map, t0 = cur.t0, t1 = t1, outcome = outcome, bosses = cur.bosses or 0,
-      final = cur.final or nil, m = {}, fights = cur.fights or {} }
+      final = cur.final or nil, m = {}, fights = cur.fights or {},
+      mine = cur.mine, rateState = cur.rateState, ratePrompted = cur.ratePrompted }
     for _, key in ipairs(counted) do
       local m = cur.m[key]
       local st = HPI.RunMemberStats(run.fights, key)
@@ -217,8 +218,8 @@ local function newCur(w, now)
     zone = w.zone, self = w.self }
 end
 
- 
- 
+
+
 function HPI.GroupsStep(db, w, now)
   local G = groups(db)
   if not G or not num(now) then return nil end
@@ -249,10 +250,10 @@ function HPI.GroupsStep(db, w, now)
       closed = close(G, cur, cur.brokeAt or now) or closed; cur = nil
     elseif inst and (not cur.inst or (cur.map and num(inst.id) and inst.id ~= cur.map) or
       (not cur.map and low(inst.name) ~= low(cur.inst))) then
-       
+
       closed = close(G, cur, cur.outAt or now) or closed; cur = nil
     elseif not inst and cur.inst then
-       
+
       cur.outAt = cur.outAt or now
       if now - cur.outAt >= GR.OUT_GRACE then closed = close(G, cur, cur.outAt) or closed; cur = nil end
     else
@@ -276,8 +277,8 @@ function HPI.GroupsStep(db, w, now)
   return closed
 end
 
- 
- 
+
+
 function HPI.GroupsBoss(db, e, now, server, selfKey)
   local G = groups(db)
   local cur = G and G.cur
@@ -300,7 +301,7 @@ function HPI.GroupsBoss(db, e, now, server, selfKey)
   return "boss"
 end
 
- 
+
 function HPI.GroupsFight(db, f)
   local G = groups(db)
   local cur = G and G.cur
@@ -309,7 +310,7 @@ function HPI.GroupsFight(db, f)
   cur.pendingBoss = nil
   local n = 0
   for _ in pairs(cur.here or {}) do n = n + 1 end
-  if n > 5 and not f.b then return false end  
+  if n > 5 and not f.b then return false end
   for key in pairs(f.m) do if cur.m[key] then cur.m[key].fought = true end end
   cur.fights[#cur.fights + 1] = f
   if #cur.fights > GR.FIGHT_MAX then
@@ -320,7 +321,7 @@ function HPI.GroupsFight(db, f)
   return true
 end
 
- 
+
 function HPI.RunView(db, id)
   local G = groups(db)
   if not G or id == nil then return nil end
@@ -338,7 +339,7 @@ function HPI.RunView(db, id)
   return nil
 end
 
- 
+
 function HPI.GroupRecent(db, n)
   local G = groups(db)
   local out, seen = {}, {}
@@ -370,7 +371,7 @@ end
 local ROLE_WORD = { t = "tank", h = "healer", d = "damage" }
 HPI.ROLE_WORD = ROLE_WORD
 
- 
+
 function HPI.GroupRunLine(run, key)
   if type(run) ~= "table" then return "" end
   local s = HPI.DayText(run.t0) .. " " .. tostring(run.inst or "?") .. ", " .. tostring(run.outcome or "in progress")
@@ -385,19 +386,19 @@ function HPI.GroupRunLine(run, key)
   return s
 end
 
- 
+
 function HPI.GroupSelfKey()
   local forms = HPI.OwnKeys and HPI.OwnKeys() or {}
   return forms[2] or forms[1]
 end
 
- 
+
 local function serverNow()
   if HPI.ServerNow then return HPI.ServerNow() end
   return HPI.Now()
 end
 
- 
+
 function HPI.GroupsWorld()
   local w = { grouped = false, members = {}, self = HPI.GroupSelfKey(), server = serverNow() }
   w.zone = HPI.Plain(HPI.Safe(GetRealZoneText), "string")
@@ -450,10 +451,10 @@ function HPI.GroupsOnEncounter(id, name, _, _, success)
   end
 end
 
- 
+
 local rosterPending = false
 local function onRoster()
-  if HPI.GroupsWake then HPI.GroupsWake() end  
+  if HPI.GroupsWake then HPI.GroupsWake() end
   if HPI.Safe(IsInRaid) ~= true then HPI.GroupsTick(); return end
   if rosterPending then return end
   rosterPending = true
@@ -466,7 +467,7 @@ local handlers = {
   ZONE_CHANGED_NEW_AREA = function() HPI.GroupsTick(); HPI.GroupsWake() end,
   PLAYER_ENTERING_WORLD = function() HPI.GroupsTick(); HPI.GroupsWake() end,
   ENCOUNTER_END = function(...) HPI.GroupsOnEncounter(...) end,
-   
+
   BOSS_KILL = function(id, name) HPI.GroupsOnEncounter(id, name, nil, nil, 1) end,
   PLAYER_REGEN_ENABLED = function()
     if HPI.MeterAfterCombat then pcall(HPI.MeterAfterCombat) end
@@ -478,7 +479,7 @@ local handlers = {
   CHAT_MSG_YELL = function(...) if HPI.VetOnChat then HPI.VetOnChat("yell", ...) end end,
 }
 
- 
+
 function HPI.GroupsStart()
   if not HPI.db then return end
   HPI.GroupsInit(HPI.db)
@@ -498,8 +499,8 @@ function HPI.GroupsStart()
   HPI.GroupsWake()
 end
 
- 
- 
+
+
 function HPI.GroupsBusy()
   if HPI.Safe(IsInGroup) == true then return true end
   local g = HPI.db and HPI.db.groups

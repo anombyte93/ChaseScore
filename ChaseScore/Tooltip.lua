@@ -1,17 +1,17 @@
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local BG = { 0.03, 0.03, 0.05, 0.96 }
 local MAX_W, MAX_SHARE = 460, 0.45
 local tip, state = nil, {}
 
- 
+
 function HPI.DisplayContext(unit)
   local id = HPI.Identity(unit)
   if not id then return nil end
@@ -25,8 +25,8 @@ end
 local function mode() return HPI.db and HPI.db.settings.tooltipMode == "full" and "full" or "short" end
 local function shiftDown() return HPI.Safe(IsShiftKeyDown) == true end
 
- 
- 
+
+
 local enchCache = {}
 local function enchantNameFromGame(link)
   if type(link) ~= "string" or HPI.IsSecret(link) then return nil end
@@ -57,14 +57,14 @@ local function addRow(tooltip, l)
   end
 end
 
- 
+
 local function hasItems(p)
   local items = p and type(p.inspect) == "table" and p.inspect.items
   return type(items) == "table" and next(items) ~= nil
 end
 
- 
- 
+
+
 local function rankFor(card, guid, rec, key)
   if not (card and card.points and not card.partial and HPI.RankIn and HPI.RecIdx) then return nil end
   local v = card.points
@@ -79,19 +79,19 @@ local function rankFor(card, guid, rec, key)
 end
 HPI.RankForCard = rankFor
 
- 
+
 function HPI.OwnLines(shift)
   local card = HPI.OwnCard and HPI.OwnCard()
   local rank, n = rankFor(card, HPI.PlayerGUID())
   return HPI.SelfLines(card, { rank = rank, n = n }, shift)
 end
 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 HPI.GLANCE_KEEP = 5
 local glance = {}
 HPI.glanceCache = glance
@@ -108,7 +108,7 @@ local function meInfo()
 end
 HPI.MeInfo = meInfo
 
- 
+
 function HPI.SpecAverage(class, spec, canCompute)
   local b = HPI.RecIdx and HPI.RecIdx.spec and HPI.RecIdx.spec[tostring(class) .. ":" .. tostring(spec)]
   if type(b) ~= "table" or type(b.arr) ~= "table" then return nil, 0 end
@@ -121,7 +121,7 @@ function HPI.SpecAverage(class, spec, canCompute)
   return b.avg, b.avgN or 0
 end
 
- 
+
 local placeAt, placeOf = nil, {}
 function HPI.GuildPlace(guild, canCompute)
   if type(guild) ~= "string" or not HPI.GuildRows then return nil end
@@ -149,7 +149,7 @@ local function itemName(id)
   return HPI.Plain(n, "string")
 end
 
- 
+
 function HPI.IntelView(unit, id, p, key, shift)
   local can = HPI.CanCompute()
   local db = HPI.db
@@ -168,14 +168,14 @@ function HPI.IntelView(unit, id, p, key, shift)
   if key and HPI.SpyRow then v.spy = HPI.SpyRow(key) end
   if card and card.spec then
     v.specAvg, v.specN = HPI.SpecAverage(card.class, card.spec, can)
-     
+
     local lvl = id.level or (p and p.level)
     if can and HPI.RecordCompare and type(card.points) == "number" and not card.partial and not card.guessed then
       local okc, c = pcall(HPI.RecordCompare, "points", card.class, card.spec, card.points, lvl)
       if okc and type(c) == "table" then v.specAvg, v.specN, v.specBracket = c.avg, c.n, c.bracket end
     end
   end
-   
+
   if card then v.rank, v.rankN = rankFor(card, id.guid, p, key) end
   if p and HPI.RecordHolderWords and db then
     local okh, held = pcall(HPI.RecordHolderWords, p, key, db.players, db.records, v.now, db.settings.platePct, can)
@@ -209,7 +209,7 @@ function HPI.UnitLines(unit, maxReasons, kind)
   end
   local id, p, ctx = HPI.DisplayContext(unit)
   if not id then return nil end
-   
+
   if mode() == "short" and HPI.GlanceLines and HPI.db.settings.hoverGlance ~= false then
     local key = id.key or (HPI.KeyForGUID and HPI.KeyForGUID(id.guid))
     if not shiftDown() then
@@ -225,19 +225,19 @@ function HPI.UnitLines(unit, maxReasons, kind)
             rows[#rows + 1] = l
           end
           if v.held then rows[#rows + 1] = { text = HPI.FitText("Record holder: " .. v.held, HPI.ROW_CHARS + 8), hex = "ffd100" } end
-           
+
           if HPI.EnchantRows then
             local items = p.inspect and p.inspect.items or {}
             local oke, er = pcall(HPI.EnchantRows, v.card, function(slot) return enchantNameFromGame(items[slot] and items[slot].link) end)
             if oke and type(er) == "table" then for _, r in ipairs(er) do rows[#rows + 1] = r end end
           end
         end
-         
+
         if key and HPI.VetShiftRows then
           local okr, vr = pcall(HPI.VetShiftRows, key, ctx and ctx.now)
           if okr and type(vr) == "table" then for _, r in ipairs(vr) do rows[#rows + 1] = r end end
         end
-         
+
         local oki, intel = pcall(HPI.IntelRows, v)
         if oki then for _, r in ipairs(intel) do rows[#rows + 1] = r end end
         if hasItems(p) and HPI.TotalsRows then
@@ -270,7 +270,7 @@ function HPI.UnitLines(unit, maxReasons, kind)
   local level = id.level or (p and p.level)
   local res, why
   if p and HPI.PointsFor then res, why = HPI.PointsFor(p, ctx.now, level) end
-   
+
   if hasItems(p) and HPI.HeadLines then
     local card, cwhy = HPI.CardFor(p, HPI.CardOpts())
     local mine = HPI.OwnCard and HPI.OwnCard()
@@ -280,7 +280,7 @@ function HPI.UnitLines(unit, maxReasons, kind)
     if shiftDown() then
       local own = res and HPI.OwnPoints and HPI.OwnPoints() or nil
       info.build, info.ownBuild = res, own
-      if HPI.EnchantRows then  
+      if HPI.EnchantRows then
         local items = p.inspect and p.inspect.items or {}
         local oke, er = pcall(HPI.EnchantRows, card, function(slot) return enchantNameFromGame(items[slot] and items[slot].link) end)
         if oke and type(er) == "table" then for _, r in ipairs(er) do lines[#lines + 1] = r end end
@@ -327,7 +327,7 @@ function HPI.AddUnitLines(tooltip, unit, maxReasons, kind)
   return true
 end
 
- 
+
 function HPI.InfoMaxWidth()
   local sw = UIParent and HPI.Plain(HPI.Safe(UIParent.GetWidth, UIParent), "number") or nil
   if not sw or sw <= 0 then sw = 1024 end
@@ -343,13 +343,13 @@ function HPI.InfoTooltip()
   tip = CreateFrame("GameTooltip", "ChaseScoreTooltip", UIParent, "GameTooltipTemplate")
   tip:SetFrameStrata("TOOLTIP")
   tip:SetClampedToScreen(true)
-   
+
   tip.bg = tip:CreateTexture(nil, "BACKGROUND", nil, -8)
   tip.bg:SetAllPoints(tip)
   tip.bg:SetColorTexture(BG[1], BG[2], BG[3], BG[4])
   local ns = HPI.Field(tip, "NineSlice")
   if type(ns) == "table" and ns.SetCenterColor then pcall(ns.SetCenterColor, ns, BG[1], BG[2], BG[3], BG[4]) end
-   
+
   tip:HookScript("OnHide", function() state = {} end)
   tip.ev = CreateFrame("Frame")
   tip.ev:RegisterEvent("MODIFIER_STATE_CHANGED")
@@ -358,7 +358,7 @@ function HPI.InfoTooltip()
   return tip
 end
 
- 
+
 local function finish(t)
   pcall(t.SetScale, t, 1)
   t:Show()
@@ -367,7 +367,7 @@ local function finish(t)
   if w and w > maxW then pcall(t.SetScale, t, maxW / w) end
 end
 
- 
+
 function HPI.InfoRender()
   local t = HPI.InfoTooltip()
   if not state.unit then t:Hide(); return false end
@@ -378,10 +378,10 @@ function HPI.InfoRender()
   return true
 end
 
- 
+
 function HPI.InfoTipIsShort(tooltip) return tip ~= nil and tooltip == tip and mode() == "short" end
 
- 
+
 function HPI.ShowInfo(owner, unit, maxReasons, kind)
   local t = HPI.InfoTooltip()
   state = { unit = unit, maxReasons = maxReasons, kind = kind }
@@ -394,7 +394,7 @@ function HPI.ShowInfo(owner, unit, maxReasons, kind)
   else
     t:SetOwner(owner, "ANCHOR_RIGHT")
   end
-  state = { unit = unit, maxReasons = maxReasons, kind = kind }  
+  state = { unit = unit, maxReasons = maxReasons, kind = kind }
   return HPI.InfoRender()
 end
 
@@ -409,9 +409,9 @@ local function onUnitTooltip(tooltip)
   local _, unit = HPI.Safe(tooltip.GetUnit, tooltip)
   if type(unit) ~= "string" and HPI.Safe(UnitExists, "mouseover") then unit = "mouseover" end
   if type(unit) ~= "string" then return end
-  
-  if HPI.LightTooltipSkip and HPI.LightTooltipSkip() then return end  
-   
+
+  if HPI.LightTooltipSkip and HPI.LightTooltipSkip() then return end
+
   if HPI.NativeWanted and HPI.NativeWanted() and HPI.NativeTipAdd then
     if state.kind == "unit" then HPI.HideInfo() end
     pcall(HPI.NativeTipAdd, tooltip, unit)
@@ -430,7 +430,7 @@ function HPI.HookTooltip()
   elseif GameTooltip and GameTooltip.HookScript then
     GameTooltip:HookScript("OnTooltipSetUnit", HPI.PerfFn("Tooltip:unit", onUnitTooltip))
   end
-   
+
   if GameTooltip and GameTooltip.HookScript then
     local function drop() if state.kind == "unit" then HPI.HideInfo() end end
     pcall(GameTooltip.HookScript, GameTooltip, "OnHide", drop)

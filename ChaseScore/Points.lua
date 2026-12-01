@@ -1,12 +1,12 @@
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 local ADDON, HPI = ...
 
- 
+
 HPI.POINTS_WEIGHTS = {
   { key = "gear", name = "Gear", max = 55,
     note = "each slot vs the Forever BiS list for the spec and level bracket; the list's pick = full slot points, "
@@ -18,14 +18,14 @@ HPI.POINTS_WEIGHTS = {
   { key = "level", name = "Level", max = 10,
     note = "level vs the top of the bracket (6), no unspent talent points (4)" },
 }
- 
+
 HPI.POINTS_SKILL = { per = 0.5, bestBonus = 5, bestAt = 95 }
 
 local W = {}
 for _, w in ipairs(HPI.POINTS_WEIGHTS) do W[w.key] = w end
 local floor, abs, max, min = math.floor, math.abs, math.max, math.min
 
- 
+
 local SLOT_W = { [1] = 1, [2] = 0.6, [3] = 0.8, [15] = 0.6, [5] = 1, [9] = 0.6, [10] = 0.8, [6] = 0.8, [7] = 1,
   [8] = 0.8, [11] = 0.6, [12] = 0.6, [13] = 0.6, [14] = 0.6 }
 local WEAPON_W, RANGED_W = 2.4, 0.4
@@ -38,7 +38,7 @@ local SLOT_NAMES = { [1] = "head", [2] = "neck", [3] = "shoulder", [5] = "chest"
   [15] = "back", [16] = "main hand", [17] = "off hand", [18] = "ranged" }
 local OH_KEYS = { "off-hand", "held", "shield" }
 
- 
+
 local UNIT = { STR = 1, AGI = 1, STA = 1, INT = 1, SPI = 1, ATTACK_POWER = 0.5, RANGED_ATTACK_POWER = 0.4,
   SPELL_POWER = 0.9, HEALING = 0.5, HIT = 10, CRIT = 10, MP5 = 2, DEFENSE = 1, BLOCK = 0.3, ARMOR = 0.02,
   WEAPON_DMG = 2, DODGE = 10, FIRE_DAMAGE = 0.9, FROST_DAMAGE = 0.9, NATURE_DAMAGE = 0.9, ARCANE_DAMAGE = 0.9,
@@ -52,7 +52,7 @@ local function clamp01(x)
   if x > 1 then return 1 end
   return x
 end
- 
+
 local function fmt(x)
   if abs(x - round(x)) < 0.05 then return tostring(round(x)) end
   return string.format("%.1f", x)
@@ -69,7 +69,7 @@ function HPI.Ordinal(p)
   return n .. suf
 end
 
- 
+
 local STAT_WORDS = {
   { "all stats", { "STR", "AGI", "STA", "INT", "SPI" } }, { "healing spells", { "HEALING" } },
   { "damage spells", { "SPELL_POWER" } }, { "spell power", { "SPELL_POWER" } }, { "spell damage", { "SPELL_POWER" } },
@@ -111,7 +111,7 @@ function HPI.EnchantStats(text)
   return st
 end
 
- 
+
 local function roleMap(specRow)
   local m = {}
   for _, k in ipairs(specRow and specRow.secondary or {}) do m[k] = "secondary" end
@@ -120,7 +120,7 @@ local function roleMap(specRow)
   return m
 end
 
- 
+
 local function statValue(st, dps, roles, slot)
   local v = 0
   for k, amt in pairs(st or {}) do
@@ -150,7 +150,7 @@ local function nameOf(id)
   local row = bisRow(id)
   return row and row.n and row.n ~= "" and row.n or ("item " .. tostring(id))
 end
- 
+
 local function itemStats(it)
   if type(it.st) == "table" and next(it.st) ~= nil then return it.st, it.dps, "stats" end
   local row = bisRow(it.id)
@@ -167,7 +167,7 @@ local function inSet(list, id)
   return false
 end
 
- 
+
 local function refStats(ref, id)
   local sx = ref.sx and ref.sx[id]
   local row = bisRow(id)
@@ -183,7 +183,7 @@ local function slotRatio(it, ref, roles, slot, pair)
   end
   local isBest = inSet(ref.best, it.id) or (pair and inSet({ ref.ids[1], ref.ids[2], ref.ids[3], ref.ids[4] }, it.id))
   if isBest then
-     
+
     if ref.sx and ref.sx[it.id] and type(it.st) == "table" and next(it.st) ~= nil then
       local want = statValue(ref.sx[it.id], nil, roles, slot)
       local got = statValue(it.st, it.dps, roles, slot)
@@ -193,7 +193,7 @@ local function slotRatio(it, ref, roles, slot, pair)
     end
     return 1, "BiS"
   end
-   
+
   local st, dps = itemStats(it)
   if st and bestV > 0 then
     local v = statValue(st, dps, roles, slot)
@@ -210,7 +210,7 @@ local function slotRatio(it, ref, roles, slot, pair)
   return 0.5, "vs BiS " .. nameOf(bestId) .. ", value not known: half", bestId
 end
 
- 
+
 local function bracketOf(level)
   local b = HPI.BiS.levels[1]
   for _, L in ipairs(HPI.BiS.levels) do if level >= L then b = L end end
@@ -238,7 +238,7 @@ local function specFromTalents(clsRow, t)
   return clsRow.tree_order[main], main
 end
 
- 
+
 local function guessSpec(cls, clsRow, items, b)
   local bestSpec, bestN, bestV = nil, -1, -1
   for _, spec in ipairs(clsRow.tree_order) do
@@ -257,9 +257,9 @@ local function guessSpec(cls, clsRow, items, b)
   return bestSpec
 end
 
- 
- 
- 
+
+
+
 local function line(g, text, pts, mx, key, info)
   g.lines[#g.lines + 1] = { text = text .. ": " .. fmt(pts) .. "/" .. fmt(mx), pts = pts, max = mx, key = key, info = info }
   g.pts = g.pts + pts
@@ -270,7 +270,7 @@ end
 
 local function gearGroup(res, cls, list, insp, roles)
   local g = newGroup("gear")
-  local rows = {}  
+  local rows = {}
   for _, a in ipairs(ARMOR_SLOTS) do
     local ref = list.slots[a[2]]
     if ref and (a[3] ~= 2 or #ref.ids >= 2) then rows[#rows + 1] = { slot = a[1], ref = ref, w = SLOT_W[a[1]], pair = a[3] } end
@@ -486,9 +486,9 @@ local function skillLines(wcl)
   return out, sum
 end
 
- 
- 
- 
+
+
+
 function HPI.Points(rec, opts)
   opts = opts or {}
   if not HPI.BiS or not HPI.Rubric then return nil, "no data" end
@@ -525,18 +525,18 @@ function HPI.Points(rec, opts)
   return res
 end
 
- 
+
 function HPI.WCLFor(rec)
   local data = _G and _G.ChaseScoreWCL
   if type(data) ~= "table" or type(data.players) ~= "table" or type(rec) ~= "table" then return nil end
-   
+
   local part = type(rec.sur) == "string" and rec.sur or rec.realm
   if type(rec.name) ~= "string" or type(part) ~= "string" then return nil end
   local row = data.players[rec.name .. "-" .. part]
   return type(row) == "table" and row or nil
 end
 
- 
+
 function HPI.PointsFor(rec, now, curLevel)
   local insp = type(rec) == "table" and rec.inspect
   if type(insp) ~= "table" then return nil, "not inspected yet" end
@@ -551,13 +551,13 @@ function HPI.PointsFor(rec, now, curLevel)
   return res, why
 end
 
- 
+
 function HPI.PointsText(res)
   if type(res) ~= "table" then return "?" end
   return (res.partial and "~" or "") .. tostring(round(res.total))
 end
 
- 
+
 function HPI.PointsHex(total, own)
   if type(total) ~= "number" or type(own) ~= "number" then return "e0e0e0" end
   local d = round(total) - round(own)
@@ -567,7 +567,7 @@ function HPI.PointsHex(total, own)
   return "40c040"
 end
 
- 
+
 function HPI.PointsTop(res, n)
   local rows = {}
   for _, g in ipairs(res.groups) do rows[#rows + 1] = { g.pts, g.name .. " " .. fmt(g.pts) .. "/" .. fmt(g.max) } end
@@ -578,7 +578,7 @@ function HPI.PointsTop(res, n)
   return out
 end
 
- 
+
 function HPI.PointsExplain(res, ownTotal)
   local out = {}
   out[#out + 1] = string.format("points %s = build %s/100 + skill %s (%s%s, level %d vs the level-%d Forever BiS list%s)",

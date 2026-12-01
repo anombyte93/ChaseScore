@@ -1,6 +1,6 @@
- 
- 
- 
+
+
+
 local ADDON, HPI = ...
 
 HPI.FLAG_APIS = {
@@ -9,7 +9,7 @@ HPI.FLAG_APIS = {
   recentAllies = { "C_RecentAllies.IsRecentAllyByGUID" },
   achievements = { "SetAchievementComparisonUnit", "GetAchievementComparisonInfo" },
 }
-HPI.sessionOff = {}  
+HPI.sessionOff = {}
 local SELF_DISABLE_AFTER = 5
 
 function HPI.FlagMissing(name)
@@ -29,12 +29,12 @@ function HPI.FlagLive(name)
   local s = HPI.FlagSetting(name)
   if s == "off" then return false end
   if HPI.FlagMissing(name) then return false end
-  if name == "achievements" then return false end  
+  if name == "achievements" then return false end
   if s == "auto" and HPI.sessionOff[name] then return false end
   return true
 end
 
- 
+
 function HPI.FlagWhy(name)
   local s = HPI.FlagSetting(name)
   local missing = HPI.FlagMissing(name)
@@ -59,7 +59,7 @@ function HPI.FlagDisable(name, why)
   st.disabledAt, st.why = HPI.Now(), why
 end
 
- 
+
 function HPI.FlagResult(name, got)
   local st = state(name)
   st.tries = (st.tries or 0) + 1
@@ -79,7 +79,7 @@ function HPI.FlagResult(name, got)
   end
 end
 
- 
+
 function HPI.Probe(name, value, force)
   local p = HPI.db and HPI.db.probes
   if not p then return end

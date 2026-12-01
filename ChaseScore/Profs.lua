@@ -1,31 +1,31 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local DAY = 86400
@@ -40,7 +40,7 @@ P.NAME = { bs = "Blacksmithing", lw = "Leatherworking", tail = "Tailoring", alch
 P.SHORT = { bs = "BS", lw = "LW", tail = "Tailor", alch = "Alch", eng = "Eng", ench = "Ench", cook = "Cook", fa = "FA",
   mining = "Mining", herb = "Herbs", skin = "Skinning" }
 P.WORD = { [3] = "confirmed", [2] = "likely", [1] = "maybe" }
-P.HEX = "c8b490"  
+P.HEX = "c8b490"
 P.probe = { chat = 0, adverts = 0, links = 0, tradeskill = 0, casts = 0, castsHidden = 0, inspects = 0, madeReads = 0,
   madeFound = 0, tipMade = 0, ahResults = 0, ahOwners = 0, trades = 0 }
 
@@ -50,7 +50,7 @@ local function str(v) return type(v) == "string" and v ~= "" and plain(v) end
 local function settings() return HPI.db and HPI.db.settings or {} end
 local function on(k) return HPI.db ~= nil and settings().profInfer ~= false and (k == nil or settings()[k] ~= false) end
 
- 
+
 P.SETTINGS = { "profInfer", "profChat", "profHover" }
 do
   local D = HPI.DEFAULTS and HPI.DEFAULTS.settings
@@ -63,15 +63,15 @@ do
   end
 end
 
- 
- 
+
+
 function P.Norm(s)
   if not str(s) then return nil end
   return (string.lower(s):gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", "-"))
 end
 local norm = P.Norm
 
- 
+
 function P.CleanName(s)
   if not str(s) or #s > 200 then return nil end
   local linked = s:match("|Hplayer:([^:|]+)")
@@ -81,7 +81,7 @@ function P.CleanName(s)
   return s
 end
 
- 
+
 function P.KeyFromName(name)
   name = P.CleanName(name)
   if not name then return nil end
@@ -93,7 +93,7 @@ function P.KeyFromName(name)
   return norm(key or name)
 end
 
- 
+
 function P.IsMine(name)
   if not str(name) then return false end
   if HPI.InteractIsMine then
@@ -106,7 +106,7 @@ function P.IsMine(name)
   return false
 end
 
- 
+
 local function dataRow(tbl, id)
   local D = HPI.PROF_DATA
   local v = type(D) == "table" and type(D[tbl]) == "table" and num(id) and D[tbl][id] or nil
@@ -119,7 +119,7 @@ function P.MadeOf(itemID) return dataRow("made", itemID) end
 function P.SpellOf(spellID) return dataRow("spell", spellID) end
 function P.RecipeOf(itemID) return dataRow("recipe", itemID) end
 
- 
+
 function P.DB(db)
   db = db or HPI.db
   if type(db) ~= "table" then return nil end
@@ -144,8 +144,8 @@ local function trimItems(i)
   for x = P.ITEMS_MAX + 1, #keys do i[keys[x].id] = nil end
 end
 
- 
- 
+
+
 function P.Note(db, key, prof, kind, now, o)
   local s = P.DB(db)
   if not s or type(key) ~= "string" or key == "" or #key > P.NAME_MAX or not P.NAME[prof] or not P.GAP[kind]
@@ -162,7 +162,7 @@ function P.Note(db, key, prof, kind, now, o)
     e = { n = 0, t = 0, f = now }
     pf[kind] = e
   else
-     
+
     local same = item == nil or (type(e.i) == "table" and e.i[item] ~= nil)
     if same and num(e.t) and now - e.t < P.GAP[kind] then
       if item and e.i then e.i[item] = now end
@@ -185,7 +185,7 @@ end
 
 local function count(t) local n = 0; for _ in pairs(type(t) == "table" and t or {}) do n = n + 1 end; return n end
 
- 
+
 function P.KindLevel(kind, e, now)
   if type(e) ~= "table" or not num(e.t) then return nil end
   local age = now - e.t
@@ -207,7 +207,7 @@ function P.KindLevel(kind, e, now)
   return nil
 end
 
- 
+
 function P.Prune(db, now)
   local s = P.DB(db)
   if not s or not num(now) then return 0 end
@@ -226,9 +226,9 @@ function P.Prune(db, now)
   return dropped
 end
 
- 
- 
- 
+
+
+
 function P.IsGear(itemID)
   if not num(itemID) then return false end
   local inst = HPI.Global and (HPI.Global("C_Item.GetItemInfoInstant") or HPI.Global("GetItemInfoInstant"))
@@ -245,12 +245,12 @@ function P.IsGear(itemID)
   return (type(loc) == "string" and loc ~= "") or cls == 1 or cls == 2 or cls == 4
 end
 
- 
- 
+
+
 function P.FromLedgers(key) return {} end
 
- 
- 
+
+
 function P.FormsOf(key, p)
   if HPI.Zones and HPI.Zones.FormsOf then
     local ok, f = pcall(HPI.Zones.FormsOf, key, p)
@@ -265,8 +265,8 @@ function P.FormsOf(key, p)
   return out
 end
 
- 
- 
+
+
 function P.Summary(db, key, p, now, opts)
   opts = type(opts) == "table" and opts or {}
   local s = P.DB(db)
@@ -314,7 +314,7 @@ function P.Summary(db, key, p, now, opts)
           if not best or l > best then best = l end
           if num(e.s) and (not skill or e.s > skill) then skill = e.s end
         end
-         
+
         for id in pairs(l and type(e.i) == "table" and e.i or {}) do
           local _, sk = P.MadeOf(id)
           if kind ~= "auction" and sk and sk > 1 and (not skill or sk > skill) then skill = sk end
@@ -339,7 +339,7 @@ local function ago(now, t) return HPI.AgoWords and HPI.AgoWords(now - (t or now)
 local function times(n) return (num(n) and n > 1) and (" " .. n .. "x") or "" end
 local WHERE = { trade = "Trade", general = "General", lfg = "Looking For Group", say = "say", yell = "yell" }
 
- 
+
 function P.EvidenceWords(m, now)
   local parts = {}
   local order = { "made", "craft", "ench", "link", "advert", "auction" }
@@ -369,7 +369,7 @@ function P.EvidenceWords(m, now)
   return table.concat(parts, "; ")
 end
 
- 
+
 function P.Lines(summary, now)
   local out = {}
   for _, m in ipairs(type(summary) == "table" and summary or {}) do
@@ -379,7 +379,7 @@ function P.Lines(summary, now)
   return out
 end
 
- 
+
 function P.ShortText(summary, max)
   local b = {}
   for i, m in ipairs(type(summary) == "table" and summary or {}) do
@@ -389,8 +389,8 @@ function P.ShortText(summary, max)
   return table.concat(b, ", ")
 end
 
- 
- 
+
+
 function P.AhNote()
   return "Auction house: Forever hides who sells in a scan; only an item search you run names some sellers (crafted " ..
     "gear they list counts as maybe)"
@@ -401,8 +401,8 @@ function P.NotKnownLine()
     (HPI.BRAND or "ChaseScore") .. " answer fill it)"
 end
 
- 
- 
+
+
 P.NOUN = {
   blacksmith = "bs", blacksmiths = "bs", blacksmithing = "bs", bs = "bs", smith = "bs", smithing = "bs",
   weaponsmith = "bs", armorsmith = "bs",
@@ -416,19 +416,19 @@ P.NOUN = {
   cook = "cook", cooking = "cook",
   smelting = "mining", smelter = "mining", smelt = "mining",
 }
- 
+
 P.NOT_SERVICE = { mats = true, mat = true, materials = true, dust = true, dusts = true, shards = true, shard = true,
   essence = true, essences = true, plans = true, plan = true, patterns = true, pattern = true, recipes = true,
   recipe = true, formula = true, formulas = true, schematic = true, schematics = true, items = true, gear = true,
   stuff = true, leveling = true, lvling = true, supplies = true, trainer = true, guide = true }
- 
+
 P.STRONG = { "lfw", "lf work", "lf job", "lf customers", "lf orders", "can craft", "can make", "can do", "can cook",
   "your mats", "ur mats", "yo mats", "your own mats", "own mats", "you mats", "bring mats", "bring your mats",
   "for tips", "tips", "at your service", "offering", "my services", "services" }
 P.WEAK = { "wts", "selling", "craft", "crafting", "crafts", "pst", "pm", "pm me", "slashw", "whisper", "msg me",
   "available", "free", "open", "service" }
 P.BUYER = { "wtb", "lf", "lfm", "looking for", "need", "needs", "anyone", "someone", "somebody", "who can", "where", "?" }
- 
+
 P.CRAFT = { "lfw", "can craft", "can make", "can do", "your mats", "ur mats", "yo mats", "own mats", "you mats",
   "bring mats", "crafting", "craft", "crafts", "tips", "for tips", "have recipe", "have the recipe", "have pattern",
   "have plans", "have formula", "know" }
@@ -438,7 +438,7 @@ local function has(s, list)
   return false
 end
 
- 
+
 function P.ChannelKind(base)
   if not str(base) then return "chat" end
   local b = base:lower()
@@ -448,8 +448,8 @@ function P.ChannelKind(base)
   return "chat"
 end
 
- 
- 
+
+
 function P.ParseChat(msg, senderGUID)
   local out = {}
   if not str(msg) or #msg > P.MSG_MAX then return out end
@@ -468,7 +468,7 @@ function P.ParseChat(msg, senderGUID)
     return " linkx "
   end)
   text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-   
+
   local s = " " .. text:lower():gsub("/w%f[%A]", " slashw "):gsub("%?", " ? "):gsub("[^%w%?%+]", " ") .. " "
   s = s:gsub("%s+", " ")
   local found, seen = {}, {}
@@ -480,7 +480,7 @@ function P.ParseChat(msg, senderGUID)
     if item and not e.item then e.item = item end
     if num(skill) and (not e.skill or skill > e.skill) then e.skill = skill end
   end
-   
+
   for _, tr in ipairs(trades) do
     local shown = (tr.shown or ""):gsub("^%[", ""):gsub("%]$", "")
     local prof
@@ -497,7 +497,7 @@ function P.ParseChat(msg, senderGUID)
     for _, e in ipairs(found) do out[#out + 1] = e end
     return out
   end
-   
+
   local words = {}
   for w in s:gmatch("%S+") do words[#words + 1] = w end
   local function skillAt(i)
@@ -511,7 +511,7 @@ function P.ParseChat(msg, senderGUID)
       add(prof, "advert", nil, skillAt(i - 1) or skillAt(i + 1) or skillAt(i + 2) or skillAt(i - 2))
     end
   end
-   
+
   if has(s, P.CRAFT) or strong then
     for _, id in ipairs(items) do
       local prof, sk = P.MadeOf(id)
@@ -527,8 +527,8 @@ function P.ParseChat(msg, senderGUID)
   return out
 end
 
- 
- 
+
+
 local function esc(s) return (s:gsub("[%(%)%.%%%+%-%*%?%[%]%^%$]", "%%%0")) end
 function P.PatternFrom(fmt)
   if not str(fmt) then return nil end
@@ -550,7 +550,7 @@ local function global(name, fallback)
   return fallback
 end
 
- 
+
 function P.ParseTradeskill(msg)
   if not str(msg) or #msg > P.MSG_MAX then return nil end
   local pat = P.PatternFrom(global("TRADESKILL_LOG_THIRDPERSON", "%s creates %s."))
@@ -563,7 +563,7 @@ function P.ParseTradeskill(msg)
   return name, id
 end
 
- 
+
 function P.MadeByName(line)
   if not str(line) or #line > 120 then return nil end
   local clean = line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -572,7 +572,7 @@ function P.MadeByName(line)
   return who and P.CleanName(who) or nil
 end
 
- 
+
 local function noteName(name, prof, kind, o)
   if not on() or not name or P.IsMine(name) then return false end
   local key = P.KeyFromName(name)
@@ -587,7 +587,7 @@ local function keyOfGUID(guid)
   return key and norm(key) or nil
 end
 
- 
+
 function P.OnChat(event, msg, sender, ...)
   if not on("profChat") then return end
   if not (HPI.CanCompute and HPI.CanCompute()) then return end
@@ -610,7 +610,7 @@ function P.OnChat(event, msg, sender, ...)
   end
 end
 
- 
+
 function P.OnTradeskill(msg)
   local name, id = P.ParseTradeskill(plain(msg) and msg or nil)
   if not name then return end
@@ -620,7 +620,7 @@ function P.OnTradeskill(msg)
   noteName(name, prof, prof == "ench" and "ench" or "craft", { item = id })
 end
 
- 
+
 P.nameIndex = nil
 function P.CastProf(spellId, spellName)
   if num(spellId) then
@@ -630,7 +630,7 @@ function P.CastProf(spellId, spellName)
   if not str(spellName) then return nil end
   if spellName:match("^Enchant ") then return "ench" end
   if P.nameIndex == nil then
-     
+
     P.nameIndex = {}
     local get = HPI.Global and HPI.Global("C_Spell.GetSpellName")
     local D = HPI.PROF_DATA
@@ -646,7 +646,7 @@ end
 
 function P.OnCast(unit, spellId)
   if not on() or type(unit) ~= "string" or not plain(unit) then return end
-   
+
   if not (HPI.CanCompute and HPI.CanCompute()) then return end
   if not (unit == "target" or unit == "mouseover" or unit == "focus" or unit:match("^nameplate%d+$")) then return end
   if HPI.Safe(UnitIsPlayer, unit) ~= true then return end
@@ -659,7 +659,7 @@ function P.OnCast(unit, spellId)
     if nm ~= nil and plain(nm) then name = nm end
   end
   local prof = P.CastProf(id, name)
-   
+
   if not prof then return end
   local guid = HPI.Safe(UnitGUID, unit)
   local key = keyOfGUID(plain(guid) and guid or nil)
@@ -672,7 +672,7 @@ function P.OnCast(unit, spellId)
   P.Note(HPI.db, key, prof, prof == "ench" and "ench" or "craft", HPI.Now(), {})
 end
 
- 
+
 local scan
 function P.TipLines(unit, slot)
   local lines = {}
@@ -707,7 +707,7 @@ function P.TipLines(unit, slot)
   return lines
 end
 
- 
+
 function P.ReadInspect(guid)
   if not on() or not str(guid) then return 0 end
   local unit = HPI.FindUnit and HPI.FindUnit(guid)
@@ -732,7 +732,7 @@ function P.ReadInspect(guid)
   return credited
 end
 
- 
+
 function P.OnItemTip(tooltip, data)
   if not on() then return end
   local id = HPI.Plain(HPI.Field(data, "id"), "number")
@@ -749,7 +749,7 @@ function P.OnItemTip(tooltip, data)
   end
 end
 
- 
+
 function P.OnSearchResults(itemKey)
   if not on() then return end
   local AH = HPI.Global and HPI.Global("C_AuctionHouse")
@@ -774,7 +774,7 @@ function P.OnSearchResults(itemKey)
   end
 end
 
- 
+
 P.trade = {}
 function P.OnTrade(event, a, b)
   if event == "TRADE_SHOW" then
@@ -798,7 +798,7 @@ function P.OnTrade(event, a, b)
   end
 end
 
- 
+
 local function saidOf(list)
   local said, seen = {}, {}
   for _, e in ipairs(type(list) == "table" and list or {}) do
@@ -813,7 +813,7 @@ end
 function P.ForList(list, now)
   if type(list) ~= "table" or not list.pinKey or not HPI.db then return {} end
   local _, seen = saidOf(list)
-   
+
   return P.Summary(HPI.db, list.pinKey, list.pinP, now, { said = seen })
 end
 
@@ -854,8 +854,8 @@ if type(Z) == "table" then
   end
 end
 
- 
- 
+
+
 function P.HoverLine(key, p, now)
   if not str(key) or not HPI.db then return nil end
   local zl = (Z and Z.ProfsOf) and Z.ProfsOf(HPI.db, key) or {}
@@ -868,14 +868,14 @@ function P.HoverLine(key, p, now)
   return "Professions: " .. table.concat(b, ", ")
 end
 
- 
+
 function HPI.ProfsNativeLine(key, p, now)
   if not on("profHover") then return nil end
   local line = P.HoverLine(key, p, now or HPI.Now())
   return line and { text = line, hex = P.HEX } or nil
 end
 
- 
+
 local unitLinesOrig = HPI.UnitLines
 if type(unitLinesOrig) == "function" then
   HPI.UnitLines = function(unit, maxReasons, kind)
@@ -898,7 +898,7 @@ if type(unitLinesOrig) == "function" then
   end
 end
 
- 
+
 local HELP = {
   profInfer = { "Work out professions", "Fills in a player's professions from what you see: crafting adverts in " ..
     "chat, \"X creates\" lines, crafting and enchanting casts, made-by tags on crafted items and crafted gear on the " ..
@@ -930,7 +930,7 @@ if type(HPI.SETTINGS_GROUPS) == "table" then
   end
 end
 
- 
+
 local function probeLine()
   local p = P.probe
   return "Professions seen this session: chat lines read " .. p.chat .. ", adverts kept " .. p.adverts ..
@@ -957,7 +957,7 @@ if HPI.SlashAdd then
   end, "/cs profs [name | probe] - a player's professions and where each came from")
 end
 
- 
+
 if type(CreateFrame) == "function" and HPI.IsForever and HPI.IsForever() then
   local f = CreateFrame("Frame")
   P.frame = f

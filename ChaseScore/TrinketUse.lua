@@ -1,23 +1,23 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 HPI.TRINKET_SLOTS = { [13] = true, [14] = true }
 
- 
- 
- 
+
+
+
 local BUFFS = {
   { "critical strike chance of your spells", "SPELL_CRIT", "pct" },
   { "spell critical strike chance", "SPELL_CRIT", "pct" },
@@ -48,16 +48,16 @@ local BUFFS = {
   { "spell damage", "SPELL_POWER", "flat" },
   { "healing", "HEALING", "flat" },
 }
- 
- 
+
+
 local NON_STATS = { "mana", "absorb", "summon", "dispel", "stun", "fear", "charm", "reflect", "charge a magnet",
   "poison", "damage to", "deal", "dealing", "freeze", "disarm", "running and swimming", "speed", "next melee",
   "next attack", "fire damage", "frost damage", "shadow damage", "nature damage", "holy damage", "arcane damage",
   "resurrect", "pet's next", "weapon damage" }
- 
+
 local NON_STATS_PAT = { "restores %d+ hp", "restores %d+ to %d+ hp" }
- 
- 
+
+
 local AND_HEALING = "spell damage by up to (%d+%.?%d*) and healing by up to (%d+%.?%d*)"
 local DUR_PATTERNS = {
   "for (%d+%.?%d*) seconds?", "for (%d+%.?%d*) secs?", "for (%d+%.?%d*) minutes?", "for (%d+%.?%d*) mins?",
@@ -89,8 +89,8 @@ local function cooldown(text)
   return nil
 end
 
- 
- 
+
+
 local function readLine(line)
   local text = (line:match("^Use: (.*)$") or line):lower()
   for _, bad in ipairs(NON_STATS) do if text:find(bad, 1, true) then return nil, "not a stat" end end
@@ -116,9 +116,9 @@ local function readLine(line)
   return nil, "not read"
 end
 
- 
- 
- 
+
+
+
 function HPI.TrinketUseStats(lines, cd)
   local st, info = {}, { lines = {}, skip = {} }
   if type(lines) ~= "table" then return st, info end
@@ -145,12 +145,12 @@ function HPI.TrinketUseStats(lines, cd)
   return st, info
 end
 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 HPI.TRINKET_TIP_KEEP, HPI.TRINKET_TIP_RETRY = 600, 5
 local tipCache, tipCacheN = {}, 0
 local function tipLinesRaw(link)
@@ -186,7 +186,7 @@ function HPI.TrinketTipLines(link)
   local now = HPI.Clock and HPI.Clock() or 0
   local e = tipCache[link]
   if e and now >= e.t and now - e.t < e.keep then return e.lines or nil end
-   
+
   local clk = type(debugprofilestop) == "function" and debugprofilestop or nil
   local t0 = clk and clk()
   local lines = tipLinesRaw(link)
@@ -201,10 +201,10 @@ function HPI.TrinketTipLines(link)
   return lines
 end
 
- 
- 
- 
- 
+
+
+
+
 local SRC = "Forever 1.60.1.71091 tooltip (WCLBox)"
 HPI.TRINKET_TABLE = {
   [13965] = { token = "CRIT", amount = 5, dur = 20, cd = 300, name = "Blackhand's Breadth",
@@ -228,28 +228,28 @@ HPI.TRINKET_TABLE = {
     also = "CRIT" },
 }
 
- 
- 
- 
+
+
+
 local function measured(id) return nil end
 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 function HPI.TrinketOnUse(it, slot, opts)
   opts = opts or {}
   if type(it) ~= "table" or not HPI.TRINKET_SLOTS[slot] then return nil end
   local id = tonumber(it.id) or tonumber(tostring(it.link or ""):match("item:(%d+)"))
   if not id then return nil end
   local w = HPI.WeightsFor and HPI.WeightsFor(opts.class, opts.spec) or nil
-   
+
   local m = measured(id)
   local cd = nil
   if m and w and type(w.MH_DPS) == "number" then
-     
+
     local tip = HPI.TrinketTipLines(it.link)
     local st, info = HPI.TrinketUseStats(tip or {}, nil)
     cd = info.lines[1] and info.lines[1].cd or nil
@@ -265,7 +265,7 @@ function HPI.TrinketOnUse(it, slot, opts)
     return { stats = { MH_DPS = dps }, source = "measured", how = how, lines = {}, id = id, cd = cd, n = m.n,
       perUse = m.perUse }
   end
-   
+
   local tip = HPI.TrinketTipLines(it.link)
   if tip then
     local st, info = HPI.TrinketUseStats(tip, nil)
@@ -273,7 +273,7 @@ function HPI.TrinketOnUse(it, slot, opts)
       return { stats = st, source = "tooltip", how = "tooltip: " .. #info.lines .. " line" .. (#info.lines > 1 and "s" or ""),
         lines = info.lines, id = id, cd = info.lines[1].cd }
     end
-     
+
     local unk
     for _, l in ipairs(tip) do
       if type(l) == "string" and (l:match("^Use:") or l:match("^Chance on hit:") or l:match("^Equip: .*[Cc]hance")) then
@@ -284,7 +284,7 @@ function HPI.TrinketOnUse(it, slot, opts)
       return { stats = {}, source = "unknown", how = "on-use/proc value not known", lines = {}, skipped = unk, id = id }
     end
   end
-   
+
   local r = HPI.TRINKET_TABLE[id]
   if r then
     local st = { [r.token] = r.amount * r.dur / r.cd }

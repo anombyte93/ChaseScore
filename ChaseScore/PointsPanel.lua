@@ -1,18 +1,18 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
-if not HPI.IsForever() then return end  
+if not HPI.IsForever() then return end
 
 local WIDTH, HEIGHT = 400, 420
 local panel
@@ -23,14 +23,14 @@ local function inCombat()
   return false
 end
 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
 local function ownTalents()
   if HPI.OwnTalents then
     local ok, t = pcall(HPI.OwnTalents)
@@ -50,7 +50,7 @@ local function ownTalents()
   return { points = pts, spent = pts[1] + pts[2] + pts[3], deepest = deep, capstone = cap, approx = true }
 end
 
- 
+
 local recCache, recAt
 function HPI.OwnRecord(force)
   local now = HPI.Clock()
@@ -72,8 +72,8 @@ function HPI.OwnRecord(force)
   local level = HPI.Plain(HPI.Safe(UnitLevel, "player"), "number")
   local okn, myName, mySecond = pcall(UnitName, "player")
   local mySur = okn and HPI.NameParts and select(2, HPI.NameParts(HPI.Plain(myName, "string"), HPI.Plain(mySecond, "string"))) or nil
-  local rec = { name = HPI.Plain(HPI.Safe(UnitName, "player"), "string"), sur = mySur,  
-    key = HPI.OwnKey and HPI.OwnKey() or nil, own = true,  
+  local rec = { name = HPI.Plain(HPI.Safe(UnitName, "player"), "string"), sur = mySur,
+    key = HPI.OwnKey and HPI.OwnKey() or nil, own = true,
     realm = HPI.Plain(HPI.Safe(GetNormalizedRealmName), "string"), class = HPI.Plain(class, "string"), level = level,
     inspect = { t = HPI.Now(), level = level, items = items, present = present, empty = {}, talents = ownTalents() } }
   recCache = rec
@@ -91,7 +91,7 @@ function HPI.OwnPoints(force)
   return ownCache
 end
 
- 
+
 local cardCache, cardAt
 function HPI.OwnCard(force)
   local now = HPI.Clock()
@@ -100,7 +100,7 @@ function HPI.OwnCard(force)
   cardAt = now
   local rec = HPI.OwnRecord(force)
   if type(rec) ~= "table" or not rec.class then return cardCache end
-   
+
   local insp = {}
   for k, v in pairs(rec.inspect) do insp[k] = v end
   insp.empty = {}
@@ -108,7 +108,7 @@ function HPI.OwnCard(force)
   local r = { class = rec.class, level = rec.level, inspect = insp, key = rec.key, own = true }
   local okv, v = pcall(HPI.Score, r, HPI.Rubric, HPI.Now())
   r.verdict = okv and v or nil
-   
+
   local pts = type(insp.talents) == "table" and insp.talents.points
   if type(r.verdict) == "table" and type(pts) == "table" and (insp.talents.spent or 0) > 0 and
     (not r.verdict.spec or r.verdict.specGuessed) then
@@ -126,10 +126,10 @@ function HPI.OwnCard(force)
   return cardCache
 end
 
- 
- 
- 
- 
+
+
+
+
 HPI.OWNLOG_MAX = 200
 local ownLast
 local function wornKeys(insp)
@@ -163,7 +163,7 @@ function HPI.OwnLogNote(card, insp)
   ownLast = { points = card.points, spec = card.spec, worn = worn }
 end
 
- 
+
 local function rowFor(unit)
   local id = HPI.Identity(unit)
   if not id or not HPI.db then return nil end
@@ -176,7 +176,7 @@ local function rowFor(unit)
 end
 HPI.PointsRowFor = rowFor
 
- 
+
 function HPI.PointsLinesFor(p, curLevel)
   local res, why = HPI.PointsFor(p, HPI.Now(), curLevel)
   if not res then return nil, why end
@@ -184,9 +184,9 @@ function HPI.PointsLinesFor(p, curLevel)
   return HPI.PointsExplain(res, own and own.total), res, own
 end
 
- 
+
 local GREY, GOLD, SILVER, DIM, WHITE = "9d9d9d", "ffd100", "b9bcc6", "8a8a8a", "e8e8e8"
-local DOT = "\194\183"  
+local DOT = "\194\183"
 local function num(v) return type(v) == "number" and v == v and not HPI.IsSecret(v) end
 local function hexText(h, s) return "|cff" .. h .. tostring(s) .. "|r" end
 local function hasItems(p)
@@ -194,8 +194,8 @@ local function hasItems(p)
   return type(items) == "table" and next(items) ~= nil
 end
 
- 
- 
+
+
 function HPI.InspectPanelModel(p, key, guid, now)
   if type(p) ~= "table" or not hasItems(p) then return nil end
   now = now or HPI.Now()
@@ -211,7 +211,7 @@ function HPI.InspectPanelModel(p, key, guid, now)
     if ok and type(mm) == "table" then m = mm end
   end
   local c = m.card or card
-   
+
   local title
   if m.known then
     title = hexText(m.rsHex or WHITE, HPI.BRAND .. " " .. HPI.Thousands(m.rs))
@@ -224,9 +224,9 @@ function HPI.InspectPanelModel(p, key, guid, now)
   local rows = {}
   local function add(r) rows[#rows + 1] = r end
   local function gap() if rows[1] and rows[#rows].text ~= " " then add({ text = " " }) end end
-   
-   
-   
+
+
+
   local function icon(t)
     if not HPI.BadgeIcon then return "" end
     local ok, s = pcall(HPI.BadgeIcon, t)
@@ -248,7 +248,7 @@ function HPI.InspectPanelModel(p, key, guid, now)
     compare("RecordCompareRow", f)
   end
   gap()
-   
+
   if HPI.HeadLines then
     local ok, head = pcall(HPI.HeadLines, c, p, { own = own })
     if ok and type(head) == "table" then for _, r in ipairs(head) do add(r) end end
@@ -260,12 +260,12 @@ function HPI.InspectPanelModel(p, key, guid, now)
       for _, r in ipairs(er) do add(r) end
     end
   end
-   
+
   if key and HPI.InteractSummaryFor and HPI.InteractRows then
     local ok, ir = pcall(function() return HPI.InteractRows(HPI.InteractSummaryFor(key, now), now) end)
     if ok and type(ir) == "table" and ir[1] then gap(); for _, r in ipairs(ir) do add(r) end end
   end
-   
+
   if HPI.TotalsRows then
     local ok, tr = pcall(HPI.TotalsRows, c, { own = own })
     if ok and type(tr) == "table" and tr[1] then gap(); for _, r in ipairs(tr) do add(r) end end
@@ -274,7 +274,7 @@ function HPI.InspectPanelModel(p, key, guid, now)
   return { title = title, rows = rows, card = c, model = m }
 end
 
- 
+
 local ROW_H = 14
 local CONTENT_W = WIDTH - 40
 local RIGHT_MAX = 190
@@ -309,8 +309,8 @@ local function create(parent)
   return f
 end
 
- 
- 
+
+
 local function rowAt(f, i)
   local r = f.rows[i]
   if r then return r end
@@ -358,7 +358,7 @@ end
 
 local function hidePanel() if panel then panel:Hide() end end
 
- 
+
 function HPI.PointsPanelRefresh(key)
   local win = inspectWindow()
   if not win then hidePanel(); return end
@@ -380,7 +380,7 @@ function HPI.PointsPanelRefresh(key)
   panel:Show()
 end
 
- 
+
 function HPI.PointsPanelText()
   if not (panel and panel:IsShown()) then return nil end
   local function plain(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
@@ -395,13 +395,13 @@ end
 
 function HPI.PointsPanelFrame() return panel end
 
- 
+
 local handlers = {}
 function handlers.INSPECT_READY() HPI.PointsPanelRefresh() end
 function handlers.PLAYER_REGEN_DISABLED() hidePanel() end
 function handlers.PLAYER_EQUIPMENT_CHANGED() ownAt, recAt, cardAt = nil, nil, nil end
 function handlers.PLAYER_LEVEL_UP() ownAt, recAt, cardAt = nil, nil, nil end
- 
+
 local talentGen = 0
 local function talentsChanged()
   ownAt, recAt, cardAt = nil, nil, nil
@@ -421,7 +421,7 @@ local TALENT_EVENTS = { "PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "TRA
 
 local ev = CreateFrame("Frame")
 for e in pairs(handlers) do ev:RegisterEvent(e) end
-for _, e in ipairs(TALENT_EVENTS) do pcall(ev.RegisterEvent, ev, e) end  
+for _, e in ipairs(TALENT_EVENTS) do pcall(ev.RegisterEvent, ev, e) end
 local isTalentEvent = {}
 for _, e in ipairs(TALENT_EVENTS) do isTalentEvent[e] = true end
 HPI.PerfFrame(ev, "PointsPanel")

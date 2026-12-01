@@ -1,16 +1,16 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 if not (HPI.IsForever and HPI.IsForever()) then return end
 
@@ -20,8 +20,8 @@ PL.VIEW = V
 local GOLD, WHITE, GREY, GREEN, RED = "ffd100", "e8e8e8", "9d9d9d", "40c040", "ff6060"
 local function hx(h, s) return "|cff" .. tostring(h or WHITE) .. tostring(s) .. "|r" end
 local function num(v) return type(v) == "number" and v == v end
-local f  
-local st  
+local f
+local st
 
 local function signed(d, fmt)
   if not num(d) then return "" end
@@ -60,7 +60,7 @@ local function tipItem(owner, it, extra)
 end
 local function tipHide() if GameTooltip then pcall(GameTooltip.Hide, GameTooltip) end end
 
- 
+
 local paint
 local function paintSlots()
   for _, b in ipairs(f.slotRows) do
@@ -191,7 +191,7 @@ paint = function()
 end
 PL.Paint = function() if f and f:IsShown() then paint() end end
 
- 
+
 local function chip(parent, text, w, fn)
   local c = HPI.UIChip and HPI.UIChip(parent, text, w, 18, fn) or CreateFrame("Button", nil, parent)
   if not c.label then
@@ -226,7 +226,7 @@ local function build()
   close:SetPoint("TOPRIGHT", f, "TOPRIGHT", 2, 2)
   close:SetScript("OnClick", function() f:Hide() end)
   f.close = close
-   
+
   f.specChips = {}
   for i = 1, 3 do
     local c = chip(f, "", 84, function(self)
@@ -245,7 +245,7 @@ local function build()
     c:SetWidth(100)
     f.setChips[i] = c
   end
-   
+
   f.slotRows = {}
   for i, slot in ipairs(PL.SLOTS) do
     local b = chip(f, nil, 320, nil)
@@ -275,7 +275,7 @@ local function build()
     b:SetScript("OnLeave", tipHide)
     f.slotRows[i] = b
   end
-   
+
   f.lines = {}
   local x0 = 12 + 320 + 18
   for i = 1, 17 do
@@ -284,7 +284,7 @@ local function build()
     l:SetWidth(V.W - x0 - 12)
     f.lines[i] = l
   end
-   
+
   f.candHead = fs(f, "GameFontNormalSmall", "LEFT")
   f.candHead:SetPoint("TOPLEFT", f, "TOPLEFT", x0, -56 - 17 * 14 - 6)
   f.candRows = {}
@@ -321,7 +321,7 @@ local function build()
     local off = math.max(0, math.min(math.max(0, n - V.CAND_ROWS), (f.candOff or 0) - (tonumber(delta) or 0) * 3))
     if off ~= f.candOff then f.candOff = off; paintCands() end
   end)
-   
+
   local yb = 12
   f.nameBox = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
   f.nameBox:SetSize(110, 18)
@@ -364,7 +364,7 @@ local function build()
   f:RegisterEvent("PLAYER_REGEN_ENABLED")
   f:SetScript("OnEvent", function(self)
     if not self:IsShown() or not st then return end
-     
+
     if self.soon then return end
     self.soon = true
     HPI.After(1, function() self.soon = nil; if self:IsShown() then pcall(paint) end end)
@@ -373,7 +373,7 @@ local function build()
   return f
 end
 
- 
+
 function HPI.OpenPlanner(key, spec)
   if type(key) ~= "string" then return nil end
   local plan = HPI.PlanOpen(key, spec)
@@ -389,7 +389,7 @@ end
 function HPI.PlannerState() return st end
 function HPI.PlannerFrame() return f end
 
- 
+
 function HPI.PlannerButton(parent, getKey, text, w)
   if type(parent) ~= "table" then return nil end
   local b = chip(parent, text or "Gear planner", w or 84, function()
@@ -410,7 +410,7 @@ function HPI.PlannerButton(parent, getKey, text, w)
   return b
 end
 
- 
+
 if hooksecurefunc then
   pcall(hooksecurefunc, "ChatEdit_InsertLink", function(link)
     if HPI.itemLinkFromUs or not (f and f:IsShown() and st) then return end
@@ -421,13 +421,13 @@ if hooksecurefunc then
   end)
 end
 
- 
- 
+
+
 if type(HPI.GearSeenPaint) == "function" and not rawget(HPI, "plannerSpecsHooked") then
   HPI.plannerSpecsHooked = true
   local orig = HPI.GearSeenPaint
   HPI.GearSeenPaint = function(p, gst, ...)
-     
+
     if HPI.CanCompute and not HPI.CanCompute() then return orig(p, gst, ...) end
     local r = orig(p, gst, ...)
     pcall(function()
@@ -449,7 +449,7 @@ if type(HPI.GearSeenPaint) == "function" and not rawget(HPI, "plannerSpecsHooked
   end
 end
 
- 
+
 if type(HPI.SheetOpen) == "function" and not rawget(HPI, "plannerCardHooked") then
   HPI.plannerCardHooked = true
   local orig = HPI.SheetOpen

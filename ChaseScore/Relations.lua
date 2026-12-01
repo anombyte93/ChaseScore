@@ -1,19 +1,19 @@
- 
- 
+
+
 local ADDON, HPI = ...
 
 HPI.bnetGUIDs = {}
 
- 
- 
- 
- 
+
+
+
+
 HPI.BNET_QUIET = 2
 local bnetDirty, bnetPending, bnetLast = false, false, 0
 
-local function inCombat() return HPI.Safe(InCombatLockdown) ~= false end  
+local function inCombat() return HPI.Safe(InCombatLockdown) ~= false end
 
- 
+
 function HPI.RebuildBNet()
   local set = HPI.bnetGUIDs
   if type(set) ~= "table" then set = {}; HPI.bnetGUIDs = set end
@@ -34,13 +34,13 @@ local function bnetQuiet()
   bnetPending = false
   if not bnetDirty then return end
   local quiet = HPI.Clock() - bnetLast
-  if quiet > 0 and quiet < HPI.BNET_QUIET and C_Timer and C_Timer.After then  
+  if quiet > 0 and quiet < HPI.BNET_QUIET and C_Timer and C_Timer.After then
     if pcall(HPI.PerfAfter, "Relations", HPI.BNET_QUIET - quiet, bnetQuiet) then bnetPending = true; return end
   end
   if not inCombat() then HPI.RebuildBNet() end
 end
 
- 
+
 function HPI.BNetChanged()
   bnetDirty = true
   bnetLast = HPI.Clock()
@@ -49,10 +49,10 @@ function HPI.BNetChanged()
     bnetPending = true
     return
   end
-  if not inCombat() then HPI.RebuildBNet() end  
+  if not inCombat() then HPI.RebuildBNet() end
 end
 
- 
+
 function HPI.BNetRebuildIfDirty()
   if bnetDirty and not inCombat() then HPI.RebuildBNet() end
 end
@@ -75,14 +75,14 @@ function HPI.IsRecentAlly(guid)
   return v == true
 end
 
- 
+
 function HPI.LiveRelations(unit, guid)
   local rel = {}
   if unit then rel.guild = plainBool(HPI.Safe(UnitIsInMyGuild, unit)) end
   if guid then
     local isFriend = C_FriendList and C_FriendList.IsFriend
     rel.friend = plainBool(HPI.Safe(isFriend, guid))
-    if not bnetDirty then rel.bnet = HPI.bnetGUIDs[guid] == true end  
+    if not bnetDirty then rel.bnet = HPI.bnetGUIDs[guid] == true end
     rel.ally = HPI.IsRecentAlly(guid)
   end
   local grouped = false
@@ -92,21 +92,21 @@ function HPI.LiveRelations(unit, guid)
   return rel, grouped
 end
 
- 
+
 function HPI.ReadRelations(unit, guid)
   local rel = {}
   if unit then rel.guild = plainBool(HPI.Safe(UnitIsInMyGuild, unit)) end
   if guid then
     local isFriend = C_FriendList and C_FriendList.IsFriend
     rel.friend = plainBool(HPI.Safe(isFriend, guid))
-    HPI.BNetRebuildIfDirty()  
+    HPI.BNetRebuildIfDirty()
     if HPI.bnetGUIDs[guid] then rel.bnet = true end
   end
   local grouped = unit and (HPI.Safe(UnitInParty, unit) == true or HPI.Safe(UnitInRaid, unit) ~= nil) or false
   return rel, grouped
 end
 
- 
+
 function HPI.UpdateRelations(p, unit, guid)
   if not p then return end
   local rel, grouped = HPI.LiveRelations(unit, guid)

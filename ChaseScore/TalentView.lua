@@ -1,8 +1,8 @@
- 
- 
- 
- 
- 
+
+
+
+
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then return end
@@ -11,7 +11,7 @@ local TV = { COL_W = 100, CELL = 22, STEP_X = 24, STEP_Y = 30, TOP = 30 }
 HPI.TALENTVIEW = TV
 local function num(v) return type(v) == "number" and v == v end
 
- 
+
 function HPI.TalentApi(cfg)
   local CT = C_Traits
   if type(CT) ~= "table" then return {} end
@@ -30,7 +30,7 @@ function HPI.TalentApi(cfg)
     end
     return nil
   end
-   
+
   api.spellInfo = function(spell)
     if not num(spell) then return nil end
     local name, icon
@@ -57,11 +57,11 @@ function HPI.TalentApi(cfg)
   return api
 end
 
- 
- 
- 
- 
- 
+
+
+
+
+
 function HPI.TalentModel(tal, class, api, layout)
   local m = { mode = "none", trees = {} }
   local cls = HPI.Rubric and HPI.Rubric.classes and HPI.Rubric.classes[class]
@@ -96,8 +96,8 @@ function HPI.TalentModel(tal, class, api, layout)
       return m
     end
   end
-   
-   
+
+
   local drawn = HPI.TalentDraw and HPI.TalentDraw(tal) or {}
   local stored = next(drawn) ~= nil
   for id in pairs(nodes) do if num(id) and not drawn[id] then stored = false end end
@@ -137,7 +137,7 @@ function HPI.TalentModel(tal, class, api, layout)
     end
   end
   if not list[1] then return m end
-   
+
   local function split()
     local xs, seen = {}, {}
     for _, n in ipairs(list) do if not seen[n.x] then seen[n.x] = true; xs[#xs + 1] = n.x end end
@@ -172,7 +172,7 @@ function HPI.TalentModel(tal, class, api, layout)
     end
     m.mode = "tree"
   else
-     
+
     local named = {}
     for _, n in ipairs(list) do if n.name then named[#named + 1] = n end end
     if not named[1] then return m end
@@ -190,7 +190,7 @@ function HPI.TalentModel(tal, class, api, layout)
   return m
 end
 
- 
+
 function HPI.TalentListLine(tree)
   local bits = {}
   for _, n in ipairs(tree.talents or {}) do
@@ -200,13 +200,13 @@ function HPI.TalentListLine(tree)
 end
 
 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
 TV.GRID = { CELL = 28, STEP_X = 56, STEP_Y = 40, TOP = 36, COLS = 4, BOTTOM = 50 }
 
 local function has(obj, name)
@@ -225,7 +225,7 @@ local function talentsOf(st)
       if ok and type(r) == "table" and type(r.inspect) == "table" and r.inspect.talents then return r.inspect.talents end
     end
   end
-   
+
   local cur = st and st.cur
   local a, b, c = type(cur) == "table" and tostring(cur.tal or ""):match("^(%d+)/(%d+)/(%d+)$")
   if a then return { points = { tonumber(a), tonumber(b), tonumber(c) } } end
@@ -237,8 +237,8 @@ local function ownClass()
   return HPI.Plain(c, "string")
 end
 
- 
- 
+
+
 function HPI.OwnTalents()
   local db = HPI.db
   local cls = ownClass()
@@ -271,7 +271,7 @@ local function widgets(pnl)
   w.note:SetPoint("BOTTOMLEFT", pnl, "BOTTOMLEFT", 10, 6)
   w.note:SetWidth(290)
   w.note:SetJustifyH("LEFT")
-   
+
   w.treeHeads = {}
   for t = 1, 3 do
     local h = CreateFrame("Button", nil, pnl)
@@ -294,7 +294,7 @@ local function widgets(pnl)
     if HPI.Hoverable then HPI.Hoverable(h, nil, nil, nil, { hint = false }) end
     w.treeHeads[t] = h
   end
-   
+
   local c = CreateFrame("Button", nil, pnl)
   c:SetSize(118, 18)
   c:SetPoint("BOTTOMRIGHT", pnl, "BOTTOMRIGHT", -8, 24)
@@ -318,8 +318,8 @@ local function widgets(pnl)
   return w
 end
 
- 
- 
+
+
 local function nodeTip(cell)
   local n = rawget(cell, "node")
   local tip = GameTooltip
@@ -357,7 +357,7 @@ local function nodeTip(cell)
   end)
 end
 
- 
+
 local function nodeLink(cell)
   local n = rawget(cell, "node")
   if type(n) ~= "table" or not n.spell then return end
@@ -404,7 +404,7 @@ local function rankHex(rank, max)
   return 0.25, 1, 0.25
 end
 
- 
+
 function HPI.TalentPanelPaint(pnl, st)
   local w = widgets(pnl)
   pnl.st = st
@@ -424,7 +424,7 @@ function HPI.TalentPanelPaint(pnl, st)
   w.head:SetTextColor(1, 0.82, 0)
   if w.key ~= (st and st.key) then w.key, w.tree, w.compareOn = st and st.key, nil, false end
   if m.mode == "tree" then
-     
+
     local mineNodes, minePts
     local canCompare = st and not st.own and st.class ~= nil and st.class == ownClass() and m.full
     if canCompare then
@@ -435,7 +435,7 @@ function HPI.TalentPanelPaint(pnl, st)
         if ok and type(o) == "table" then mineNodes, minePts = o.nodes or {}, o.points end
       end
     end
-     
+
     if not w.tree or not m.trees[w.tree] then
       local best, bp = 1, -1
       for t, tree in ipairs(m.trees) do if (tree.points or 0) > bp then best, bp = t, tree.points or 0 end end

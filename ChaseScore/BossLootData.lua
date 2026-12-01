@@ -1,13 +1,13 @@
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
- 
+
 HPI.BOSS_INSTANCES = {
   { "Hall of Thanes", raid = nil, tier = 0, total = 4 },
   { "Ruins of Lordaeron", raid = nil, tier = 0, total = 7 },
@@ -54,7 +54,7 @@ HPI.BOSS_INSTANCES = {
   { "Mount Hyjal", raid = true, tier = 6, total = 13 },
   { "Barrow Deeps", raid = true, tier = 6, total = 8 },
 }
- 
+
 HPI.BOSS_NAMES = {
   { "Faldrim Anvilmar", 1 },
   { "Magmatus", 1 },

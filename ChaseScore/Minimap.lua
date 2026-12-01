@@ -1,11 +1,11 @@
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then return end
@@ -13,7 +13,7 @@ if not HPI.IsForever() then return end
 local MM = { SIZE = 31, ICON = 20, BORDER = 53, ANGLE = 200, PAD = 10, NAME = "ChaseScoreMinimapButton" }
 HPI.MINIMAP = MM
 
- 
+
 HPI.DEFAULTS = HPI.DEFAULTS or { settings = {} }
 HPI.DEFAULTS.settings = HPI.DEFAULTS.settings or {}
 if HPI.DEFAULTS.settings.minimapButton == nil then HPI.DEFAULTS.settings.minimapButton = true end
@@ -24,7 +24,7 @@ function HPI.MinimapWanted()
   return not (s and s.minimapButton == false)
 end
 
- 
+
 local function store()
   if not HPI.db then return nil end
   local m = HPI.db.minimap
@@ -35,7 +35,7 @@ local function store()
 end
 HPI.MinimapStore = store
 
- 
+
 function HPI.MinimapAngle(cx, cy, x, y)
   local a = math.deg((math.atan2 or math.atan)(y - cy, x - cx))
   if a < 0 then a = a + 360 end
@@ -52,7 +52,7 @@ local function radius(map)
   return w / 2 + MM.PAD
 end
 
- 
+
 function HPI.MinimapClick(button)
   if button == "RightButton" then
     if HPI.WindowShow then HPI.WindowShow("settings") end
@@ -75,7 +75,7 @@ function HPI.MinimapTooltip(tt)
   return true
 end
 
- 
+
 function HPI.MinimapButtonMake(parent, name, preview)
   local b = CreateFrame("Button", name, parent)
   b:SetSize(MM.SIZE, MM.SIZE)
@@ -119,14 +119,14 @@ function HPI.MinimapButtonMake(parent, name, preview)
   return b
 end
 
- 
+
 function HPI.MinimapPlace(b, map, angle)
   if not (b and map) then return end
   local x, y = HPI.MinimapOffset(angle, radius(map))
   b:ClearAllPoints()
   b:SetPoint("CENTER", map, "CENTER", x, y)
 end
- 
+
 function HPI.MinimapDragStep(b)
   local map, m = _G.Minimap, store()
   if not (map and m and GetCursorPosition) then return nil end
@@ -139,7 +139,7 @@ function HPI.MinimapDragStep(b)
   return m.minimapPos
 end
 
- 
+
 function HPI.MinimapButton()
   if MM.lib and MM.lib.GetMinimapButton then
     local ok, b = pcall(MM.lib.GetMinimapButton, MM.lib, HPI.BRAND)
@@ -192,7 +192,7 @@ function HPI.MinimapInit()
   return MM.button
 end
 
- 
+
 local setOrig = HPI.SetSetting
 if type(setOrig) == "function" then
   HPI.SetSetting = function(key, ...)

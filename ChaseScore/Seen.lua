@@ -1,10 +1,16 @@
- 
- 
+
+
 local ADDON, HPI = ...
 
+local function layerCall(where, fn, ...)
+  local ok, value = pcall(fn, ...)
+  if not ok and HPI.CaptureError then pcall(HPI.CaptureError, where, value) end
+  return ok, value
+end
+
 local MAX_ROWS = 20
- 
- 
+
+
 local DEBOUNCE = 60
 
 local function zone()
@@ -13,11 +19,11 @@ local function zone()
   return z, (s ~= "" and s or nil)
 end
 
- 
- 
- 
- 
- 
+
+
+
+
+
 function HPI.AddSighting(p, how, level)
   local now = HPI.Now()
   local z, sub = zone()
@@ -30,7 +36,7 @@ function HPI.AddSighting(p, how, level)
     if (now - (p.last or 0)) >= DEBOUNCE or p.count == 0 then p.count = (p.count or 0) + 1 end
     p.last = now
     if type(level) == "number" then top.level = level end
-    if sub then top.sub = sub end  
+    if sub then top.sub = sub end
     return
   end
   local row = { t = now, zone = z, sub = sub, how = how, level = level, lid = cur and cur.id or nil, lv = visit }
@@ -41,7 +47,7 @@ function HPI.AddSighting(p, how, level)
   p.last = now
 end
 
- 
+
 function HPI.Sight(unit, how)
   if not HPI.db then return nil end
   local id = HPI.Identity(unit)
@@ -56,7 +62,7 @@ function HPI.Sight(unit, how)
   return p, key
 end
 
- 
+
 function HPI.SightGUID(guid, how)
   if not HPI.db or type(guid) ~= "string" or HPI.IsSecret(guid) then return nil end
   if guid:sub(1, 7) ~= "Player-" or guid == HPI.PlayerGUID() then return nil end
@@ -68,8 +74,8 @@ function HPI.SightGUID(guid, how)
     HPI.AddSighting(p, how, nil)
     return p, key
   end
-   
-   
+
+
   local k2, sur, real = HPI.NameParts(name, HPI.Plain(realm, "string"))
   local id = { name = name, sur = sur, realm = real, guid = guid, key = key or k2, class = HPI.Plain(class, "string") }
   if key then id.sur, id.realm = nil, nil end
@@ -80,18 +86,18 @@ function HPI.SightGUID(guid, how)
   return p, k
 end
 
- 
- 
- 
- 
- 
+
+
+
+
+
 function HPI.SeenWhere(p)
   local s = type(p) == "table" and type(p.seen) == "table" and p.seen[1]
   if type(s) ~= "table" or type(s.zone) ~= "string" or s.zone == "" then return nil end
   local t = type(s.t) == "number" and s.t or nil
   if type(p.last) == "number" and (not t or p.last > t) then t = p.last end
   local sub = type(s.sub) == "string" and s.sub ~= "" and s.sub ~= s.zone and s.sub or nil
-  return s.zone, sub, t, HPI.LayerOfRow and HPI.LayerOfRow(s) or nil  
+  return s.zone, sub, t, HPI.LayerOfRow and HPI.LayerOfRow(s) or nil
 end
 
 local function ago(sec)
@@ -103,24 +109,24 @@ local function ago(sec)
   return d .. (d == 1 and " day ago" or " days ago")
 end
 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
 function HPI.LastSeen(p)
   if type(p) ~= "table" then return nil end
   local best
   local z, sub, t, layer = HPI.SeenWhere(p)
-  if z then best = { zone = z, sub = sub, t = t, layer = layer } end  
+  if z then best = { zone = z, sub = sub, t = t, layer = layer } end
   local b = p.seenBy
   if type(b) == "table" and type(b.zone) == "string" and b.zone ~= "" and type(b.by) == "string" and b.by ~= "" and
     type(b.t) == "number" and (not best or not best.t or b.t > best.t) then
     best = { zone = b.zone, sub = type(b.sub) == "string" and b.sub ~= "" and b.sub ~= b.zone and b.sub or nil, t = b.t,
-      by = b.by, layer = HPI.LayerKey and HPI.LayerKey(b.layer) or nil }  
+      by = b.by, layer = HPI.LayerKey and HPI.LayerKey(b.layer) or nil }
   end
   if best then return best end
   if (p.src == "sync") and type(p.by) == "string" and p.by ~= "" then
@@ -130,9 +136,9 @@ function HPI.LastSeen(p)
   return nil
 end
 
- 
- 
- 
+
+
+
 function HPI.LastSeenAtText(zone, sub, t, now, layer)
   local known = type(zone) == "string" and zone ~= ""
   local s = "Last seen at " .. (known and zone or "an unknown zone")
@@ -143,48 +149,48 @@ function HPI.LastSeenAtText(zone, sub, t, now, layer)
   return s
 end
 
- 
+
 function HPI.LastSeenByText(by)
   if type(by) ~= "string" or by == "" then return "Last seen by you" end
   local n = HPI.SenderName and HPI.SenderName(by) or nil
   return "Last seen by " .. (type(n) == "string" and n ~= "" and n or by)
 end
 
- 
+
 function HPI.SeenWhereText(zone, sub, t, now)
   if type(zone) ~= "string" or zone == "" then return nil end
   return HPI.LastSeenAtText(zone, sub, t, now)
 end
 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local LY = { KEEP_RELOAD = 120, STATS_MAX = 300, DAYS_MAX = 14, KNOWN_TTL = 3600,
   STALE_FOR = 10, SHARD_QUIET = 3, BORDER_QUIET = 15, LOGIN_BORDER = 10, VOTES = 5, POLL_FOR = 240, PRIVATE_BUILD = 71037,
   PERTH = 8 * 3600, BAND_SHARE = 0.75, BAND_MIN = 3, REGION_MIN = 6, REGION_DAYS = 3, REGION_SHARE = 0.75,
@@ -192,30 +198,30 @@ local LY = { KEEP_RELOAD = 120, STATS_MAX = 300, DAYS_MAX = 14, KNOWN_TTL = 3600
 HPI.LAYER = LY
 LY.NEAR = { "softinteract", "softfriend", "softenemy", "npc", "focus" }
 LY.RESCAN = { 2, 5, 12 }
- 
- 
- 
+
+
+
 LY.REGIONS = { { key = "oceanic", from = 16, to = 24 }, { key = "the Americas", from = 7, to = 16 },
   { key = "Europe", from = 1, to = 7 } }
 
- 
+
 function HPI.LayerNum(v)
   if type(v) == "number" and v == v and v >= 1 and v < 1e7 and v == math.floor(v) then return v end
   return nil
 end
- 
+
 function HPI.LayerId(v)
   if type(v) == "string" and #v <= 24 and string.match(v, "^%d+%-%d+$") then return v end
   return nil
 end
- 
+
 function HPI.LayerKey(v) return HPI.LayerId(v) or HPI.LayerNum(v) end
- 
+
 function HPI.LayerOfRow(r)
   if type(r) ~= "table" then return nil end
   return HPI.LayerId(r.lid) or HPI.LayerNum(r.layer)
 end
- 
+
 function HPI.LayerLabel(v)
   local id = HPI.LayerId(v)
   if id then return id end
@@ -227,9 +233,9 @@ local function perthHour(t) return math.floor(((t + LY.PERTH) % 86400) / 3600) e
 local function perthDay(t) return math.floor((t + LY.PERTH) / 86400) end
 HPI.PerthHour, HPI.PerthDay = perthHour, perthDay
 
- 
- 
- 
+
+
+
 function HPI.LayerInfo(db)
   db = db or HPI.db
   if type(db) ~= "table" then return nil end
@@ -241,9 +247,9 @@ function HPI.LayerInfo(db)
   return li
 end
 
- 
+
 local run = { rows = {}, votes = {}, voted = {} }
- 
+
 local R = { shardAt = -1000, borderAt = -1000, loginAt = -1000, shardSeen = {}, borderSeen = {}, stale = nil }
 HPI.LayerReader = R
 local function runReset() run = { rows = {}, votes = {}, voted = {} } end
@@ -262,7 +268,7 @@ local function prune(li)
   end
 end
 
- 
+
 function HPI.LayerBegin(why, now, z, db)
   local li = HPI.LayerInfo(db)
   if not li then return nil end
@@ -276,8 +282,8 @@ end
 local function inInstance() return HPI.Safe(IsInInstance) == true end
 local function zoneNow() return (zone()) end
 
- 
- 
+
+
 function HPI.LayerFor(z, now)
   if not HPI.db or type(z) ~= "string" or z == "" or inInstance() then return nil end
   local li = HPI.LayerInfo()
@@ -324,7 +330,7 @@ local function merge(li, from, to)
   li.stats[from] = nil
 end
 
- 
+
 function HPI.LayerNoteRow(cur, row, now)
   local li = HPI.LayerInfo()
   if not li or li.cur ~= cur then return end
@@ -333,7 +339,7 @@ function HPI.LayerNoteRow(cur, row, now)
   if HPI.LayerId(row.lid) then count(li, row.lid, cur.zone, row.t or now) end
 end
 
- 
+
 function HPI.LayerSetId(id, src)
   id = HPI.LayerId(id)
   local li = HPI.db and HPI.LayerInfo()
@@ -349,8 +355,8 @@ function HPI.LayerSetId(id, src)
   end
 end
 
- 
- 
+
+
 function HPI.LayerCanon(id, z)
   local li = HPI.LayerInfo()
   if not li or li.known[id] then return id end
@@ -363,7 +369,7 @@ function HPI.LayerCanon(id, z)
   return id
 end
 
- 
+
 local private
 function HPI.LayerPrivate()
   if private == nil then
@@ -375,7 +381,7 @@ end
 
 local function guidOf(unit) return HPI.Plain(HPI.Safe(UnitGUID, unit), "string") end
 
- 
+
 function HPI.LayerObserve(unit, given)
   local li = HPI.db and HPI.LayerInfo()
   local cur = li and li.cur
@@ -408,12 +414,12 @@ function HPI.LayerObserve(unit, given)
   for _, v in ipairs(run.votes) do if string.match(v, "^(%d+)%-") == server then n = n + 1 end end
   if not cur.id then
     if n >= (calm and 1 or 2) then HPI.LayerSetId(HPI.LayerCanon(id, cur.zone), "read") end
-  elseif cur.id ~= id and n >= 3 then  
+  elseif cur.id ~= id and n >= 3 then
     HPI.LayerSetId(HPI.LayerCanon(id, cur.zone), "read")
   end
 end
 
- 
+
 function HPI.LayerScan(noMouse)
   for i = 1, 40 do
     local u = "nameplate" .. i
@@ -432,7 +438,7 @@ local function inView()
   return set
 end
 
- 
+
 function HPI.LayerSwapCurrent(cur)
   local db = rawget(_G, "LayerSwapDB")
   local ls = type(db) == "table" and db.layers
@@ -447,7 +453,7 @@ function HPI.LayerSwapCurrent(cur)
   end
   return best, best and ls[best].n or nil
 end
- 
+
 function HPI.LayerSwapNumber(cur)
   local _, n = HPI.LayerSwapCurrent(cur)
   return n
@@ -457,7 +463,7 @@ function HPI.LayerFromLayerSwap(cur)
   if id and id ~= cur.id then HPI.LayerSetId(id, "LayerSwap") end
 end
 
- 
+
 function HPI.LayerEvent(ev, a1, a2)
   if not HPI.db then return end
   local now, t = HPI.Now(), clock()
@@ -497,12 +503,12 @@ function HPI.LayerEvent(ev, a1, a2)
   R.pollFrom = t
   if ev ~= "ZONE_CHANGED_NEW_AREA" and C_Timer and C_Timer.After then
     for _, s in ipairs(LY.RESCAN) do
-      HPI.PerfAfter("Seen", s, function() if clock() - R.borderAt >= LY.BORDER_QUIET then pcall(HPI.LayerScan) end end)
+      HPI.PerfAfter("Seen", s, function() if clock() - R.borderAt >= LY.BORDER_QUIET then layerCall("layer scan", HPI.LayerScan) end end)
     end
   end
 end
 
- 
+
 function HPI.LayerPoll()
   local li = HPI.db and HPI.LayerInfo()
   local cur = li and li.cur
@@ -514,8 +520,8 @@ function HPI.LayerPoll()
   HPI.LayerScan(true)
 end
 
- 
- 
+
+
 local layerTicker, layerRate
 function HPI.LayerPollWant()
   local li = HPI.db and HPI.LayerInfo()
@@ -529,11 +535,11 @@ function HPI.LayerPollWant()
   return nil
 end
 local function layerTick()
-  pcall(HPI.LayerPoll)
-  local ok, want = pcall(HPI.LayerPollWant)
+  layerCall("layer poll", HPI.LayerPoll)
+  local ok, want = layerCall("layer poll choice", HPI.LayerPollWant)
   if ok and want ~= layerRate then HPI.LayerWake(want or false) end
 end
- 
+
 function HPI.LayerWake(want)
   if want == nil then
     local ok, w = pcall(HPI.LayerPollWant)
@@ -564,10 +570,10 @@ function HPI.LayerOnEvent(ev, ...)
     if type(g) == "string" and not HPI.IsSecret(g) and clock() - R.borderAt >= LY.BORDER_QUIET then
       HPI.LayerObserve(nil, g)
     end
-  else HPI.LayerEvent(ev, ...); HPI.LayerWake() end  
+  else HPI.LayerEvent(ev, ...); HPI.LayerWake() end
 end
 
-if type(CreateFrame) == "function" and HPI.IsForever and HPI.IsForever() then  
+if type(CreateFrame) == "function" and HPI.IsForever and HPI.IsForever() then
   local lf = CreateFrame("Frame")
   for _, e in ipairs({ "SHARD_TRANSFER", "ZONE_CHANGED_NEW_AREA", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT",
     "NAME_PLATE_UNIT_ADDED", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT", "PLAYER_SOFT_INTERACT_CHANGED",
@@ -577,10 +583,10 @@ if type(CreateFrame) == "function" and HPI.IsForever and HPI.IsForever() then
   end
   HPI.PerfFrame(lf, "Seen")
   lf:SetScript("OnEvent", function(_, ev, ...) pcall(HPI.LayerOnEvent, ev, ...) end)
-  HPI.LayerWake("fast")  
+  HPI.LayerWake("fast")
 end
 
- 
+
 function HPI.LayerNow()
   local li = HPI.db and HPI.LayerInfo()
   local cur = li and li.cur
@@ -588,13 +594,13 @@ function HPI.LayerNow()
   return cur.id, cur
 end
 
- 
+
 local function countIn(h, from, to)
   local c = 0
   for x = from, to - 1 do c = c + (h[x % 24 + 1] or 0) end
   return c
 end
- 
+
 local function bestRegion(h, n)
   if n <= 0 then return nil end
   local best, bs, bc
@@ -604,7 +610,7 @@ local function bestRegion(h, n)
   end
   return best, bs, bc
 end
- 
+
 function HPI.LayerBaseline(db)
   local li = HPI.LayerInfo(db)
   local h, n = {}, 0
@@ -626,8 +632,8 @@ local function decide(h, n, days, minN, minDays, db)
   return r.key, "ok", r, share, c
 end
 
- 
- 
+
+
 function HPI.LayerTag(db, n)
   local li = HPI.LayerInfo(db)
   local s = li and HPI.LayerKey(n) and li.stats[n]
@@ -636,8 +642,8 @@ function HPI.LayerTag(db, n)
   return tag
 end
 
- 
- 
+
+
 function HPI.SeenTrend(p, db)
   local rows = type(p) == "table" and type(p.seen) == "table" and p.seen or {}
   local h, n, dayset, days, byLayer = {}, 0, {}, 0, {}
@@ -676,7 +682,7 @@ function HPI.SeenTrend(p, db)
 end
 
 local function hh(x) return string.format("%02d:00", x % 24) end
- 
+
 function HPI.SeenTrendLines(tr)
   if type(tr) ~= "table" or (tr.n or 0) == 0 then
     return "Play time: no sightings of your own yet", "Region: not enough data"
@@ -698,7 +704,7 @@ function HPI.SeenTrendLines(tr)
   end
   return a, b
 end
- 
+
 function HPI.LayerTagWords(tag)
   if tag == "oceanic" then return "an oceanic layer" end
   if tag == "the Americas" then return "an Americas layer" end
@@ -706,7 +712,7 @@ function HPI.LayerTagWords(tag)
   return "a layer"
 end
 
- 
+
 function HPI.SeenTrendLine(tr)
   if type(tr) ~= "table" or (tr.n or 0) == 0 then return "Region: not enough data" end
   local band = tr.from and (tr.to - tr.from >= 24 and "Seen at all hours" or ("Usually on " .. hh(tr.from) .. "-" ..
@@ -716,8 +722,8 @@ function HPI.SeenTrendLine(tr)
   return band .. ", region: " .. reg .. " (from " .. tr.n .. (tr.n == 1 and " sighting)" or " sightings)")
 end
 
- 
- 
+
+
 function HPI.SeenHistoryLines(p, now, max)
   local out = {}
   local rows = type(p) == "table" and type(p.seen) == "table" and p.seen or {}
@@ -734,9 +740,9 @@ function HPI.SeenHistoryLines(p, now, max)
   return out
 end
 
- 
- 
- 
+
+
+
 function HPI.SightingsAt(db, z, L, t0)
   local out = {}
   local players = type(db) == "table" and type(db.players) == "table" and db.players or {}

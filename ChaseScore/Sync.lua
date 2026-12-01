@@ -1,43 +1,43 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local S = {}
@@ -49,23 +49,23 @@ S.SEND_EVERY, S.BURST, S.PER_MIN, S.QUEUE_CAP = 1.2, 4, 30, 600
 S.CHUNK_TTL, S.MAX_ASM, S.MAX_ASM_SENDER = 30, 64, 4
 S.FUTURE, S.OLDEST, S.FRESH_DAYS = 600, 90 * 86400, 30 * 86400
 S.APPLY_PER_SEC, S.APPLY_CAP, S.LOAD_TRIES, S.LOAD_GAP = 5, 300, 6, 2
- 
- 
+
+
 S.APPLY_PER_TICK = 1
-S.WAIT_MIN, S.WAIT_MAX, S.ANSWER_MAX, S.QUIET, S.MAX_DEFER = 2, 10, 150, 30, 20  
+S.WAIT_MIN, S.WAIT_MAX, S.ANSWER_MAX, S.QUIET, S.MAX_DEFER = 2, 10, 150, 30, 20
 S.WANT_GAP, S.THROTTLE_HOLD = 600, 10
 S.MAX_LEVEL, S.MAX_KEY, S.MAX_SENDER, S.MAX_SLOT_BODY = 60, 48, 48, 120
-S.MAX_GUILD, S.MAX_GUILD_WAIT = 48, 64  
-S.MAX_ZONE = 48  
- 
- 
+S.MAX_GUILD, S.MAX_GUILD_WAIT = 48, 64
+S.MAX_ZONE = 48
+
+
 S.SEEN_ANSWER = 10
 S.CHANNELS = { GUILD = true, PARTY = true, RAID = true }
-S.BN_MAX_PEERS, S.BN_CROSS, S.BN_REPLY_GAP = 10, 30, 60  
+S.BN_MAX_PEERS, S.BN_CROSS, S.BN_REPLY_GAP = 10, 30, 60
 S.CLASSES = { WARRIOR = true, PALADIN = true, HUNTER = true, ROGUE = true, PRIEST = true, SHAMAN = true, MAGE = true,
   WARLOCK = true, DRUID = true }
 
- 
+
 local function split(s, sep)
   local out, i = {}, 1
   while true do
@@ -82,7 +82,7 @@ local function int(s, maxDigits)
   return tonumber(s)
 end
 
- 
+
 local function cleanText(s, max)
   return type(s) == "string" and #s >= 1 and #s <= max and not string.find(s, "[|%c]")
 end
@@ -90,12 +90,12 @@ S.CleanText = cleanText
 
 function S.ValidKey(key)
   if not cleanText(key, S.MAX_KEY) then return false end
-   
+
   if string.find(key, "%s%-") or string.find(key, "%s$") or string.find(key, "%s%s") then return false end
   return string.match(key, "^[^%-%s:;=][^%-:;=]*%-[^%s:;=][^:;=]*$") ~= nil
 end
 
- 
+
 function S.VersionNewer(a, b)
   if type(a) ~= "string" or type(b) ~= "string" then return false end
   local pa, pb = split(a, "."), split(b, ".")
@@ -106,18 +106,18 @@ function S.VersionNewer(a, b)
   return false
 end
 
- 
- 
+
+
 function S.SenderIs(sender, key)
   if type(sender) ~= "string" or type(key) ~= "string" then return false end
   local s = string.lower((string.gsub(sender, " ", "-")))
   local k = string.lower(key)
   if s == k or s == string.gsub(k, " ", "-") then return true end
-  local name = string.match(k, "^([^%-]+)%-")  
+  local name = string.match(k, "^([^%-]+)%-")
   return name ~= nil and s == (string.gsub(name, " ", "-"))
 end
 
- 
+
 local function talText(t)
   if type(t) ~= "table" then return "" end
   if #t == 3 and type(t[1]) == "number" then return t[1] .. "/" .. t[2] .. "/" .. t[3] end
@@ -129,14 +129,14 @@ local function talText(t)
 end
 S.TalText = talText
 
- 
+
 function S.EncodeRow(r)
   return table.concat({ r.self and "s" or "", tostring(r.key or ""), tostring(r.class or ""), tostring(r.race or ""),
     r.sex and tostring(r.sex) or "", tostring(r.level or ""), tostring(r.t or ""), talText(r.tal), tostring(r.gear or "") },
     "|")
 end
 
- 
+
 function S.DecodeRow(payload, now, decode)
   if type(payload) ~= "string" or #payload > S.MAX_CHUNKS * S.CHUNK then return nil, "size" end
   local f = split(payload, "|")
@@ -178,7 +178,7 @@ function S.DecodeRow(payload, now, decode)
     sex = sex ~= "" and tonumber(sex) or nil, level = lv, t = tm, tal = talents, gear = gear, slots = slots }
 end
 
- 
+
 function S.RowOf(key, p, gearCode)
   if type(p) ~= "table" or type(p.inspect) ~= "table" or type(p.inspect.t) ~= "number" then return nil end
   local ok, gear = pcall(gearCode, p.inspect)
@@ -189,8 +189,8 @@ function S.RowOf(key, p, gearCode)
     guild = S.ValidGuild(p.guild) and p.guild or nil, seen = S.SeenOf(p) }
 end
 
- 
- 
+
+
 function S.SeenOf(p)
   local s = type(p) == "table" and type(p.seen) == "table" and p.seen[1]
   if type(s) ~= "table" or not cleanText(s.zone, S.MAX_ZONE) then return nil end
@@ -198,9 +198,9 @@ function S.SeenOf(p)
   if type(p.last) == "number" and (not t or p.last > t) then t = p.last end
   if not t or t ~= t or t < 0 then return nil end
   local sub = cleanText(s.sub, S.MAX_ZONE) and s.sub ~= s.zone and s.sub or nil
-  return { t = math.floor(t), zone = s.zone, sub = sub, layer = S.ValidLayer(s.lid) }  
+  return { t = math.floor(t), zone = s.zone, sub = sub, layer = S.ValidLayer(s.lid) }
 end
- 
+
 function S.ValidLayer(v)
   if type(v) == "string" and #v <= 24 and string.match(v, "^%d+%-%d+$") then return v end
   if type(v) == "string" then v = string.match(v, "^%d+$") and tonumber(v) or nil end
@@ -208,10 +208,10 @@ function S.ValidLayer(v)
   return nil
 end
 
- 
- 
- 
- 
+
+
+
+
 function S.AnswerRows(db, t0, max, heard, opts)
   opts = opts or {}
   heard = heard or {}
@@ -221,7 +221,7 @@ function S.AnswerRows(db, t0, max, heard, opts)
     out[1] = own
   end
   if opts.share == false then return out end
-   
+
   local keepN = max + 20
   local list = {}
   local function before(at, akey, bt, bkey) if at ~= bt then return at > bt end return akey < bkey end
@@ -249,19 +249,19 @@ function S.AnswerRows(db, t0, max, heard, opts)
   return out
 end
 
- 
+
 function S.HelloMsg(version, rows, newest, reply)
   return "1|H|" .. tostring(version) .. "|" .. math.floor(tonumber(rows) or 0) .. "|" .. math.floor(tonumber(newest) or 0)
     .. (reply and "|r" or "")
 end
-function S.AskMsg(key) return "1|Q|" .. tostring(key) end  
+function S.AskMsg(key) return "1|Q|" .. tostring(key) end
 
- 
+
 function S.IsBN(ch) return type(ch) == "string" and string.match(ch, "^BN:%d+$") ~= nil and #ch <= 16 end
 function S.RouteOk(ch) return S.CHANNELS[ch] == true or S.IsBN(ch) end
 function S.WantMsg(t0) return "1|W|" .. math.floor(tonumber(t0) or 0) end
 
- 
+
 function S.Chunks(id, payload)
   local parts, i, n = {}, 1, #payload
   while i <= n do
@@ -276,7 +276,7 @@ function S.Chunks(id, payload)
   return out
 end
 
- 
+
 function S.SeenMsg(id, seen)
   if type(seen) ~= "table" or type(seen.t) ~= "number" or seen.t < 0 or not cleanText(seen.zone, S.MAX_ZONE) then
     return nil
@@ -285,21 +285,21 @@ function S.SeenMsg(id, seen)
   return "1|Z|" .. id .. "|" .. math.floor(seen.t) .. "|" .. seen.zone .. "|" .. sub
 end
 
- 
+
 function S.LayerMsg(id, seen)
   local L = type(seen) == "table" and S.ValidLayer(seen.layer)
   if not L then return nil end
   return "1|Y|" .. id .. "|" .. L
 end
 
- 
+
 function S.GuildMsg(id, guild) return "1|G|" .. id .. "|" .. guild end
 function S.ValidGuild(g)
   return cleanText(g, S.MAX_GUILD) and not string.find(g, "^%s") and not string.find(g, "%s$")
 end
 
- 
- 
+
+
 function S.Parse(text)
   if type(text) ~= "string" or #text < 3 or #text > S.MAX_MSG then return nil, "size" end
   local proto = string.match(text, "^(%d+)|")
@@ -324,19 +324,19 @@ function S.Parse(text)
     local id, guild = string.match(text, "^1|G|(%w+)|(.+)$")
     if not id or #id > 4 or not S.ValidGuild(guild) then return nil, "malformed" end
     return { kind = "G", id = id, guild = guild }
-  elseif kind == "Z|" then  
+  elseif kind == "Z|" then
     local id, t, zone, sub = string.match(text, "^1|Z|(%w+)|(%d+)|([^|]+)|([^|]*)$")
     t = int(t, 10)
     if not id or #id > 4 or not t or not cleanText(zone, S.MAX_ZONE) or (sub ~= "" and not cleanText(sub, S.MAX_ZONE)) then
       return nil, "malformed"
     end
     return { kind = "Z", id = id, seen = { t = t, zone = zone, sub = sub ~= "" and sub ~= zone and sub or nil } }
-  elseif kind == "Y|" then  
+  elseif kind == "Y|" then
     local id, L = string.match(text, "^1|Y|(%w+)|([%d%-]+)$")
     L = S.ValidLayer(L)
     if not id or #id > 4 or not L then return nil, "malformed" end
     return { kind = "Y", id = id, layer = L }
-  elseif kind == "Q|" then  
+  elseif kind == "Q|" then
     local key = string.match(text, "^1|Q|(.+)$")
     if not S.ValidKey(key) then return nil, "malformed" end
     return { kind = "Q", key = key }
@@ -349,8 +349,8 @@ function S.Parse(text)
   return nil, "malformed"
 end
 
- 
- 
+
+
 function S.NewBudget() return { tokens = S.BURST, at = nil, times = {} } end
 function S.BudgetReady(b, now)
   if b.at then b.tokens = math.min(S.BURST, b.tokens + (now - b.at) / S.SEND_EVERY) end
@@ -365,10 +365,10 @@ function S.BudgetTake(b, now)
   b.times[#b.times + 1] = now
 end
 
- 
- 
- 
- 
+
+
+
+
 function S.New(env)
   return { env = env, budget = S.NewBudget(), q = {}, qn = 0, asm = {}, asmN = 0, asmBy = {}, applyQ = {}, heard = {},
     peers = {}, peerN = 0, wants = {}, activity = {}, lastWant = {}, applyTimes = {}, nextId = 0, holdUntil = 0,
@@ -395,7 +395,7 @@ local function rowDiscarded(st, item)
 end
 local function dropOldest(st)
   local at = 1
-   
+
   for i, it in ipairs(st.q) do
     if it.i == 1 and not it.live then at = i; break end
   end
@@ -410,18 +410,18 @@ end
 local function frontAt(st, live)
   local at = st.q[1] and st.q[1].i > 1 and 2 or 1
   if live then
-    while st.q[at] and not st.q[at].row do at = at + 1 end  
+    while st.q[at] and not st.q[at].row do at = at + 1 end
   end
   return at
 end
 local function enqueue(st, item, front)
-   
+
   if front then table.insert(st.q, frontAt(st, item.live), item) else st.q[#st.q + 1] = item end
   st.qn = st.qn + #item.msgs
   while st.qn > S.QUEUE_CAP and #st.q > 1 do dropOldest(st) end
 end
 
- 
+
 local function friendsOn(st) return st.env.friends ~= nil and st.env.friends() == true end
 local function bnOpen(st, ch)
   local e = st.bn[ch]
@@ -432,13 +432,13 @@ local function routeOpen(st, ch)
   return S.IsBN(ch) and bnOpen(st, ch)
 end
 
- 
+
 function S.RouteReadyAt(st, ch)
   if st.closed[ch] or not routeOpen(st, ch) then return math.huge end
   return st.routeRetry[ch] or 0
 end
 
- 
+
 function S.BNHeard(st)
   local out = {}
   if not friendsOn(st) then return out end
@@ -447,15 +447,15 @@ function S.BNHeard(st)
   return out
 end
 
- 
- 
+
+
 function S.QueueText(st, text, channel, front, onSent)
   if type(text) ~= "string" or #text > S.MAX_MSG or not routeOpen(st, channel) then return false end
   enqueue(st, { msgs = { text }, i = 1, channel = channel, onSent = onSent }, front)
   return true
 end
 
- 
+
 function S.HelloBN(st, channel, rows, newest)
   local env = st.env
   if not env.on() or not friendsOn(st) or not S.IsBN(channel) then return false end
@@ -468,11 +468,11 @@ function S.HelloBN(st, channel, rows, newest)
   return true
 end
 
- 
+
 function S.QueueRow(st, row, channel, noSeen, live)
   if not routeOpen(st, channel) then return false end
-   
-   
+
+
   for i = #st.q, 1, -1 do
     local it = st.q[i]
     if it.row and it.channel == channel and it.key == row.key then
@@ -496,16 +496,16 @@ function S.QueueRow(st, row, channel, noSeen, live)
   local id = newId(st)
   local msgs = S.Chunks(id, payload)
   if not msgs then return false end
-  if S.ValidGuild(row.guild) then msgs[#msgs + 1] = S.GuildMsg(id, row.guild) end  
-  local z = nil  
+  if S.ValidGuild(row.guild) then msgs[#msgs + 1] = S.GuildMsg(id, row.guild) end
+  local z = nil
   if z then table.insert(msgs, 1, z) end
-  local y = z and S.LayerMsg(id, row.seen)  
+  local y = z and S.LayerMsg(id, row.seen)
   if y then table.insert(msgs, 1, y) end
   enqueue(st, { msgs = msgs, i = 1, channel = channel, key = row.key, t = row.t, row = true, live = live }, live)
   return true
 end
 
- 
+
 function S.SendHello(st, rows, newest, channels)
   local env = st.env
   if not env.on() then return 0 end
@@ -522,7 +522,7 @@ function S.SendHello(st, rows, newest, channels)
   return n
 end
 
- 
+
 function S.Push(st, row, live, sent)
   local env = st.env
   if not env.on() then return 0 end
@@ -532,12 +532,12 @@ function S.Push(st, row, live, sent)
     if not (sent and sent[ch] and sent[ch] >= row.t) and S.QueueRow(st, row, ch, false, live) then n = n + 1 end
   end
   for _, ch in ipairs(env.channels()) do queue(ch) end
-  for _, ch in ipairs(S.BNHeard(st)) do queue(ch) end  
+  for _, ch in ipairs(S.BNHeard(st)) do queue(ch) end
   return n
 end
 
- 
- 
+
+
 local function notice(st)
   if st.noticed then return end
   st.noticed = true
@@ -548,11 +548,11 @@ local function peer(st, sender)
   if not st.peers[sender] then st.peers[sender] = true; st.peerN = st.peerN + 1 end
 end
 
- 
+
 local function suppress(st, row, channel)
   if not st.heard[row.key] or st.heard[row.key] < row.t then st.heard[row.key] = row.t end
-   
-   
+
+
   local want = st.wants[channel]
   if want then
     want.heard = want.heard or {}
@@ -612,20 +612,20 @@ local function onChunk(st, m, channel, sender)
   asmDrop(st, k)
   local row = S.DecodeRow(table.concat(a.parts), st.env.now(), HPI.GearDecode)
   if not row then st.stats.bad = st.stats.bad + 1; return end
-  if row.self and not S.SenderIs(sender, row.key) then row.self = false end  
+  if row.self and not S.SenderIs(sender, row.key) then row.self = false end
   suppress(st, row, channel)
-   
+
   local gw = st.guildWait[k]
-  if gw then  
+  if gw then
     row.guild = gw.guild
     if not row.self then row.seen = gw.seen end
-    if row.seen and gw.layer then row.seen.layer = gw.layer end  
+    if row.seen and gw.layer then row.seen.layer = gw.layer end
     st.guildWait[k] = nil; st.guildWaitN = st.guildWaitN - 1
   end
   queueApply(st, row, sender, m.id)
 end
 
- 
+
 local function onGuild(st, m, sender)
   for _, e in ipairs(st.applyQ) do
     if e.sender == sender and e.id == m.id then e.row.guild = m.guild; return end
@@ -636,11 +636,11 @@ local function onGuild(st, m, sender)
     st.guildWaitN = st.guildWaitN + 1
     st.guildWait[k] = {}
   end
-  local w = st.guildWait[k]  
+  local w = st.guildWait[k]
   w.guild, w.t = m.guild, clock(st)
 end
 
- 
+
 local function onSeen(st, m, sender)
   for _, e in ipairs(st.applyQ) do
     if e.sender == sender and e.id == m.id then
@@ -658,7 +658,7 @@ local function onSeen(st, m, sender)
   w.seen, w.t = m.seen, clock(st)
 end
 
- 
+
 local function onLayer(st, m, sender)
   for _, e in ipairs(st.applyQ) do
     if e.sender == sender and e.id == m.id then
@@ -676,7 +676,7 @@ local function onLayer(st, m, sender)
   w.layer, w.t = m.layer, clock(st)
 end
 
- 
+
 local function bnReply(st, channel, e, now)
   e.replied, e.replyDue = now, nil
   if not e.said then e.said = now; st.bnSaidN = st.bnSaidN + 1 end
@@ -685,8 +685,8 @@ local function bnReply(st, channel, e, now)
   enqueue(st, { msgs = { S.HelloMsg(st.env.version, rows, newest, true) }, i = 1, channel = channel }, true)
 end
 
- 
- 
+
+
 local function onBNHello(st, m, channel)
   local now = clock(st)
   local e = st.bn[channel]
@@ -697,7 +697,7 @@ local function onBNHello(st, m, channel)
   end
   e.heard = now
   if not m.reply and (not e.said or now - e.said > S.BN_CROSS) then
-     
+
     if (e.replied and now - e.replied < S.BN_REPLY_GAP) or not st.env.canSend() then e.replyDue = true
     else bnReply(st, channel, e, now) end
   end
@@ -721,7 +721,7 @@ function S.OnMessage(st, text, channel, sender)
     end
     return
   end
-  if m.kind == "Q" or m.kind == "A" then  
+  if m.kind == "Q" or m.kind == "A" then
     if (channel == "GUILD" or bn) and env.onAsk then env.onAsk(m, channel, sender) end
     return
   end
@@ -737,7 +737,7 @@ function S.OnMessage(st, text, channel, sender)
   elseif m.kind == "W" then
     local w = st.wants[channel]
     if w then
-      w.heard = {}  
+      w.heard = {}
       if m.t0 < w.t0 then w.t0 = m.t0 end
     else
       local r = env.rand()
@@ -745,9 +745,9 @@ function S.OnMessage(st, text, channel, sender)
     end
   elseif m.kind == "G" then
     onGuild(st, m, sender)
-  elseif m.kind == "Z" then  
+  elseif m.kind == "Z" then
     onSeen(st, m, sender)
-  elseif m.kind == "Y" then  
+  elseif m.kind == "Y" then
     onLayer(st, m, sender)
   else
     onChunk(st, m, channel, sender)
@@ -757,7 +757,7 @@ end
 local function sendOne(st, now)
   local item = st.q[1]
   if not item then return end
-   
+
   if st.closed[item.channel] or (S.IsBN(item.channel) and not friendsOn(st)) then
     table.remove(st.q, 1)
     st.qn = st.qn - (#item.msgs - item.i + 1)
@@ -777,7 +777,7 @@ local function sendOne(st, now)
   st.stats.sent = st.stats.sent + 1
   item.i = item.i + 1
   st.qn = st.qn - 1
-  if item.onSent then pcall(item.onSent, now); item.onSent = nil end  
+  if item.onSent then pcall(item.onSent, now); item.onSent = nil end
   if item.i > #item.msgs then
     table.remove(st.q, 1)
     if item.row then
@@ -800,12 +800,12 @@ local function answerWants(st, now)
       if busy and w.defers < S.MAX_DEFER then
         w.at = now + S.QUIET
         w.defers = w.defers + 1
-      elseif not routeOpen(st, ch) then  
+      elseif not routeOpen(st, ch) then
         st.wants[ch] = nil
       else
         st.wants[ch] = nil
         local rows = st.env.answerRows(w.t0, S.ANSWER_MAX, w.heard or {}) or {}
-        for i = 1, math.min(#rows, S.ANSWER_MAX) do S.QueueRow(st, rows[i], ch, i > S.SEEN_ANSWER) end  
+        for i = 1, math.min(#rows, S.ANSWER_MAX) do S.QueueRow(st, rows[i], ch, i > S.SEEN_ANSWER) end
       end
     end
   end
@@ -839,7 +839,7 @@ local function applySome(st, now)
   end
 end
 
- 
+
 function S.Tick(st)
   local env = st.env
   if not env.on() then return end
@@ -851,23 +851,23 @@ function S.Tick(st)
     if now - g.t > S.CHUNK_TTL then st.guildWait[k] = nil; st.guildWaitN = st.guildWaitN - 1 end
   end
   local canSend = env.canSend()
-  for ch, e in pairs(st.bn) do  
+  for ch, e in pairs(st.bn) do
     if e.replyDue and canSend and (not e.replied or now - e.replied >= S.BN_REPLY_GAP) and friendsOn(st) then
       bnReply(st, ch, e, now)
     end
   end
-  if canSend then answerWants(st, now) end  
+  if canSend then answerWants(st, now) end
   if #st.q > 0 and now >= st.holdUntil and canSend and S.BudgetReady(st.budget, now) then sendOne(st, now) end
   applySome(st, now)
 end
 
- 
+
 function S.Reopen(st)
   st.closed, st.routeRetry = {}, {}
   if st.env.routesChanged then pcall(st.env.routesChanged) end
 end
 
- 
+
 function S.Clear(st)
   st.q, st.qn, st.applyQ, st.wants, st.asm, st.asmN, st.asmBy = {}, 0, {}, {}, {}, 0, {}
   st.guildWait, st.guildWaitN = {}, 0
@@ -881,12 +881,12 @@ function S.Status(st)
     refused = s.refused, bnHeard = st.bnHeardN, bnSaid = st.bnSaidN, bnOver = s.bnOver }
 end
 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 local READ = { 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 }
 
 local function ready(rec) return type(rec) == "table" and type(rec.q) == "number" and type(rec.ilvl) == "number" end
@@ -899,8 +899,8 @@ local function snapInto(db, key, rec, card, src, deps)
   return deps.snapMerge(db, key, snap)
 end
 
- 
- 
+
+
 function S.SeenInto(p, row, sender, now)
   local s = type(row) == "table" and not row.self and row.seen
   if type(p) ~= "table" or type(s) ~= "table" or type(s.t) ~= "number" or not cleanText(s.zone, S.MAX_ZONE) then return end
@@ -909,7 +909,7 @@ function S.SeenInto(p, row, sender, now)
   local have = type(p.seenBy) == "table" and tonumber(p.seenBy.t) or nil
   if have and have >= s.t then return end
   p.seenBy = { t = s.t, zone = s.zone, sub = cleanText(s.sub, S.MAX_ZONE) and s.sub or nil, by = sender,
-    layer = S.ValidLayer(s.layer) }  
+    layer = S.ValidLayer(s.layer) }
 end
 
 function S.ApplyRow(db, row, sender, deps)
@@ -934,9 +934,9 @@ function S.ApplyRow(db, row, sender, deps)
   local p = db.players[row.key]
   local have = type(p) == "table" and type(p.inspect) == "table" and tonumber(p.inspect.t) or nil
   if (have and have >= row.t) or now - row.t > S.FRESH_DAYS then
-     
+
     if type(p) ~= "table" then return "stale" end
-    S.SeenInto(p, row, sender, now)  
+    S.SeenInto(p, row, sender, now)
     local tmp = { name = p.name, sur = p.sur, realm = p.realm, class = row.class, level = row.level, inspect = insp,
       guild = row.guild or p.guild }
     tmp.verdict = deps.score and deps.score(tmp) or nil
@@ -946,7 +946,7 @@ function S.ApplyRow(db, row, sender, deps)
     return r and "snap" or "old"
   end
   if type(p) ~= "table" then
-     
+
     local name, part = string.match(row.key, "^([^%-]+)%-(.+)$")
     local real = deps.realm and deps.realm() or nil
     local sur = part ~= real and part or nil
@@ -956,15 +956,15 @@ function S.ApplyRow(db, row, sender, deps)
   local prev = p.inspect
   if type(prev) == "table" then
     if not insp.talents and prev.talents and prev.level == row.level then insp.talents = prev.talents end
-    if prev.honor then insp.honor = prev.honor end  
+    if prev.honor then insp.honor = prev.honor end
   end
   p.inspect, p.pts = insp, nil
   p.class, p.level = row.class, row.level
   if row.race then p.race = row.race end
   if row.sex then p.sex = row.sex end
-  if S.ValidGuild(row.guild) then p.guild = row.guild end  
+  if S.ValidGuild(row.guild) then p.guild = row.guild end
   p.src, p.by = src, sender
-  S.SeenInto(p, row, sender, now)  
+  S.SeenInto(p, row, sender, now)
   p.verdict = deps.score and deps.score(p) or nil
   if deps.onCard then deps.onCard(row.key); return "applied" end
   local card = deps.cardFor and deps.cardFor(p)

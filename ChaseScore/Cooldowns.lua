@@ -1,25 +1,25 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
-HPI.cdTimers = {}     
-HPI.cdUnknown = {}    
-HPI.cdUnmatched = {}  
+HPI.cdTimers = {}
+HPI.cdUnknown = {}
+HPI.cdUnmatched = {}
 HPI.cdSrc = { cast = { plain = 0, secret = 0 }, loc = { plain = 0, secret = 0 } }
 
-if not HPI.IsForever() then return end  
+if not HPI.IsForever() then return end
 
 local SECRET_LIMIT = 5
 local TICK = 0.2
@@ -29,23 +29,23 @@ local ORDER = { cc_break = 1, interrupt = 2, stun = 3, cc = 4, defensive = 5, of
 local CAST_EVENTS = { "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START" }
 local LOSS_EVENTS = { "LOSS_OF_CONTROL_ADDED", "LOSS_OF_CONTROL_UPDATE" }
 local PROBE = { cast = "cdCastSpellId", loc = "cdLossSpellId" }
-local UNKNOWN_ICON = 134400  
-local TEST_IDS = { 438273, 408, 853 }  
+local UNKNOWN_ICON = 134400
+local TEST_IDS = { 438273, 408, 853 }
 
 local function clock() return HPI.Clock() end
 local function settings() return HPI.db and HPI.db.settings or HPI.DEFAULTS.settings end
 local function plateSize() return tonumber(settings().cdSize) or 16 end
 local function targetSize() return math.floor(plateSize() * 1.5 + 0.5) end
 
- 
- 
+
+
 local function who(unit)
   if type(unit) ~= "string" or HPI.IsSecret(unit) then return nil end
   if HPI.Safe(UnitIsPlayer, unit) ~= true then return nil end
   local guid = HPI.Plain(HPI.Safe(UnitGUID, unit), "string")
   if not guid or guid == HPI.PlayerGUID() then return nil end
   local enemy = HPI.Safe(UnitCanAttack, "player", unit)
-  if enemy == nil then  
+  if enemy == nil then
     local friend = HPI.Safe(UnitIsFriend, "player", unit)
     if type(friend) == "boolean" then enemy = not friend end
   end
@@ -54,15 +54,15 @@ local function who(unit)
   return guid, enemy, HPI.Plain(class, "string")
 end
 
- 
+
 function HPI.CdStart(guid, id, start)
   local e = type(id) == "number" and HPI.CD_DATA[id]
   if not e or type(guid) ~= "string" then return false end
   local t = HPI.cdTimers[guid]
   if not t then t = {}; HPI.cdTimers[guid] = t end
-  if e.cat == "reset" then for g in pairs(t) do t[g] = nil end end  
+  if e.cat == "reset" then for g in pairs(t) do t[g] = nil end end
   t[e.g] = { id = id, start = start or clock(), dur = e.cd, cat = e.cat }
-  if HPI.CdWake then HPI.CdWake() end  
+  if HPI.CdWake then HPI.CdWake() end
   return true
 end
 
@@ -73,7 +73,7 @@ local function byOrder(a, b)
   return a.g < b.g
 end
 
- 
+
 function HPI.CdList(guid, now)
   now = now or clock()
   local out = {}
@@ -92,7 +92,7 @@ function HPI.CdList(guid, now)
   return out
 end
 
- 
+
 local function targetList(guid, class, now)
   local out = HPI.CdList(guid, now)
   local have = {}
@@ -109,7 +109,7 @@ local function targetList(guid, class, now)
   return out
 end
 
- 
+
 local function iconFor(id)
   local tex = C_Spell and HPI.Safe(C_Spell.GetSpellTexture, id)
   if tex == nil then tex = HPI.Safe(GetSpellTexture, id) end
@@ -133,7 +133,7 @@ local function newRow(parent, max)
     pcall(tex.SetTexCoord, tex, 0.07, 0.93, 0.07, 0.93)
     local cd = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
     cd:SetAllPoints(f)
-    pcall(cd.SetHideCountdownNumbers, cd, true)  
+    pcall(cd.SetHideCountdownNumbers, cd, true)
     pcall(cd.SetDrawEdge, cd, false)
     local top = CreateFrame("Frame", nil, f)
     top:SetAllPoints(f)
@@ -183,17 +183,17 @@ local function hideRow(row)
 end
 
 local targetRow
-local plateRows = {}  
+local plateRows = {}
 
 local function anchorTargetRow()
   if not targetRow then return end
   local st = settings()
   targetRow.frame:ClearAllPoints()
-   
+
   local b = HPI.BadgeFrame and HPI.BadgeFrame()
   if b and st.badge ~= false then
     targetRow.frame:SetPoint("LEFT", b, "RIGHT", 6, 0)
-  elseif TargetFrame then  
+  elseif TargetFrame then
     targetRow.frame:SetPoint("LEFT", TargetFrame, "TOPRIGHT", (st.badgeX or 0) + 26, (st.badgeY or 0) - 10)
   else
     targetRow.frame:SetPoint("TOP", UIParent, "TOP", (st.badgeX or 0) + 26, -120 + (st.badgeY or 0))
@@ -206,8 +206,8 @@ local function shown(f)
   return ok and v == true
 end
 
- 
- 
+
+
 local function plateAnchor(plate)
   local tp = HPI.Field(plate, "TPFrame")
   if shown(tp) then return tp end
@@ -279,10 +279,10 @@ function HPI.CdRender()
 end
 
 function HPI.CdTargetRow() return targetRow end
-HPI.CdAnchorTarget = anchorTargetRow  
+HPI.CdAnchorTarget = anchorTargetRow
 function HPI.CdPlateRow(plate) return plateRows[plate] end
 
- 
+
 local castFrames = {}
 local lossFrame
 
@@ -305,6 +305,7 @@ local function registerCasts()
       HPI.PerfFrame(f, "Cooldowns")
       f:SetScript("OnEvent", function(_, event, ...)
         local ok, err = pcall(HPI.CdOnCast, event, ...)
+        if not ok and HPI.CaptureError then pcall(HPI.CaptureError, "cooldown cast", err) end
         if not ok and not HPI.cdErrorShown then
           HPI.cdErrorShown = true
           HPI.Print("cooldown cast error (shown once): " .. tostring(err))
@@ -333,7 +334,7 @@ local function secretRead(src)
   local s = HPI.cdSrc[src]
   if s.off then return end
   s.secret = s.secret + 1
-  HPI.Probe(PROBE[src], "secret")  
+  HPI.Probe(PROBE[src], "secret")
   if s.plain > 0 or s.secret < SECRET_LIMIT then return end
   s.off = string.format("the game hides the spell id (%d hidden, 0 readable this session)", s.secret)
   local other = src == "cast" and "loc" or "cast"
@@ -349,10 +350,10 @@ local function secretRead(src)
     .. "login; %s", what, s.secret, tail))
 end
 
- 
+
 function HPI.CdOnCast(event, unit, castGUID, spellID)
   if not HPI.db or not settings().cdOn or HPI.cdSrc.cast.off then return end
-   
+
   if not settings().cdFriendly and type(unit) == "string" and not HPI.IsSecret(unit) and
     HPI.Safe(UnitCanAttack, "player", unit) == false then return end
   local guid, enemy = who(unit)
@@ -361,11 +362,11 @@ function HPI.CdOnCast(event, unit, castGUID, spellID)
   if HPI.IsSecret(spellID) then secretRead("cast"); return end
   if type(spellID) ~= "number" then return end
   plainRead("cast")
-  if event == "UNIT_SPELLCAST_START" then return end  
+  if event == "UNIT_SPELLCAST_START" then return end
   if HPI.CdStart(guid, spellID, clock()) then HPI.CdRender() end
 end
 
- 
+
 local nameIndex
 local function byName(name)
   if not nameIndex then
@@ -377,7 +378,7 @@ local function byName(name)
   return nameIndex[name]
 end
 
- 
+
 local function candidates(class)
   local list, seen = {}, {}
   local targetGUID
@@ -404,11 +405,11 @@ local function attribute(id, start)
   if #list == 1 then return HPI.CdStart(list[1], id, start) end
   if targetGUID and seen[targetGUID] then return HPI.CdStart(targetGUID, id, start) end
   HPI.cdUnknown[e.g] = { id = id, start = start, dur = e.cd, cat = e.cat, c = class }
-  if HPI.CdWake then HPI.CdWake() end  
+  if HPI.CdWake then HPI.CdWake() end
   return true
 end
 
-local activeLoss = {}  
+local activeLoss = {}
 local function field(d, k)
   local ok, v = pcall(function() return d[k] end)
   if not ok then return nil, true end
@@ -421,7 +422,7 @@ function HPI.CdOnLoss(added)
   if type(L) ~= "table" then return end
   local okC, count = pcall(L.GetActiveLossOfControlDataCount)
   if not okC then return end
-  if HPI.IsSecret(count) then  
+  if HPI.IsSecret(count) then
     if added then secretRead("loc") end
     return
   end
@@ -457,7 +458,7 @@ function HPI.CdOnLoss(added)
       end
     end
   end
-   
+
   if hidden and added then secretRead("loc") end
   if not hidden then
     for key in pairs(activeLoss) do if not seenKeys[key] then activeLoss[key] = nil end end
@@ -465,7 +466,7 @@ function HPI.CdOnLoss(added)
   HPI.CdRender()
 end
 
- 
+
 function HPI.CdApply()
   if not HPI.db then return end
   local on = settings().cdOn == true
@@ -530,11 +531,11 @@ function HPI.CdSlash(rest)
   end
 end
 
- 
+
 local plateRenderQueue
 
- 
- 
+
+
 local function requestPlateRender()
   if plateRenderQueue then plateRenderQueue.dirty = true return end
   if not (C_Timer and C_Timer.After) then HPI.CdRender() return end
@@ -566,7 +567,7 @@ function handlers.PLAYER_LOGIN()
   HPI.CdWake()
 end
 
- 
+
 function HPI.CdPrune(now)
   now = now or clock()
   for guid, t in pairs(HPI.cdTimers) do
@@ -577,19 +578,22 @@ function HPI.CdPrune(now)
   return next(HPI.cdTimers) == nil and next(HPI.cdUnknown) == nil
 end
 
- 
- 
+
+
 function HPI.CdWake()
   if HPI.cdTicker or not (C_Timer and C_Timer.NewTicker) then return end
   HPI.cdTicker = HPI.PerfTicker("Cooldowns", TICK, function()
     local ok, err = pcall(HPI.CdRender)
+    if not ok and HPI.CaptureError then pcall(HPI.CaptureError, "cooldown", err) end
     if not ok and not HPI.cdErrorShown then
       HPI.cdErrorShown = true
       HPI.Print("cooldown display error (shown once): " .. tostring(err))
     end
     local pok, empty = pcall(HPI.CdPrune)
+    if not pok and HPI.CaptureError then pcall(HPI.CaptureError, "cooldown prune", empty) end
     if pok and empty and HPI.cdTicker then
-      pcall(HPI.CdRender)  
+      local rok, rerr = pcall(HPI.CdRender)
+      if not rok and HPI.CaptureError then pcall(HPI.CaptureError, "cooldown display", rerr) end
       pcall(HPI.cdTicker.Cancel, HPI.cdTicker)
       HPI.cdTicker = nil
     end
@@ -599,7 +603,7 @@ function handlers.LOSS_OF_CONTROL_ADDED() HPI.CdOnLoss(true) end
 function handlers.LOSS_OF_CONTROL_UPDATE() HPI.CdOnLoss(false) end
 function handlers.PLAYER_TARGET_CHANGED() HPI.CdRender() end
 function handlers.NAME_PLATE_UNIT_ADDED()
-  if next(HPI.cdTimers) == nil and next(HPI.cdUnknown) == nil then return end  
+  if next(HPI.cdTimers) == nil and next(HPI.cdUnknown) == nil then return end
   requestPlateRender()
 end
 function handlers.NAME_PLATE_UNIT_REMOVED(unit)
@@ -614,6 +618,7 @@ lossFrame:SetScript("OnEvent", function(_, event, ...)
   local h = handlers[event]
   if not h then return end
   local ok, err = pcall(h, ...)
+  if not ok and HPI.CaptureError then pcall(HPI.CaptureError, "cooldown " .. event, err) end
   if not ok and not HPI.cdErrorShown then
     HPI.cdErrorShown = true
     HPI.Print("cooldown " .. event .. " error (shown once): " .. tostring(err))

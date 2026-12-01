@@ -1,12 +1,12 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then return end
@@ -35,7 +35,7 @@ local function specsOf(class)
   if not out[1] then for s in pairs(HPI.WEIGHTS[class] or {}) do out[#out + 1] = s end; table.sort(out) end
   return out
 end
- 
+
 local function ownSpec()
   local card = HPI.OwnCard and select(2, pcall(HPI.OwnCard)) or nil
   if type(card) == "table" and card.class and card.spec and HPI.WEIGHTS[card.class] and HPI.WEIGHTS[card.class][card.spec] then
@@ -53,7 +53,7 @@ local function pick(class, spec)
 end
 function HPI.WeightsViewState() return { class = S.class, spec = S.spec, offset = S.offset, status = S.status } end
 
- 
+
 local function shownValue(r)
   if S.edits[r.tok] ~= nil then return S.edits[r.tok] end
   local v = r.mine ~= nil and r.mine or r.n or 0
@@ -62,7 +62,7 @@ end
 local function setStatus(t) S.status = t or "" end
 
 local paint
- 
+
 local function save()
   local w, bad = {}, nil
   for _, r in ipairs(HPI.WeightsEvidenceRows(S.class, S.spec)) do
@@ -112,7 +112,7 @@ end
 HPI.WeightsViewSave, HPI.WeightsViewReset, HPI.WeightsViewUse, HPI.WeightsViewShare, HPI.WeightsViewUseCode =
   save, reset, useMine, share, useCode
 
- 
+
 paint = function()
   local pg = page
   if not pg then return end
@@ -140,7 +140,7 @@ paint = function()
     "scored with the source weights", on and ORANGE or GREY))
   pg.wSure:SetText(hex("Source: ", GOLD) .. tostring(head.source) .. hex("   How sure: ", GOLD) .. tostring(head.sure))
   pg.wHead:SetText(table.concat(head.lines, " "))
-   
+
   local rows = HPI.WeightsEvidenceRows(S.class, S.spec)
   local maxOff = math.max(0, #rows - WV.ROWS)
   if S.offset > maxOff then S.offset = maxOff end
@@ -172,7 +172,7 @@ paint = function()
   end
   pg.wMore:SetText(#rows > WV.ROWS and hex(string.format("Stats %d to %d of %d: scroll for the rest", S.offset + 1,
     math.min(#rows, S.offset + WV.ROWS), #rows), GREY) or "")
-   
+
   local m = HPI.WeightsMineDB()
   HPI.UIPicked(pg.wUseMine, m and m.use == true)
   HPI.UIPicked(pg.wUseSource, not (m and m.use))
@@ -191,7 +191,7 @@ HPI.WeightsViewPaint = function() paint() end
 function HPI.WeightsViewRows() return page and page.wRowsShown or {} end
 function HPI.WeightsViewPage() return page end
 
- 
+
 local function build(pg)
   page = pg
   local chip, fs = HPI.UIChip, HPI.UIText
@@ -231,7 +231,7 @@ local function build(pg)
   pg.wHead:SetSize(B.W - 20, WV.HEAD_H)
   pcall(pg.wHead.SetWordWrap, pg.wHead, true)
   pcall(pg.wHead.SetJustifyV, pg.wHead, "TOP")
-   
+
   local HELP = { name = "The stat.", n = "The weight " .. HPI.BRAND .. " uses from the source, scaled so the spec's best main stat is 1.",
     raw = "The number as the source gives it: per point, per rating point or per 1%.",
     edit = "Your own weight. Type a number, then click Save as my weights.",
@@ -287,7 +287,7 @@ local function build(pg)
   pg.wMore = fs(pg, "GameFontDisableSmall", "LEFT")
   pg.wMore:SetPoint("TOPLEFT", pg, "TOPLEFT", 10, WV.ROWS_Y - WV.ROWS * WV.ROW_H - 2)
   pg.wheel = function(delta) S.offset = S.offset - delta * WV.WHEEL; paint() end
-   
+
   local bx = 10
   local function button(label, w, fn, tip)
     local b = chip(pg, label, w or chipW(label), 22, fn)
@@ -341,9 +341,9 @@ local function build(pg)
   paint()
 end
 
-HPI.WindowAddTab("weights", build, function() paint() end, { label = "Weights", order = 85 })  
+HPI.WindowAddTab("weights", build, function() paint() end, { label = "Weights", order = 85 })
 
- 
+
 function HPI.WeightsOpen(text)
   local class, spec
   if type(text) == "string" and text:match("%S") then
@@ -358,8 +358,8 @@ function HPI.WeightsOpen(text)
   return true
 end
 
- 
- 
+
+
 local tag
 local function tagText()
   local m = HPI.WeightsMineDB()
@@ -404,7 +404,7 @@ if type(origShow) == "function" then
   end
 end
 
- 
+
 local cardBtn
 local function cardSpec()
   local v = HPI.SheetView and HPI.SheetView()
@@ -440,7 +440,7 @@ if type(origSheet) == "function" then
   end
 end
 
- 
+
 local origPlate = HPI.PlateRatScore
 if type(origPlate) == "function" then
   local starred = setmetatable({}, { __mode = "k" })
@@ -454,7 +454,7 @@ if type(origPlate) == "function" then
   end
 end
 
- 
+
 function HPI.WeightsChanged()
   if page then pcall(paint) end
   pcall(HPI.WeightsTagRefresh)

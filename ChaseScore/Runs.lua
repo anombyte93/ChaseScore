@@ -1,13 +1,13 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local RS = { LINES = 3, DEATHS = 6 }
@@ -20,7 +20,7 @@ local function num(v) return type(v) == "number" and v == v and v > -1e15 and v 
 local function int(v) return num(v) and math.floor(v + 0.5) or 0 end
 local function str(v) return type(v) == "string" and v or nil end
 
- 
+
 local cache = { list = {}, byId = {}, byKey = {} }
 local function index()
   local D = HPI.RUN_DATA
@@ -53,9 +53,9 @@ function HPI.RunsGet(id) return id ~= nil and index().byId[id] or nil end
 function HPI.RunsFor(key) return type(key) == "string" and index().byKey[key] or {} end
 function HPI.RunsCount() return #index().list end
 
- 
- 
- 
+
+
+
 function HPI.RunsOutcome(run)
   if type(run) ~= "table" then return "ended" end
   local kills = type(run.kills) == "table" and run.kills or {}
@@ -70,7 +70,7 @@ function HPI.RunsOutcome(run)
   return "ended"
 end
 
- 
+
 function HPI.RunsName(db, key)
   if type(key) ~= "string" then return "?", nil end
   local p = type(db) == "table" and type(db.players) == "table" and db.players[key]
@@ -84,9 +84,9 @@ end
 
 local function plural(n, one, many) return n .. " " .. (n == 1 and one or many) end
 
- 
- 
- 
+
+
+
 local function groupGen(G)
   return tostring(type(G.order) == "table" and #G.order or 0) .. "|" .. tostring(type(G.cur) == "table" and G.cur.id or "")
 end
@@ -135,13 +135,13 @@ function HPI.RunsMatch(db, run)
   return hit or nil
 end
 
- 
+
 function HPI.RunsForGroup(db, gid)
   if gid == nil then return nil end
   local c = index()
   local G = type(db) == "table" and db.groups
   if type(G) ~= "table" then return nil end
-  HPI.RunsMatch(db, c.list[1] or {})  
+  HPI.RunsMatch(db, c.list[1] or {})
   if not c.back then
     c.back = {}
     for _, r in ipairs(c.list) do
@@ -152,8 +152,8 @@ function HPI.RunsForGroup(db, gid)
   return c.back[gid]
 end
 
- 
- 
+
+
 function HPI.RunsLine(run, key, db)
   local m = type(run) == "table" and type(run.m) == "table" and run.m[key]
   if type(m) ~= "table" then return "" end
@@ -162,25 +162,25 @@ function HPI.RunsLine(run, key, db)
   else s = s .. ", " .. HPI.Thousands(int(m.d)) .. " damage per second" end
   s = s .. ", " .. plural(int(m.dead), "death", "deaths")
   if db and HPI.VoteGet then
-    local gid = HPI.RunsMatch(db, run)
+    local gid = HPI.RatingKey and HPI.RatingKey(db, run) or HPI.RunsMatch(db, run)
     local v = gid and HPI.VoteGet(db, gid, key)
     if v then s = s .. ", " .. plural(v, "star", "stars") end
   end
   return s
 end
 
- 
+
 function HPI.RunsStarNums(db, gid, key)
-  local run = HPI.RunsForGroup(db, gid)
+  local run = type(gid) == "string" and gid:sub(1, 4) == "log:" and HPI.RunsGet(gid:sub(5)) or HPI.RunsForGroup(db, gid)
   local m = run and run.m[key]
   if type(m) ~= "table" then return nil end
   local main = m.r == "h" and (HPI.Thousands(int(m.h)) .. " hps") or (HPI.Thousands(int(m.d)) .. " dps")
   return main .. ", " .. plural(int(m.dead), "death", "deaths")
 end
 
- 
- 
- 
+
+
+
 function HPI.RunsPlayerLines(db, key, n)
   local out, used = {}, {}
   for _, r in ipairs(HPI.RunsFor(key)) do
@@ -208,7 +208,7 @@ function HPI.RunsPlayerLines(db, key, n)
   return out
 end
 
- 
+
 local function clock(t)
   local d = (type(date) == "function" and date) or (os and os.date)
   local ok, s = pcall(d, "%H:%M", t)
@@ -220,8 +220,8 @@ local function mmss(s)
 end
 local OUTCOME_WORD = { finished = "Finished", ["fell apart"] = "Fell apart", ended = "Ended" }
 
- 
- 
+
+
 function HPI.RunsPage(db, run, pull)
   local pg = { rows = {}, pulls = {}, deaths = {} }
   if type(run) ~= "table" then return pg end
@@ -233,7 +233,7 @@ function HPI.RunsPage(db, run, pull)
     end
   end
   local sel = num(pull) and type(fights[pull]) == "table" and fights[pull] or nil
-  local gid = HPI.RunsMatch(db, run)
+  local gid = HPI.RatingKey and HPI.RatingKey(db, run) or HPI.RunsMatch(db, run)
   if sel then
     pg.pull = pull
     pg.sub = tostring(str(sel.b) or "?") .. ", " .. (sel.ok == 1 and "killed" or "not killed") .. " in " .. mmss(sel.s) ..
@@ -280,7 +280,7 @@ function HPI.RunsPage(db, run, pull)
   table.sort(deaths, function(a, b) return a.t < b.t end)
   for i = 1, math.min(#deaths, RS.DEATHS) do
     local d = deaths[i]
-     
+
     local by = d.by and (type(run.m[d.by]) == "table" and (HPI.RunsName(db, d.by)) or d.by) or nil
     local what
     if d.sp and by then what = d.sp .. " from " .. by

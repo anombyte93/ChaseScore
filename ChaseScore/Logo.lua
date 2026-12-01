@@ -1,36 +1,36 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
 local _, HPI = ...
 
- 
+
 HPI.LOGO = 1
- 
+
 HPI.LOGO_COMPARTMENT = true
 
 local DIR = "Interface\\AddOns\\ChaseScore\\Media\\"
 
- 
+
 function HPI.LogoPath(n, big)
   n = tonumber(n or HPI.LOGO)
   if n ~= 1 and n ~= 2 and n ~= 3 then n = 1 end
   return DIR .. "RatScoreLogo" .. n .. (big and "_256" or "") .. ".tga"
 end
 
- 
+
 function HPI.LogoMarkup(size)
   size = tonumber(size) or 14
   return "|T" .. HPI.LogoPath() .. ":" .. size .. ":" .. size .. "|t"
 end
 
- 
- 
+
+
 local function decorate(f)
   if not f or rawget(f, "logo") then return end
   local ok, tex = pcall(f.CreateTexture, f, nil, "ARTWORK")
@@ -55,7 +55,7 @@ if type(ensure) == "function" then
   end
 end
 
- 
+
 local function compartment()
   if not HPI.LOGO_COMPARTMENT or HPI.logoCompartment then return end
   local acf = _G.AddonCompartmentFrame
@@ -78,11 +78,11 @@ local function compartment()
   HPI.logoCompartment = ok
 end
 
- 
+
 local ev = HPI.IsForever and HPI.IsForever() and CreateFrame and CreateFrame("Frame")
 if ev then
   pcall(ev.RegisterEvent, ev, "PLAYER_LOGIN")
   HPI.PerfFrame(ev, "Logo")
   ev:SetScript("OnEvent", function() pcall(compartment) end)
 end
- 
+

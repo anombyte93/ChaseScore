@@ -1,11 +1,11 @@
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then return end
@@ -13,15 +13,15 @@ if not HPI.IsForever() then return end
 local VV = { LEFT_W = 236, DIV_X = 248, X = 258, Y = -34, W = 510, RECENT = 18, RECENT_TOP = -86, RECENT_H = 19,
   HIST = 9, HIST_TOP = -70, LINE_H = 15, RUNS = 3, RUNS_TOP = -224, CHIPS_Y = -284, HEARD_HEAD = -356,
   HEARD_TOP = -374, ANSWERS = 5, ANSWER_H = 14, ANSWER_CHARS = 104, ASK_GAP = 60, MINE_GAP = 600,
-   
+
   THUMB = 26, REVIEW_Y = -318, REVIEW_STAR = 18, REVIEW_STARS_X = 84, REVIEW_BOX_X = 194, REVIEW_BOX_W = 206,
   REVIEW_NOTE_Y = -340 }
 HPI.VETVIEW = VV
 
- 
- 
- 
- 
+
+
+
+
 HPI.THUMB_TEX = "Interface\\AddOns\\ChaseScore\\Media\\VetThumb"
 HPI.THUMB_ATLASES = { { "thumbsup", "thumbsdown" }, { "common-icon-thumbsup", "common-icon-thumbsdown" },
   { "UI-ThumbsUp", "UI-ThumbsDown" }, { "groupfinder-icon-thumbsup", "groupfinder-icon-thumbsdown" } }
@@ -41,14 +41,14 @@ function HPI.ThumbArt()
   if HPI.Probe then HPI.Probe("thumbAtlas", "none", true) end
   return { atlas = false, up = HPI.THUMB_TEX, down = nil }
 end
- 
+
 function HPI.ThumbPaint(tex, art, dir)
   local name = art.up
   if dir == "down" then name = art.down end
   if art.atlas then pcall(tex.SetAtlas, tex, name or art.up) else tex:SetTexture(name or art.up) end
   if dir == "down" and not name then tex:SetTexCoord(1, 0, 1, 0) else tex:SetTexCoord(0, 1, 0, 1) end
 end
- 
+
 function HPI.ThumbPicked(b, on)
   if HPI.UIPicked then HPI.UIPicked(b, on) end
   local t = b.icon
@@ -60,7 +60,7 @@ function HPI.ThumbPicked(b, on)
   b.on = on and true or false
 end
 
- 
+
 local function hover(f, title, lines, onClick, opts)
   if not HPI.Hoverable then return f end
   opts = opts or {}
@@ -84,7 +84,7 @@ local function nameOf(key)
   return first or tostring(key), nil
 end
 
- 
+
 function HPI.VetAsk(key, force)
   if type(key) ~= "string" then return end
   local res = S.res[key]
@@ -112,12 +112,12 @@ function HPI.VetAsk(key, force)
   if a == false then
     why = type(why) == "string" and why or "Can't ask now."
     res.line = why
-     
+
     if not why:find("^In a fight") then res.dead = true; S.asked[key] = nil end
   end
 end
 
- 
+
 function HPI.VetAskMine()
   if not HPI.db or type(HPI.NetAsk) ~= "function" or HPI.db.settings.vetAsk == false then return false end
   local me = HPI.GroupSelfKey()
@@ -136,7 +136,7 @@ function HPI.VetAskMine()
   return ok
 end
 
- 
+
 function HPI.VetOpen(key)
   if not HPI.db then return false end
   if not calm() then HPI.Print("Not while fighting."); return false end
@@ -148,7 +148,7 @@ function HPI.VetOpen(key)
   return true
 end
 
- 
+
 function HPI.VetState()
   local db = HPI.db
   local st = { key = S.key, rate = HPI.vetRateMode == true, recent = {}, answers = {} }
@@ -166,7 +166,7 @@ function HPI.VetState()
   return st
 end
 
- 
+
 local function recentRows()
   local list = HPI.GroupRecent(HPI.db, 200)
   local f = S.filter:lower()
@@ -186,7 +186,7 @@ local function build(pg)
   page = pg
   local chip, solid, fs, picked = HPI.UIChip, HPI.UISolid, HPI.UIText, HPI.UIPicked
   local B = HPI.BOARD
-   
+
   local search = CreateFrame("EditBox", nil, pg, "InputBoxTemplate")
   search:SetSize(206, 20)
   search:SetPoint("TOPLEFT", pg, "TOPLEFT", 18, -40)
@@ -257,7 +257,7 @@ local function build(pg)
   local div = solid(pg:CreateTexture(nil, "ARTWORK"), B.LINE)
   div:SetPoint("TOPLEFT", pg, "TOPLEFT", VV.DIV_X, -36)
   div:SetSize(1, 474)
-   
+
   local v = CreateFrame("Frame", nil, pg)
   v:SetPoint("TOPLEFT", pg, "TOPLEFT", VV.X, VV.Y)
   v:SetSize(VV.W, 476)
@@ -289,7 +289,7 @@ local function build(pg)
   v.runsHead:SetPoint("TOPLEFT", v, "TOPLEFT", 4, VV.RUNS_TOP + 18)
   v.runsHead:SetText("Recent runs")
   v.runs = {}
-  v.runBtn = {}  
+  v.runBtn = {}
   for i = 1, VV.RUNS do
     local t = fs(v, "GameFontHighlightSmall")
     t:SetPoint("TOPLEFT", v, "TOPLEFT", 10, VV.RUNS_TOP - (i - 1) * VV.LINE_H)
@@ -305,12 +305,12 @@ local function build(pg)
     b:Hide()
     v.runBtn[i] = b
   end
-   
+
   local art = HPI.ThumbArt()
   local function thumb(dir, x, rating)
     local b = chip(v, nil, VV.THUMB, VV.THUMB, function()
       if S.key and HPI.db.players[S.key] then
-         
+
         local cur = HPI.db.players[S.key].rating
         if cur == rating then HPI.SetRating(S.key, nil) else HPI.SetRating(S.key, rating) end
         HPI.VetRefresh()
@@ -329,7 +329,7 @@ local function build(pg)
   v.down = thumb("down", 4 + VV.THUMB + 6, "bad")
   v.card = chip(v, "Open card", 80, 20, function() if S.key and HPI.SheetOpen then pcall(HPI.SheetOpen, S.key) end end)
   v.card:SetPoint("TOPLEFT", v, "TOPLEFT", 4 + 2 * (VV.THUMB + 6) + 6, VV.CHIPS_Y - 3)
-   
+
   v.revHead = fs(v, "GameFontNormalSmall")
   v.revHead:SetPoint("TOPLEFT", v, "TOPLEFT", 4, VV.REVIEW_Y - 4)
   v.revHead:SetText("Your review")
@@ -344,7 +344,7 @@ local function build(pg)
     b.tex:SetAllPoints(b)
     b.tex:SetTexture(HPI.STAR_TEX)
     b:SetScript("OnClick", function(self)
-      if S.revPick == self.n then S.revPick = nil else S.revPick = self.n end  
+      if S.revPick == self.n then S.revPick = nil else S.revPick = self.n end
       HPI.VetReviewStarsPaint()
     end)
     hover(b, i .. (i == 1 and " star" or " stars"), { "Your stars for this player. Save keeps them." }, nil,
@@ -413,7 +413,7 @@ local function build(pg)
   pg.empty:SetTextColor(0.6, 0.6, 0.62)
   pg.empty:SetText("Pick a player on the left, or type a name.")
   pg.rate = HPI.RatePanelBuild(pg)
-   
+
   local rp = pg.rate
   for _, r in ipairs(type(rp) == "table" and rawget(rp, "rowFrames") or {}) do
     local function who()
@@ -488,7 +488,7 @@ local function paint(pg)
   for i, t in ipairs(v.hist) do t:SetText(hist[i] or "") end
   local shown = 0
   if HPI.RunsPlayerLines then
-     
+
     local lines = HPI.RunsPlayerLines(db, S.key, VV.RUNS)
     for i, t in ipairs(v.runs) do
       local l = lines[i]
@@ -510,10 +510,10 @@ local function paint(pg)
   local has = type(p) == "table"
   HPI.UIShowIf(v.up, has); HPI.UIShowIf(v.down, has); HPI.UIShowIf(v.card, has)
   if has then HPI.ThumbPicked(v.up, p.rating == "good"); HPI.ThumbPicked(v.down, p.rating == "bad") end
-  HPI.VetReviewPaint(v)  
+  HPI.VetReviewPaint(v)
   local st = HPI.VetState()
   v.heard:SetText(st.heard or "")
-   
+
   for i, t in ipairs(v.answers) do
     local line = st.answers[i] or ""
     local a, by = line:match("^(.-)( %- said by .+)$")
@@ -522,7 +522,7 @@ local function paint(pg)
   end
 end
 
- 
+
 local function reviewView() return page and rawget(page, "view") end
 function HPI.VetReviewStarsPaint()
   local v = reviewView()
@@ -533,7 +533,7 @@ function HPI.VetReviewStarsPaint()
     b.tex:SetAlpha(on and 1 or 0.35)
   end
 end
- 
+
 function HPI.VetReviewPaint(v)
   if not v or not v.revBox then return end
   local R = S.key and HPI.ReviewGet(HPI.db, S.key) or nil
@@ -547,14 +547,14 @@ function HPI.VetReviewPaint(v)
   if R then v.revNote:SetText("Saved " .. HPI.ReviewText({ t = R.t, e = R.e }) .. ". It shows on their card and hover box.")
   else v.revNote:SetText("Pick stars, add a few words, then Save. Any time, no run needed.") end
 end
- 
+
 function HPI.VetReviewSave()
   local v = reviewView()
   if not S.key then return false, "no player" end
   local text = v and v.revBox and v.revBox:GetText() or ""
   local ok, why = HPI.ReviewSet(HPI.db, S.key, S.revPick, text, HPI.Now())
   if ok then
-    S.revKey = nil  
+    S.revKey = nil
     if HPI.RefreshCard then pcall(HPI.RefreshCard) end
     HPI.VetRefresh()
   elseif v and v.revNote then v.revNote:SetText("Not saved: " .. tostring(why) .. ".") end
@@ -578,7 +578,7 @@ end
 
 HPI.WindowAddTab("vet", build, function(pg) paint(pg) end, { label = "Vet", order = 35 })
 
- 
+
 local function keyFromSender(sender)
   if sender:find("-", 1, true) then S.forms.dash = S.forms.dash + 1; return sender end
   local first, rest = sender:match("^(%S+)%s+(.+)$")
@@ -592,11 +592,11 @@ local function wantsGroup(text)
   return t:find("%Wlf[gm]%W") ~= nil or t:find("%Wlf%dm%W") ~= nil
 end
 
- 
+
 function HPI.VetOnChat(kind, text, sender, ...)
   local db = HPI.db
   if not db or db.settings.vetOffer == false then return end
-  if num(S.offerAt) and HPI.Clock() - S.offerAt < 60 then return end  
+  if num(S.offerAt) and HPI.Clock() - S.offerAt < 60 then return end
   if not calm() then return end
   text, sender = HPI.Plain(text, "string"), HPI.Plain(sender, "string")
   if not text or not sender or sender == "" then return end
@@ -622,7 +622,7 @@ local function onLink(link)
   local what = link:match("^addon:ChaseScore:(.+)$")
   if not what then return end
   local now = HPI.Clock()
-  if lastLink == link and num(lastLinkAt) and now - lastLinkAt < 0.3 then return end  
+  if lastLink == link and num(lastLinkAt) and now - lastLinkAt < 0.3 then return end
   lastLink, lastLinkAt = link, now
   HPI.Probe("linkClick", "yes", true)
   if what == "rate" then HPI.RateShow(true)
@@ -650,7 +650,7 @@ local function menuEntry(_, root, ctx)
   end)
 end
 
- 
+
 function HPI.VetInit()
   if HPI.NetOnAsk then pcall(HPI.NetOnAsk, HPI.VetAnswerFor) end
   local ER = HPI.Global("EventRegistry")
@@ -670,10 +670,10 @@ function HPI.VetInit()
   if HPI.db then HPI.Probe("vetMenu", reg.menu and "yes" or "no", true) end
 end
 
- 
+
 function HPI.VetGroupFinderHook() return false end
 
- 
+
 function HPI.VetSlash(rest)
   rest = type(rest) == "string" and rest:gsub("^%s+", ""):gsub("%s+$", "") or ""
   local low = rest:lower()

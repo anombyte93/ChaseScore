@@ -1,32 +1,32 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
-if not HPI.IsForever() then return end  
+if not HPI.IsForever() then return end
 
-local tags = {}  
-local scoreRequests = {}  
+local tags = {}
+local scoreRequests = {}
 
 local function settings() return HPI.db and HPI.db.settings or HPI.DEFAULTS.settings end
 
@@ -36,8 +36,8 @@ local function shown(f)
   return ok and v == true
 end
 
- 
- 
+
+
 local function ownShown(f)
   if type(f) ~= "table" then return false end
   local ok, v = pcall(f.IsShown, f)
@@ -67,7 +67,7 @@ local function hide(t)
   if not t then return end
   t.n, t.label = nil, nil
   t.frame:Hide()
-   
+
   if t.lineFrame then t.lineFrame:Hide(); t.lineText, t.lineAt = nil, nil end
   if t.rankFrame then t.rankFrame:Hide(); t.rankN, t.rankAt = nil, nil end
 end
@@ -86,11 +86,11 @@ local function tagFor(plate)
   f:SetSize(1, 1)
   local fs = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   fs:SetPoint("BOTTOM", f, "BOTTOM", 0, 0)
-  outline(fs, 13)  
+  outline(fs, 13)
   f:Hide()
   t = { frame = f, fs = fs }
-   
-   
+
+
   local lf = CreateFrame("Frame", nil, plate)
   lf:SetSize(1, 1)
   local lfs = lf:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -98,7 +98,7 @@ local function tagFor(plate)
   outline(lfs)
   lfs:SetTextColor(1, 1, 1)
   local crown = lf:CreateTexture(nil, "OVERLAY")
-  crown:SetSize(14, 14)  
+  crown:SetSize(14, 14)
   crown:SetTexture(HPI.PLATE_CROWN or "Interface\\GroupFrame\\UI-Group-LeaderIcon")
   crown:SetPoint("RIGHT", lfs, "LEFT", -2, 0)
   crown:Hide()
@@ -107,7 +107,7 @@ local function tagFor(plate)
   rf:SetSize(1, 1)
   local rt = rf:CreateTexture(nil, "OVERLAY")
   rt:SetSize(14, 14)
-   
+
   local glow = rf:CreateTexture(nil, "ARTWORK")
   glow:SetSize(26, 26)
   glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
@@ -134,8 +134,8 @@ local function place(t, plate)
   return anchor, y
 end
 
- 
- 
+
+
 local function rowFor(unit)
   local id = HPI.Identity(unit)
   if not id or not HPI.db then return nil end
@@ -148,11 +148,11 @@ local function rowFor(unit)
   return p, id, key
 end
 
- 
- 
- 
+
+
+
 local live = { tries = 0, answers = 0, ranked = 0, otherTries = 0, otherAnswers = 0 }
-HPI.liveRankByGuid = HPI.liveRankByGuid or {}  
+HPI.liveRankByGuid = HPI.liveRankByGuid or {}
 local function probeWords()
   return string.format("answered %d of %d, ranked %d; other faction %d of %d", live.answers, live.tries, live.ranked,
     live.otherAnswers, live.otherTries)
@@ -183,8 +183,8 @@ function HPI.PlateRankUnit(unit, id, p)
   return rank, src
 end
 
- 
- 
+
+
 local function barRegion(anchor, plate)
   local bar
   if anchor == HPI.Field(plate, "TPFrame") then
@@ -197,7 +197,7 @@ local function barRegion(anchor, plate)
   return nil
 end
 
- 
+
 local function nameRegion(anchor, plate)
   if anchor == HPI.Field(plate, "TPFrame") then
     local vis = HPI.Field(anchor, "visual")
@@ -216,7 +216,7 @@ local function width(region)
   return nil
 end
 
- 
+
 local RANK_GAP, RING_REACH = 4, 6
 local function placeRank(t, plate, anchor, ring)
   local nr = nameRegion(anchor, plate)
@@ -225,49 +225,49 @@ local function placeRank(t, plate, anchor, ring)
   if nr then
     local la, lx = HPI.PlateNameEdges(nr, t.rankFrame)
     if la then
-      to, at, x = nr, la, lx - gap  
+      to, at, x = nr, la, lx - gap
     else
-      to, at, x = nr, "LEFT", -gap  
+      to, at, x = nr, "LEFT", -gap
     end
   else
     to, at, x = anchor, "LEFT", -gap
   end
   x = math.floor(x * 4 + 0.5) / 4
-   
-   
+
+
   if t.rankAt and rawequal(t.rankTo, to) and t.rankPt == at and t.rankX == x then return end
   t.rankTex:ClearAllPoints()
   t.rankTex:SetPoint("RIGHT", to, at, x, 0)
   t.rankAt, t.rankTo, t.rankPt, t.rankX = true, to, at, x
 end
 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
-local SCORE_GAP = 4  
+
+
+
+
+
+
+
+
+
+
+
+
+local SCORE_GAP = 4
 local function effScale(region)
   if type(region) ~= "table" then return nil end
   local s = HPI.Plain(HPI.Safe(region.GetEffectiveScale, region), "number")
   if s and s > 0 then return s end
   return nil
 end
- 
- 
- 
+
+
+
 function HPI.PlateNameEdges(nr, ours)
   local w = width(nr)
   if not w then return nil end
   local box = HPI.Plain(HPI.Safe(nr.GetWidth, nr), "number")
-  if box and box > 0 and w > box then w = box end  
+  if box and box > 0 and w > box then w = box end
   local ns, os = effScale(nr), effScale(ours)
   if ns and os then w = w * ns / os end
   local j = HPI.Plain(HPI.Safe(nr.GetJustifyH, nr), "string")
@@ -287,13 +287,13 @@ local function placeScore(t, plate, anchor, y)
       py = y - 8
       beside = true
     else
-      to, at, x, pt, py = nr, "TOP", 0, "BOTTOM", (y - 8) + 1  
+      to, at, x, pt, py = nr, "TOP", 0, "BOTTOM", (y - 8) + 1
     end
   else
     to, at, x, pt, py = anchor, "TOP", 0, "BOTTOM", y
   end
   t.scoreBeside = beside
-   
+
   if t.scoreAt and rawequal(t.scoreTo, to) and t.scorePtTo == at and t.scoreX == x and t.scorePt == pt and t.scoreY == py then
     return nr
   end
@@ -305,11 +305,11 @@ local function placeScore(t, plate, anchor, y)
   return nr
 end
 
- 
- 
- 
- 
- 
+
+
+
+
+
 HPI.PLATE_PCT_COLORS = { { 100, "e5cc80" }, { 99, "e268a8" }, { 95, "ff8000" }, { 75, "a335ee" }, { 50, "0070ff" },
   { 25, "1eff00" }, { -math.huge, "666666" } }
 local function hex6(v)
@@ -344,25 +344,25 @@ local function scoreHex(id, bandHex, card)
   return pct and HPI.PlatePctHex(pct) or bandHex
 end
 
- 
+
 function HPI.PlateScoreUnit(unit)
   if type(unit) ~= "string" or HPI.IsSecret(unit) then return nil end
-  if HPI.Light and HPI.Light() then return nil end  
+  if HPI.Light and HPI.Light() then return nil end
   local plate = plateFor(unit)
   if not plate then return nil end
   local t = tags[plate]
   if not HPI.db then hide(t); return plate end
   local st = settings()
   local p, id, key = rowFor(unit)
-  if not id then hide(t); return plate end  
+  if not id then hide(t); return plate end
   local text, hex
   if p and st.plates and HPI.PlateRatScore then
-    local rs = HPI.PlateRatScore(p)  
+    local rs = HPI.PlateRatScore(p)
     if rs then text, hex = rs.text, scoreHex(id, rs.hex, p.pts) end
   end
-   
+
   local mode = st.plateStats or "records"
-  local city = HPI.CityPaused and HPI.CityPaused()  
+  local city = HPI.CityPaused and HPI.CityPaused()
   local line = p and not city and mode ~= "off" and HPI.PlateRecord and
     HPI.PlateRecord(p, key, HPI.db.players, HPI.Now(), st.platePct, HPI.CanCompute and HPI.CanCompute()) or nil
   local rank
@@ -384,18 +384,18 @@ function HPI.PlateScoreUnit(unit)
     t.frame:Hide()
   end
   if line then
-     
+
     local stacked = text and nr and not t.scoreBeside
     local at = stacked and "score" or (nr and "name" or (text and "score" or "plate"))
     if t.lineAt ~= at then
       t.lineFrame:ClearAllPoints()
-      if nr and not stacked then t.lineFrame:SetPoint("BOTTOM", nr, "TOP", 0, 6)  
+      if nr and not stacked then t.lineFrame:SetPoint("BOTTOM", nr, "TOP", 0, 6)
       elseif text then t.lineFrame:SetPoint("BOTTOM", t.fs, "TOP", 0, 1)
       else t.lineFrame:SetPoint("BOTTOM", anchor, "TOP", 0, y) end
       t.lineAt = at
     end
     if t.lineText ~= line.text then t.lineFs:SetText(line.text); t.lineText = line.text end
-     
+
     if line.crown then
       if t.crownKind ~= line.crownKind then
         local silver = line.crownKind == "silver"
@@ -425,12 +425,12 @@ function HPI.PlateScoreUnit(unit)
   return plate
 end
 
- 
- 
+
+
 local function remeasurePlate(plate, t, unit)
   if not (t and t.anchor) then return end
   unit = unit or t.unit
-   
+
   if plateAnchor(plate) ~= t.anchor then
     if unit and plateFor(unit) == plate then HPI.PlateScoreUnit(unit) end
     return
@@ -446,12 +446,12 @@ local function remeasure(unit)
   if t then remeasurePlate(plate, t, unit) end
 end
 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 local WATCH_EVERY, WATCH_ROUND, WATCH_CHECK = 0.15, 4, 5
 HPI.PLATE_WATCH = { every = WATCH_EVERY, round = WATCH_ROUND, check = WATCH_CHECK }
 local watcher
@@ -459,6 +459,7 @@ local cursor, ticks = nil, 0
 local function watchOne(plate, t)
   if not (t and t.anchor and (ownShown(t.frame) or ownShown(t.rankFrame))) then return false end
   local ok, err = pcall(remeasurePlate, plate, t)
+  if not ok and HPI.CaptureError then pcall(HPI.CaptureError, "score plates", err) end
   if not ok and not HPI.platesErrorShown then
     HPI.platesErrorShown = true
     HPI.Print("score plates watch error (shown once): " .. tostring(err))
@@ -467,14 +468,14 @@ local function watchOne(plate, t)
 end
 local function watchTick()
   ticks = ticks + 1
-   
+
   local p1 = plateFor("target")
   if p1 then watchOne(p1, tags[p1]) end
   local p2 = plateFor("mouseover")
   if p2 and p2 ~= p1 then watchOne(p2, tags[p2]) end
   local n = 0
-  local wrapped = false  
-  for _ = 1, 8 do  
+  local wrapped = false
+  for _ = 1, 8 do
     if n >= WATCH_ROUND then break end
     local ok, k = pcall(next, tags, cursor)
     if not ok then k = nil end
@@ -493,12 +494,12 @@ local function watchTick()
   end
 end
 HPI.PlateWatchTick = watchTick
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 local watchGen = 0
 local function cancelTicker(tk)
   if tk == nil then return end
@@ -513,7 +514,7 @@ function HPI.PlateWatchStop()
 end
 function HPI.PlateWatchStart()
   if watcher or not (C_Timer and C_Timer.NewTicker) then return end
-  if HPI.Light and HPI.Light() then return end  
+  if HPI.Light and HPI.Light() then return end
   ticks = 0
   watchGen = watchGen + 1
   local gen = watchGen
@@ -521,16 +522,16 @@ function HPI.PlateWatchStart()
     if gen ~= watchGen then cancelTicker(self); return end
     return watchTick()
   end
-  watcher = true  
+  watcher = true
   local ok, tk = pcall(HPI.PerfTicker, "ScorePlates:watch", WATCH_EVERY, tick)
   if ok and tk ~= nil then watcher = tk else watcher = nil end
 end
 function HPI.PlateWatching() return watcher ~= nil end
 
- 
- 
- 
- 
+
+
+
+
 HPI.PLATE_FRAME_MAX = 4
 local frameAt, frameN = nil, 0
 local function frameRoom()
@@ -552,7 +553,7 @@ local function requestPlateScore(unit)
   local function flush()
     if scoreRequests[unit] ~= q then return end
     if not q.dirty then scoreRequests[unit] = nil; pcall(remeasure, unit) return end
-    if not frameRoom() then  
+    if not frameRoom() then
       if not pcall(HPI.PerfAfter, "ScorePlates", 0.01, flush) then scoreRequests[unit] = nil end
       return
     end
@@ -563,9 +564,9 @@ local function requestPlateScore(unit)
   if not pcall(HPI.PerfAfter, "ScorePlates", 0.1, flush) then scoreRequests[unit] = nil end
 end
 
- 
+
 function HPI.PlatesRefresh()
-  if HPI.Light and HPI.Light() then return end  
+  if HPI.Light and HPI.Light() then return end
   local used = {}
   for i = 1, 40 do
     local unit = "nameplate" .. i
@@ -579,7 +580,7 @@ end
 
 function HPI.PlateScoreTag(plate) return tags[plate] end
 
- 
+
 function HPI.PlateUnitForGUID(guid)
   if type(guid) ~= "string" or HPI.IsSecret(guid) then return nil end
   for i = 1, 40 do
@@ -600,7 +601,7 @@ function HPI.PlateRefreshKey(key)
   if type(guid) == "string" then return HPI.PlateRefreshGUID(guid) end
   return nil
 end
- 
+
 HPI.PLATE_BATCH = 8
 local soon = { pending = false }
 local function batch(i, used)
@@ -619,16 +620,16 @@ local function batch(i, used)
 end
 function HPI.PlatesRefreshSoon(delay)
   if soon.pending then return end
-  if HPI.Light and HPI.Light() then return end  
+  if HPI.Light and HPI.Light() then return end
   if not (C_Timer and C_Timer.After) then return HPI.PlatesRefresh() end
   soon.pending = true
   HPI.PerfAfter("ScorePlates:batch", delay or 0.3, function() soon.pending = false; batch(1, {}) end)
 end
 
- 
+
 local handlers = {}
 function handlers.PLAYER_LOGIN(frame)
-  if HPI.Light and HPI.Light() then return end  
+  if HPI.Light and HPI.Light() then return end
   for _, e in ipairs({ "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED", "PLAYER_TARGET_CHANGED", "INSPECT_READY",
     "UNIT_NAME_UPDATE" }) do
     pcall(frame.RegisterEvent, frame, e)
@@ -644,25 +645,25 @@ function handlers.NAME_PLATE_UNIT_REMOVED(_, unit)
 end
 local lastTarget
 function handlers.PLAYER_TARGET_CHANGED()
-   
+
   local g = HPI.Plain(HPI.Safe(UnitGUID, "target"), "string")
   if lastTarget and lastTarget ~= g then HPI.PlateRefreshGUID(lastTarget) end
   if g then HPI.PlateRefreshGUID(g) end
   lastTarget = g
-   
-   
-   
+
+
+
   if not HPI.PlatesPassDue or HPI.PlatesPassDue() then HPI.PlatesRefreshSoon(0.5) end
 end
- 
- 
+
+
 function handlers.UNIT_NAME_UPDATE(_, unit)
   if type(unit) ~= "string" or HPI.IsSecret(unit) or not unit:find("^nameplate%d+$") then return end
   pcall(remeasure, unit)
   if C_Timer and C_Timer.After then pcall(HPI.PerfAfter, "ScorePlates", 0.05, function() pcall(remeasure, unit) end) end
 end
- 
- 
+
+
 function handlers.INSPECT_READY(_, guid)
   if type(guid) == "string" and not HPI.IsSecret(guid) then HPI.PlateRefreshGUID(guid) end
 end
@@ -673,6 +674,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
   local h = handlers[event]
   if not h then return end
   local ok, err = pcall(h, self, ...)
+  if not ok and HPI.CaptureError then pcall(HPI.CaptureError, "score plates", err) end
   if not ok and not HPI.platesErrorShown then
     HPI.platesErrorShown = true
     HPI.Print("score plates " .. event .. " error (shown once): " .. tostring(err))

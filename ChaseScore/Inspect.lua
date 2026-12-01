@@ -1,20 +1,20 @@
- 
- 
- 
+
+
+
 local ADDON, HPI = ...
 
 local TIMEOUT, FAIL_HOLD, MAX_QUEUE, MAX_AGE, BG_EVERY, MAX_GAP = 4.0, 30, 20, 60, 5, 16
 local READS = { 0, 0.3, 1.0 }
 local READ_MAX_AGE = TIMEOUT + READS[#READS] + 2
 local GROUP_EVERY, GROUP_KEEP = 2, 3
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
 local BG_FAST, BG_KEEP, FAST_GAP, RATE_WINDOW = 1.0, 3, 1.5, 300
 HPI.INSPECT_TIERS = { "60 new", "60 stale", "new", "stale", "60 fresh", "fresh" }
 
@@ -34,11 +34,11 @@ local function fast() return settings().inspectFast ~= false end
 local function minGap()
   local g = tonumber(settings().minGap) or 2.0
   if g < 1.5 then g = 1.5 elseif g > 10 then g = 10 end
-  if fast() and g > FAST_GAP then g = FAST_GAP end  
+  if fast() and g > FAST_GAP then g = FAST_GAP end
   return g
 end
 
- 
+
 function HPI.InspectFrameShown()
   local f = InspectFrame
   if not f then return false end
@@ -53,17 +53,17 @@ local function inCombat()
   return false
 end
 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
 HPI.FIND_MISS_HOLD = 2
 local tokCache, tokCacheN = {}, 0
 local missAt, missN = {}, 0
- 
+
 function HPI.FindUnitFresh(guid)
   if guid == nil then
     if missN > 0 then missAt, missN = {}, 0 end
@@ -76,16 +76,16 @@ function HPI.FindUnit(guid)
   if type(guid) ~= "string" then return nil end
   local t = tokCache[guid]
   if t and HPI.Safe(UnitGUID, t) == guid then return t end
-  local party = HPI.Safe(IsInGroup) ~= false  
+  local party = HPI.Safe(IsInGroup) ~= false
   local raid = party and HPI.Safe(IsInRaid) ~= false
   local m = missAt[guid]
   local held = m ~= nil and clockNow() - m < HPI.FIND_MISS_HOLD
   for i, tok in ipairs(TOKENS) do
-     
+
     if (i >= 4 and i <= 7 and not party) or (i >= 8 and i <= 47 and not raid) then
-       
+
     elseif i >= 8 and held then
-      return nil  
+      return nil
     elseif HPI.Safe(UnitGUID, tok) == guid then
       if not tokCache[guid] then
         tokCacheN = tokCacheN + 1
@@ -110,7 +110,7 @@ local function isFresh(p, level)
   return insp.level == level
 end
 
- 
+
 function HPI.InspectTier(p, level, now)
   local st = settings()
   local maxLevel = HPI.MAX_LEVEL or 60
@@ -128,14 +128,14 @@ local function sortQueue()
     if a.prio ~= b.prio then return a.prio < b.prio end
     local ta, tb = a.tier or 9, b.tier or 9
     if ta ~= tb then return ta < tb end
-    local ia, ib = a.it or -1, b.it or -1  
+    local ia, ib = a.it or -1, b.it or -1
     if ia ~= ib then return ia < ib end
     return a.t > b.t
   end)
 end
 
- 
- 
+
+
 function HPI.Enqueue(unit, prio, allowFresh)
   if not HPI.db then return false, "not loaded" end
   prio = prio or 2
@@ -147,7 +147,7 @@ function HPI.Enqueue(unit, prio, allowFresh)
   local now = clock()
   local tier, it = HPI.InspectTier(p, id.level, HPI.Now())
   if prio ~= 0 and isFresh(p, id.level) then
-    local min = HPI.InspectFreshMin and HPI.InspectFreshMin() or tonumber(settings().inspectFreshMin) or 300  
+    local min = HPI.InspectFreshMin and HPI.InspectFreshMin() or tonumber(settings().inspectFreshMin) or 300
     if not (allowFresh and it and HPI.Now() - it >= min) then return false, "inspected recently" end
   end
   local f = Q.failed[id.guid]
@@ -161,7 +161,7 @@ function HPI.Enqueue(unit, prio, allowFresh)
     end
   end
   Q.list[#Q.list + 1] = { guid = id.guid, key = id.key, prio = prio, t = now, tier = tier, it = it, lvl = id.level }
-  if HPI.InspectWake then HPI.InspectWake() end  
+  if HPI.InspectWake then HPI.InspectWake() end
   if #Q.list > MAX_QUEUE then
     sortQueue()
     table.remove(Q.list)
@@ -180,13 +180,13 @@ end
 
 local function inRange(unit)
   local ok, r = pcall(CheckInteractDistance, unit, 1)
-  if not ok or HPI.IsSecret(r) then return true end  
+  if not ok or HPI.IsSecret(r) then return true end
   return r == true or r == 1
 end
 
- 
- 
- 
+
+
+
 local function shape(...)
   local n = select("#", ...)
   local t = {}
@@ -204,22 +204,22 @@ local function shapeProbe(name, fn, ...)
   if r[1] and select("#", unpack(r, 2)) > 0 then HPI.db.probes[name] = shape(unpack(r, 2)) end
 end
 
- 
- 
- 
+
+
+
 function HPI.ReadSeason() return nil end
 function HPI.ReadRankPoints(unit) return nil end
 
 local function readHonor(s, unit)
   if not HPI.FlagLive("honor") then return end
-   
+
   local today, _, _, _, life, _, raw = HPI.Safe(GetInspectHonorData)
   if type(raw) ~= "number" then raw = nil end
   if type(life) ~= "number" then life = nil end
   if type(today) ~= "number" or today < 0 then today = nil end
   if not (HPI.db and HPI.db.probes.honorShape) then shapeProbe("honorShape", GetInspectHonorData) end
   if raw then pcall(HPI.RankRawProbe, HPI.db, raw) end
-   
+
   local rank = raw and HPI.PvpRank and HPI.PvpRank(raw) or nil
   if s.honorEvent or rank or (life and life > 0) then
     s.honor = { rank = rank or 0, lifetimeHK = life or 0, todayHK = today, t = HPI.Now() }
@@ -233,8 +233,8 @@ local function readHonor(s, unit)
   end
 end
 
- 
- 
+
+
 function HPI.RankRawProbe(db, raw)
   if type(db) ~= "table" or type(db.probes) ~= "table" or type(raw) ~= "number" or raw ~= raw then return end
   if HPI.IsSecret and HPI.IsSecret(raw) then return end
@@ -250,8 +250,8 @@ function HPI.RankRawProbe(db, raw)
   pr.seen[raw] = (pr.seen[raw] or 0) + 1
 end
 
- 
- 
+
+
 local function readGuild(s, unit)
   local fn = HPI.Global("GetInspectGuildInfo")
   if type(fn) == "function" then
@@ -276,7 +276,7 @@ local function doRead(s, final)
   if id then
     if id.level then s.level = id.level end
     if id.class then s.class = id.class end
-     
+
     local _, key = HPI.Touch(id)
     if not s.key then s.key = key end
   end
@@ -287,10 +287,10 @@ local function doRead(s, final)
       local link = HPI.Safe(GetInventoryItemLink, unit, slot)
       if type(link) == "string" then
         local old = s.items[slot]
-         
-         
-         
-         
+
+
+
+
         if not (old and old.link == link and old.q and old.ilvl and old.st) then
           local rec = HPI.ReadItem(link, slot)
           if rec and (not old or rec.ilvl or not old.ilvl) then s.items[slot] = rec end
@@ -303,8 +303,8 @@ local function doRead(s, final)
     end
   end
   if HPI.FlagLive("talents") then
-     
-     
+
+
     local want = s.class and HPI.TalentLayoutWanted and HPI.TalentLayoutWanted(HPI.db, s.class) or false
     local t, layout = HPI.ReadTalents(want)
     if t then s.talents = t end
@@ -328,8 +328,8 @@ local function finish(s)
   if not p then return end
   local resolved = 0
   for _ in pairs(s.items) do resolved = resolved + 1 end
-  if resolved == 0 then return end  
-  if s.ours then  
+  if resolved == 0 then return end
+  if s.ours then
     Q.done[#Q.done + 1] = { t = clock(), tier = s.tier, lvl = s.level }
     while #Q.done > 400 do table.remove(Q.done, 1) end
   end
@@ -352,8 +352,8 @@ local function finish(s)
     if s.honor then HPI.Probe("honorWithoutTab", s.honorTabClosed == true) else HPI.Probe("honorWithoutTab", false) end
   end
   p.inspect = insp
-  p.src, p.by = nil, nil  
-  if s.guildSize then p.guildSize = s.guildSize end  
+  p.src, p.by = nil, nil
+  if s.guildSize then p.guildSize = s.guildSize end
   if s.guildFaction then p.guildFaction = s.guildFaction end
   if s.class and not p.class then p.class = s.class end
   local ok, v = pcall(HPI.Score, p, HPI.Rubric, HPI.Now(), { pvpCeiling = settings().pvpCeiling == true })
@@ -361,17 +361,18 @@ local function finish(s)
   if HPI.OnInspectData then HPI:OnInspectData(s.key) end
 end
 
- 
+
 local function guardedRead(fn, ...)
   local ok, err = pcall(fn, ...)
   if not ok then
+    if HPI.CaptureError then pcall(HPI.CaptureError, "inspect read", err) end
     Q.readErrors = (Q.readErrors or 0) + 1
     if not Q.readError then Q.readError = HPI.IsSecret(err) and "unreadable inspect error" or tostring(err) end
   end
 end
 local function finishRead(s)
   guardedRead(finish, s)
-   
+
   s.done = true
   if Q.inflight == s then Q.inflight = nil end
   if Q.sessions[s.guid] == s then Q.sessions[s.guid] = nil end
@@ -381,7 +382,7 @@ local function expired(s, now)
 end
 local function startReads(s)
   s.items, s.present, s.nilCount, s.reads = {}, {}, {}, 0
-  if HPI.InspectWake then HPI.InspectWake() end  
+  if HPI.InspectWake then HPI.InspectWake() end
   for i, delay in ipairs(READS) do
     local final = i == #READS
     if delay == 0 then guardedRead(doRead, s, final)
@@ -395,7 +396,7 @@ local function startReads(s)
   end
 end
 
- 
+
 function HPI.OnInspectReady(guid)
   if type(guid) ~= "string" or HPI.IsSecret(guid) or not HPI.db then return end
   local s = Q.inflight
@@ -428,7 +429,7 @@ function HPI.OnInspectHonor()
   for _, s in pairs(Q.sessions) do mark(s) end
 end
 
- 
+
 function HPI.OnCombatStart()
   local s = Q.inflight
   if not s then return end
@@ -439,7 +440,7 @@ local function timeout(s, now)
   Q.inflight = nil
   s.done = true
   Q.failed[s.guid] = now
-   
+
   local unit = HPI.FindUnit(s.guid)
   if fast() and (not unit or not inRange(unit)) then Q.waste = Q.waste + 1; return end
   Q.lastDrop = { t = HPI.Now(), gap = Q.gap }
@@ -464,12 +465,12 @@ end
 function HPI.OnMouseover()
   local g = HPI.Plain(HPI.Safe(UnitGUID, "mouseover"), "string")
   Q.mo = g and { guid = g, t = clock() } or nil
-  if Q.mo and HPI.InspectWake then HPI.InspectWake() end  
+  if Q.mo and HPI.InspectWake then HPI.InspectWake() end
 end
 
- 
- 
- 
+
+
+
 function HPI.InspectGroupSweep(force)
   if not HPI.db then return end
   local raid = HPI.Safe(IsInRaid) == true
@@ -481,10 +482,10 @@ function HPI.InspectGroupSweep(force)
   if not force and Q.lastGroup and now - Q.lastGroup < GROUP_EVERY then return end
   if inCombat() or HPI.InspectFrameShown() or HPI.Safe(UnitIsDeadOrGhost, "player") == true or
     HPI.Safe(UnitOnTaxi, "player") == true then
-    Q.groupNeeded = math.max(Q.groupNeeded or 0, 1)  
+    Q.groupNeeded = math.max(Q.groupNeeded or 0, 1)
     return
   end
-  Q.lastGroup = now  
+  Q.lastGroup = now
   local out, needed = {}, 0
   local players, wall, me = HPI.db.players, HPI.Now(), HPI.PlayerGUID()
   local minFresh = HPI.InspectFreshMin and HPI.InspectFreshMin() or tonumber(settings().inspectFreshMin) or 300
@@ -508,7 +509,7 @@ function HPI.InspectGroupSweep(force)
         end
       end
     elseif not guid and HPI.Safe(UnitExists, tok) == true then
-      needed = needed + 1  
+      needed = needed + 1
     end
   end
   Q.groupNeeded = needed
@@ -519,7 +520,7 @@ function HPI.InspectGroupSweep(force)
     if queued >= GROUP_KEEP then break end
     local ok = HPI.Enqueue(c.tok, 3, true)
     if ok then
-      queued = 0  
+      queued = 0
       for _, e in ipairs(Q.list) do if e.prio == 3 then queued = queued + 1 end end
     end
   end
@@ -530,11 +531,11 @@ function HPI.OnGroupRoster()
   if HPI.InspectWake then HPI.InspectWake() end
 end
 
- 
+
 local function candidates(now)
   local out, seen = {}, { 0, 0, 0, 0, 0, 0 }
   local players = HPI.db and HPI.db.players or {}
-  local minFresh = HPI.InspectFreshMin and HPI.InspectFreshMin() or tonumber(settings().inspectFreshMin) or 300  
+  local minFresh = HPI.InspectFreshMin and HPI.InspectFreshMin() or tonumber(settings().inspectFreshMin) or 300
   local wall = HPI.Now()
   for i = 1, 40 do
     local tok = "nameplate" .. i
@@ -562,10 +563,10 @@ local function backgroundScan(now)
   local st = settings()
   local quick = fast()
   if not st.backgroundScan or now - Q.lastBg < (quick and BG_FAST or BG_EVERY) then return end
-  if HPI.CityPaused and HPI.CityPaused() then return end  
+  if HPI.CityPaused and HPI.CityPaused() then return end
   if not st.scanInRestArea and HPI.Safe(IsResting) ~= false then return end
   for _, e in ipairs(Q.list) do if e.prio <= 3 then return end end
-   
+
   for i = #Q.list, 1, -1 do
     local e = Q.list[i]
     if e.prio >= 4 then
@@ -587,13 +588,13 @@ local function backgroundScan(now)
   end
 end
 
- 
- 
+
+
 function HPI.InspectIdle()
   if Q.inflight or #Q.list > 0 or Q.mo then return false end
   local st = settings()
   if st.autoInspectGroup and (Q.groupNeeded or 0) > 0 then return false end
-  if next(Q.sessions) then return false end  
+  if next(Q.sessions) then return false end
   if not st.backgroundScan then return true end
   if HPI.CityPaused and HPI.CityPaused() then return true end
   if not st.scanInRestArea and HPI.Safe(IsResting) ~= false then return true end
@@ -614,7 +615,7 @@ function HPI.InspectTick()
       local p = HPI.db.players[e.key]
       local tier, it = HPI.InspectTier(p, e.lvl, HPI.Now())
       local minFresh = HPI.InspectFreshMin and HPI.InspectFreshMin() or tonumber(settings().inspectFreshMin) or 300
-      drop = tier >= 5 and it and HPI.Now() - it < minFresh  
+      drop = tier >= 5 and it and HPI.Now() - it < minFresh
       if not drop then
         local u = settings().autoInspectGroup and HPI.FindUnit(e.guid)
         drop = not u or not inRange(u)
@@ -640,7 +641,7 @@ function HPI.InspectTick()
   end
 end
 
- 
+
 function HPI.NoteNotify() Q.lastNotify = clock() end
 
 function HPI.QueueStatus()
@@ -654,8 +655,8 @@ function HPI.QueueStatus()
   return out
 end
 
- 
- 
+
+
 function HPI.QueueStats(now)
   now = now or clock()
   local n, n60, first = 0, 0, nil
@@ -674,7 +675,7 @@ function HPI.QueueStats(now)
     todo = s[3] + s[4], fresh = s[5] + s[6], wasted = Q.waste, fast = fast(), gap = Q.gap }
 end
 
- 
+
 function HPI.QueueLine(now)
   local st = HPI.QueueStats(now)
   local line = string.format("Inspect %.1f/min, level 60s to read %d, others %d, waiting %d, gap %.1f s%s", st.perMin,

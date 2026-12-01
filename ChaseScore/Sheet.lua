@@ -1,19 +1,19 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then return end
@@ -22,11 +22,11 @@ local SH = { W = 690, H = 520, HEAD = 64, PVP_H = 24, SLOT = 37, STEP = 41, TOP 
   MODEL_W = 262, RIGHT_X = 322, STATS_X = 368, STATS_W = 310, TAB_H = 24, SNAP_Y = -384, SNAP_W = 64, SNAP_GAP = 3,
   SNAP_MAX = 9, OUTFIT_W = 64, OUTFIT_MAX = 3, ROW_H = 17, HEAD_H = 20, ICON = 128, CHART_W = 290, CHART_H = 44,
   CHANGES = 3, LEVELS = 6, LEVEL_NEAR = 2 * 86400 }
- 
- 
- 
+
+
+
 HPI.SHEET = SH
- 
+
 SH.BASE_H = SH.H
 SH.STRIP_GAP = 4
 SH.LEFT = { 1, 2, 3, 15, 5, 4, 19, 9 }
@@ -35,25 +35,25 @@ SH.BOTTOM = { 16, 17, 18 }
 SH.MODEL_H = 8 * SH.STEP - (SH.STEP - SH.SLOT)
 SH.BOTTOM_Y = -(SH.TOP + 8 * SH.STEP) - 2
 SH.BOTTOM_X = SH.MODEL_X + math.floor(SH.MODEL_W / 2) - math.floor((3 * SH.SLOT + 2 * 8) / 2)
-SH.STATS_H = SH.MODEL_H + SH.STEP + 3 - SH.TAB_H  
- 
- 
- 
+SH.STATS_H = SH.MODEL_H + SH.STEP + 3 - SH.TAB_H
+
+
+
 SH.INNER = { { "gear", "Gear", 40 }, { "over", "Over time", 60 }, { "talents", "Talents", 50 }, { "notes", "Notes", 44 },
-  { "specs", "Collection", 70 },  
-  { "why", "Why", 34 } }  
- 
- 
- 
- 
+  { "specs", "Collection", 70 },
+  { "why", "Why", 34 } }
+
+
+
+
 SH.GENERAL = { { key = "ilvl", label = "Item level" }, { key = "points", label = HPI.BRAND },
   { key = "ench", label = "Enchanted" } }
 SH.SECTION = { primary = "Primary Attributes", spell = "Spell", melee = "Melee and ranged", def = "Defenses",
   res = "Resistances" }
 SH.CASTER = { MAGE = true, PRIEST = true, WARLOCK = true }
 SH.CASTER_SPEC = { Balance = true, Restoration = true, Elemental = true, Holy = true }
-SH.WHEEL = 3  
- 
+SH.WHEEL = 3
+
 SH.SLOTS = {
   [1] = { "HeadSlot", "Head", "Head" }, [2] = { "NeckSlot", "Neck", "Neck" },
   [3] = { "ShoulderSlot", "Shoulder", "Shoulder" }, [4] = { "ShirtSlot", "Shirt", "Shirt" },
@@ -69,12 +69,12 @@ SH.QUALITY = { [0] = "9d9d9d", [1] = "ffffff", [2] = "1eff00", [3] = "0070dd", [
   [6] = "e6cc80", [7] = "00ccff" }
 SH.RACE_ID = { Human = 1, Orc = 2, Dwarf = 3, NightElf = 4, Scourge = 5, Undead = 5, Tauren = 6, Gnome = 7, Troll = 8,
   Goblin = 9, BloodElf = 10, Draenei = 11 }
- 
-local DRESS = { 1, 3, 15, 5, 4, 19, 9, 10, 6, 7, 8, 18, 17, 16 }  
+
+local DRESS = { 1, 3, 15, 5, 4, 19, 9, 10, 6, 7, 8, 18, 17, 16 }
 local BASE_ENCH = { [5] = true, [8] = true, [9] = true, [10] = true, [15] = true, [16] = true }
 local SIGHT = { "target", "mouseover", "focus", "party1", "party2", "party3", "party4" }
 for i = 1, 40 do SIGHT[#SIGHT + 1] = "raid" .. i end
- 
+
 for i = 1, 40 do SIGHT[#SIGHT + 1] = "nameplate" .. i end
 
 local B = HPI.BOARD or {}
@@ -93,7 +93,7 @@ local function has(obj, name)
   return ok and type(v) == "function"
 end
 
- 
+
 local function snapLabel(t)
   if HPI.DayText then
     local ok, s = pcall(HPI.DayText, t)
@@ -107,11 +107,11 @@ local function snapLabel(t)
 end
 HPI.SheetSnapLabel = snapLabel
 
- 
- 
- 
- 
- 
+
+
+
+
+
 local function plainLevel(v) return plainNum(v) and v >= 1 and v <= 100 and v == math.floor(v) and v or nil end
 function HPI.SheetLevelNear(db, key, t, window)
   if not plainNum(t) then return nil end
@@ -133,7 +133,7 @@ function HPI.SheetLevelNear(db, key, t, window)
   for _, o in ipairs(type(ol) == "table" and ol or {}) do if type(o) == "table" then try(o.last, o.level) end end
   return best, bestDt
 end
- 
+
 function HPI.SheetLevelOf(db, key, t, stored)
   local lv = plainLevel(stored)
   if lv then return lv, "stored" end
@@ -150,7 +150,7 @@ local function dayTime(t)
   return (s:gsub("^0", ""))
 end
 HPI.SheetDayTime = dayTime
- 
+
 function HPI.SheetLevelTip(level, how, t, dt)
   local seen = plainNum(t) and t > 0 and (", seen " .. dayTime(t)) or ""
   if not plainLevel(level) then return "Level not recorded for this gear" .. seen end
@@ -161,7 +161,7 @@ function HPI.SheetLevelTip(level, how, t, dt)
   end
   return s
 end
- 
+
 function HPI.SheetLevelList(db, key, n)
   local series = HPI.SnapSeries and HPI.SnapSeries(db, key) or {}
   local out = {}
@@ -173,7 +173,7 @@ function HPI.SheetLevelList(db, key, n)
   return out
 end
 
- 
+
 function HPI.SheetSnapButtons(list)
   local out = { { label = "Now", index = 0 } }
   local marks = type(list) == "table" and type(list.marks) == "table" and list.marks or {}
@@ -187,7 +187,7 @@ function HPI.SheetSnapButtons(list)
   return out
 end
 
- 
+
 local function suffixOf(link)
   local body = type(link) == "string" and link:match("item:([%-%d:]+)")
   if not body then return "" end
@@ -199,7 +199,7 @@ local function suffixOf(link)
   return ""
 end
 
- 
+
 function HPI.SheetDiff(a, b)
   local out = {}
   for slot = 1, 19 do
@@ -214,9 +214,9 @@ function HPI.SheetDiff(a, b)
   return out
 end
 
- 
- 
- 
+
+
+
 local OPT_SLOT = { [1] = "head", [3] = "shoulder", [7] = "legs" }
 function HPI.SheetWantsEnchant(class, slot, it, level)
   if type(it) ~= "table" then return false end
@@ -234,13 +234,13 @@ end
 
 local function signed(v, fmt) return (v > 0 and "+" or "-") .. fmt(math.abs(v)) end
 
- 
- 
- 
+
+
+
 function HPI.SheetStatList(nums, base, rank, class, spec)
   nums = nums or {}
   local list = {}
-   
+
   local dash = nums.reading and "..." or "-"
   local function d(a, b, fmt, min)
     if not base or not plainNum(a) or not plainNum(b) then return "" end
@@ -253,10 +253,10 @@ function HPI.SheetStatList(nums, base, rank, class, spec)
     delta = d(base and base.ilvl, nums.ilvl, HPI.IlvlText, 0.05) }
   gen.points = { value = plainNum(nums.points) and HPI.Thousands(nums.points) or dash,
     delta = d(base and base.points, nums.points, HPI.Thousands) }
-   
+
   if plainNum(nums.points) and not nums.guessed and HPI.RatScoreHexFor then
     local okh, h, pct = pcall(HPI.RatScoreHexFor, nums.points, class, spec or nums.spec)
-    if okh and type(h) == "string" and pct then gen.points.vhex = h end  
+    if okh and type(h) == "string" and pct then gen.points.vhex = h end
   end
   gen.rank = { value = "", delta = "" }
   if plainNum(nums.x) and plainNum(nums.y) and nums.y > 0 then
@@ -299,18 +299,18 @@ function HPI.SheetStatList(nums, base, rank, class, spec)
   return list
 end
 
- 
+
 local totalsCache = {}
 
 local function cardNums(card)
   if type(card) ~= "table" then return nil end
   return { ilvl = card.ilvl, ilvlPartial = card.ilvlPartial, points = card.points, x = card.x, y = card.y,
-    raw = card.raw, bis = card.bis,  
+    raw = card.raw, bis = card.bis,
     spec = card.spec, guessed = card.guessed,
     totals = (not card.partial) and (HPI.ShowTotals and HPI.ShowTotals(card) or card.totals) or nil }
 end
 
- 
+
 local function snapTotals(key, class, snap, items)
   local ck = tostring(key) .. ":" .. tostring(snap.t)
   if totalsCache[ck] then return totalsCache[ck] end
@@ -322,7 +322,7 @@ local function snapTotals(key, class, snap, items)
     inspect = { t = snap.t, level = snap.level, items = items, present = present, empty = empty } }
   local ok, card = pcall(HPI.BuildCard, rec, HPI.ReadRawStats, HPI.EnchantCounted())
   if not ok or type(card) ~= "table" or card.partial then return nil end
-  local shown = HPI.ShowTotals and HPI.ShowTotals(card) or card.totals  
+  local shown = HPI.ShowTotals and HPI.ShowTotals(card) or card.totals
   totalsCache[ck] = shown
   return shown
 end
@@ -355,7 +355,7 @@ end
 
 local function rankWords(class, spec, guid, value, key)
   if not (HPI.RankIn and HPI.RecIdx and plainNum(value) and class and spec) then return nil end
-   
+
   local ok, r, n = pcall(HPI.RankIn, HPI.RecIdx, class, spec, guid or key, value, key)
   if not ok or not plainNum(r) or not plainNum(n) then return nil end
   local label = HPI.SpecLabel(class, spec)
@@ -363,18 +363,18 @@ local function rankWords(class, spec, guid, value, key)
   return HPI.Ordinal(r) .. " of " .. n .. " " .. label .. "s", r, n, label
 end
 
- 
- 
- 
- 
- 
- 
- 
-HPI.SHEET_READ_AT = { 0.5, 1.5, 3, 6, 12 }  
+
+
+
+
+
+
+
+HPI.SHEET_READ_AT = { 0.5, 1.5, 3, 6, 12 }
 local reading = { key = nil, gen = 0, n = 0, failed = {} }
 local refreshing = false
 
- 
+
 function HPI.SheetInspectWhole(insp)
   if type(insp) ~= "table" or type(insp.items) ~= "table" then return false end
   local present, empty = insp.present or {}, insp.empty or {}
@@ -418,7 +418,7 @@ tryRead = function(key, gen)
       card.made = HPI.Now()
       p.pts = card
       reading.key = nil
-      if HPI.OnCard then pcall(HPI.OnCard, key) end  
+      if HPI.OnCard then pcall(HPI.OnCard, key) end
       if HPI.SheetKey and HPI.SheetKey() == key and HPI.SheetRefresh then HPI.SheetRefresh() end
       return
     end
@@ -436,7 +436,7 @@ local function startReading(st)
   nextTry(st.key, reading.gen)
 end
 
- 
+
 local function nowState(key)
   local st = { key = key, own = HPI.OwnKey ~= nil and key == HPI.OwnKey() }
   st.list = snapList(key)
@@ -451,16 +451,16 @@ local function nowState(key)
     st.guid = HPI.PlayerGUID()
     st.unit = "player"
     local g = HPI.Plain(HPI.Safe(GetGuildInfo, "player"), "string")
-    st.guild = g ~= "" and g or nil  
+    st.guild = g ~= "" and g or nil
     local _, race = HPI.Safe(UnitRace, "player")
     st.race, st.sex = HPI.Plain(race, "string"), HPI.Plain(HPI.Safe(UnitSex, "player"), "number")
   else
     local p = HPI.db and HPI.db.players and HPI.db.players[key]
     if type(p) ~= "table" then return nil end
     st.p = p
-    st.name, st.class, st.level, st.guid = HPI.FullName(p) or p.name, p.class, p.level, p.guid  
-    st.guild = type(p.guild) == "string" and p.guild ~= "" and p.guild or nil  
-     
+    st.name, st.class, st.level, st.guid = HPI.FullName(p) or p.name, p.class, p.level, p.guid
+    st.guild = type(p.guild) == "string" and p.guild ~= "" and p.guild or nil
+
     if not (p.race and p.sex) and HPI.GuidRace then pcall(HPI.GuidRace, p) end
     st.race, st.sex, st.src, st.by = p.race, p.sex, p.src, p.by
     if type(p.inspect) == "table" and type(p.inspect.items) == "table" then
@@ -468,8 +468,8 @@ local function nowState(key)
       st.level = st.level or p.inspect.level
       local ok, card = pcall(HPI.CardFor, p, HPI.CardOpts())
       st.card = ok and card or nil
-       
-       
+
+
       if type(st.card) == "table" and st.card.partial and type(st.card.need) == "table" and st.card.need[1] and
         HPI.SheetInspectWhole(p.inspect) then
         st.reading = true
@@ -482,8 +482,8 @@ local function nowState(key)
     end
     st.unit = inSight(p.guid)
   end
-   
-   
+
+
   st.util = {}
   local srcRec = st.own and (HPI.OwnRecord and HPI.OwnRecord()) or st.p
   if HPI.BestInspect and type(srcRec) == "table" and type(srcRec.inspect) == "table" then
@@ -515,7 +515,7 @@ local function changedFor(key, mark, cur, oldItems, nowItems)
       end
     end
   end
-   
+
   if HPI.SnapDiff and type(cur) == "table" then
     local ok, d = pcall(HPI.SnapDiff, mark, cur)
     if ok and type(d) == "table" and type(d.changed) == "table" then
@@ -527,7 +527,7 @@ local function changedFor(key, mark, cur, oldItems, nowItems)
   return HPI.SheetDiff(oldItems, nowItems)
 end
 
- 
+
 local sheet, model, modelOK
 local view = { key = nil, pick = 0, id = 0 }
 
@@ -538,7 +538,7 @@ local function fs(parent, template, justify)
   pcall(f.SetWordWrap, f, false)
   return f
 end
- 
+
 local function edges(f, layer, size, outset, c)
   local out = {}
   for i = 1, 4 do out[i] = solid(f:CreateTexture(nil, layer), c) end
@@ -584,8 +584,8 @@ local function slotEnter(b)
     GameTooltip:Show()
   end)
 end
- 
- 
+
+
 local function slotClick(b)
   if not b.tipLink then return end
   local mod = HPI.Safe(IsModifiedClick, "CHATLINK") == true or HPI.Safe(IsShiftKeyDown) == true
@@ -617,8 +617,8 @@ local function makeSlot(parent, slot, x, y)
   b:SetScript("OnEnter", slotEnter)
   b:SetScript("OnLeave", function() if GameTooltip then pcall(GameTooltip.Hide, GameTooltip) end end)
   b:SetScript("OnClick", slotClick)
-   
-   
+
+
   if HPI.Hoverable then HPI.Hoverable(b, nil, nil, nil, { hint = false }) end
   return b
 end
@@ -647,8 +647,8 @@ local function snapButton(parent, i)
     end)
   end)
   b:SetScript("OnLeave", function() if GameTooltip then pcall(GameTooltip.Hide, GameTooltip) end end)
-   
-   
+
+
   if HPI.Hoverable then
     HPI.Hoverable(b, function(self) return (self.tip and self.tip[1]) or self.hoverTitle end,
       function(self) local out = {}
@@ -659,8 +659,8 @@ local function snapButton(parent, i)
   return b
 end
 
- 
- 
+
+
 local function headWidget(p)
   local w = { head = true }
   w.band = solid(p:CreateTexture(nil, "ARTWORK"), BAND)
@@ -676,13 +676,13 @@ local function rowWidget(p)
   w.value:SetWidth(100)
   w.delta = fs(p, "GameFontHighlightSmall", "RIGHT")
   w.delta:SetWidth(44)
-   
+
   if HPI.Hoverable then
     w.hit = CreateFrame("Frame", nil, p)
     w.hit:SetHeight(SH.ROW_H)
     HPI.Hoverable(w.hit, function(f) return f.entry and f.entry.tipTitle end,
       function(f) return f.entry and f.entry.tipLines end, nil, { hint = false })
-     
+
     local function click(f)
       local k = f.entry and f.entry.key
       if k and view.key and HPI.ShowStatSources and HPI.SrcClickable and HPI.SrcClickable(k) then
@@ -770,7 +770,7 @@ local function makeStats(parent)
   return p, p.entries
 end
 
- 
+
 local function innerTab(name)
   view.inner = name
   if HPI.BoardDB then HPI.BoardDB().cardTab = name end
@@ -798,7 +798,7 @@ local function create(win)
   bl:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -SH.HEAD + 3)
   bl:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -SH.HEAD + 3)
   bl:SetHeight(1)
-   
+
   f.rankMain = fs(f, "GameFontNormalLarge", "LEFT")
   f.rankMain:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -8)
   f.rankTop = fs(f, "GameFontHighlight", "LEFT")
@@ -807,7 +807,7 @@ local function create(win)
   f.rankMove:SetPoint("LEFT", f.rankTop, "RIGHT", 10, 0)
   f.rankIlvl = fs(f, "GameFontDisableSmall", "LEFT")
   f.rankIlvl:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -45)
-   
+
   f.title = fs(f, "GameFontNormalLarge", "CENTER")
   f.title:SetPoint("TOP", f, "TOP", 40, -6)
   f.guild = fs(f, "GameFontHighlightSmall", "CENTER")
@@ -819,19 +819,19 @@ local function create(win)
   f.spec:SetPoint("TOP", f, "TOP", 40, -49)
   f.when = fs(f, "GameFontDisableSmall", "RIGHT")
   f.when:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -46)
-   
+
   f.stars = fs(f, "GameFontNormalSmall", "RIGHT")
   f.stars:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -32)
-   
-   
+
+
   f.seenBy = fs(f, "GameFontDisableSmall", "RIGHT")
   f.seenBy:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -33)
-   
+
   local sh = CreateFrame("Frame", nil, f)
   sh:SetSize(240, 28)
   sh:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -31)
   if sh.EnableMouse then sh:EnableMouse(true) end
-  if sh.SetPropagateMouseClicks then pcall(sh.SetPropagateMouseClicks, sh, true) end  
+  if sh.SetPropagateMouseClicks then pcall(sh.SetPropagateMouseClicks, sh, true) end
   sh:SetScript("OnEnter", function(self)
     local tips = view.seenTips
     if not GameTooltip or type(tips) ~= "table" or #tips == 0 then return end
@@ -844,7 +844,7 @@ local function create(win)
   end)
   sh:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   f.seenHover = sh
-   
+
   local fold = CreateFrame("Button", nil, f)
   fold:SetSize(24, 24)
   fold:SetPoint("TOPRIGHT", f, "TOPRIGHT", -30, -3)
@@ -858,11 +858,14 @@ local function create(win)
       GameTooltip:AddLine("Fold the card away", 1, 1, 1); GameTooltip:Show() end)
   end)
   fold:SetScript("OnLeave", function() if GameTooltip then pcall(GameTooltip.Hide, GameTooltip) end end)
-   
+
   if HPI.Hoverable then HPI.Hoverable(fold, "Fold the card away", nil, nil, { hint = false, anchor = "ANCHOR_BOTTOM" }) end
   f.fold = fold
+  f.feedback = HPI.UIChip(f, "Feedback / Bug", 110, 20, function() HPI.FeedbackOpen("bug") end)
+  f.feedback:SetPoint("TOPRIGHT", f, "TOPRIGHT", -60, -4)
+  f.title:SetWidth(240)
 
-   
+
   local pv = CreateFrame("Frame", nil, f)
   pv:SetSize(SH.W - 24, SH.PVP_H - 4)
   pv:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -SH.HEAD)
@@ -870,7 +873,7 @@ local function create(win)
   pv.season = fs(pv, "GameFontNormalSmall", "LEFT"); pv.season:SetPoint("LEFT", pv, "LEFT", 6, 0)
   pv.badge = pv:CreateTexture(nil, "ARTWORK"); pv.badge:SetSize(16, 16); pv.badge:SetPoint("LEFT", pv, "LEFT", 70, 0)
   pv.title = fs(pv, "GameFontHighlightSmall", "LEFT"); pv.title:SetPoint("LEFT", pv, "LEFT", 90, 0)
-   
+
   pv.hover = CreateFrame("Frame", nil, pv); pv.hover:SetSize(180, SH.PVP_H - 4)
   pv.hover:SetPoint("LEFT", pv, "LEFT", 68, 0)
   pcall(pv.hover.EnableMouse, pv.hover, true)
@@ -896,7 +899,7 @@ local function create(win)
   pv:Hide()
   f.pvp = pv
 
-   
+
   local body = CreateFrame("Frame", nil, f)
   body:SetSize(SH.W, SH.H - SH.HEAD)
   body:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -SH.HEAD)
@@ -925,7 +928,7 @@ local function create(win)
   for i, slot in ipairs(SH.BOTTOM) do
     f.slots[slot] = makeSlot(body, slot, SH.BOTTOM_X + (i - 1) * (SH.SLOT + 8), SH.BOTTOM_Y)
   end
-   
+
   f.innerTabs = {}
   local tx = SH.STATS_X
   for _, t in ipairs(SH.INNER) do
@@ -949,19 +952,19 @@ local function create(win)
   f.talents = panel()
   f.notes = panel()
   if HPI.NotesBuild then pcall(HPI.NotesBuild, f.notes, SH.STATS_W, SH.STATS_H) end
-   
-   
+
+
   f.why = panel()
   f.why:ClearAllPoints()
   f.why:SetSize(SH.W - 2 * SH.LEFT_X, SH.STATS_H)
   f.why:SetPoint("TOPLEFT", body, "TOPLEFT", SH.LEFT_X, -SH.TOP - SH.TAB_H)
-   
+
   f.specs = panel()
   f.specs:ClearAllPoints()
   f.specs:SetSize(SH.W - 2 * SH.LEFT_X, SH.STATS_H)
   f.specs:SetPoint("TOPLEFT", body, "TOPLEFT", SH.LEFT_X, -SH.TOP - SH.TAB_H)
 
-   
+
   f.snapButtons = {}
   for i = 1, SH.SNAP_MAX do f.snapButtons[i] = snapButton(body, i) end
   f.outfitButtons = {}
@@ -978,15 +981,15 @@ local function create(win)
   f:Hide()
 end
 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
 SH.BASE_DISPLAY = { [1] = { 49, 50 }, [2] = { 51, 52 }, [3] = { 53, 54 }, [4] = { 55, 56 }, [5] = { 57, 58 },
   [6] = { 59, 60 }, [7] = { 1563, 1564 }, [8] = { 1478, 1479 } }
 local turning
@@ -1017,8 +1020,8 @@ local function ensureModel()
   return m
 end
 
- 
- 
+
+
 local HAND = { [16] = "MAINHANDSLOT", [17] = "SECONDARYHANDSLOT" }
 local function dress(m, items)
   if has(m, "Undress") then m:Undress() end
@@ -1050,9 +1053,9 @@ local function step(kind, m, need, fn)
   return true
 end
 
- 
- 
- 
+
+
+
 local MODEL_API = { "SetUnit", "SetCustomRace", "SetDisplayInfo", "SetCreature", "TryOn", "Undress", "Dress",
   "SetItemTransmogInfo", "SetModelByUnit", "SetPlayerModelFromGlues", "GetModelFileID", "RefreshUnit" }
 local apiProbed
@@ -1091,10 +1094,10 @@ local function showModel(st, items, older)
       m:SetCustomRace(raceId, st.sex - 2)
       dress(m, items)
     end) then ended, dressed = "customRace", true
-     
-     
-     
-     
+
+
+
+
     elseif raceId and sexOK and me.race == st.race and me.sex == st.sex and
       step("modelOwnDressed", m, { "SetUnit", "TryOn" }, function()
         m:SetUnit("player")
@@ -1129,13 +1132,13 @@ local function showModel(st, items, older)
   return ended, shown
 end
 
- 
+
 local function paintSlots(class, items, changed, level)
   for slot, b in pairs(sheet.slots) do
     local it = items and items[slot]
     if type(it) == "table" then
-       
-       
+
+
       b.link = type(it.link) == "string" and HPI.ChatLinkFor(it.link) or false
       b.tipLink = b.link or (type(it.link) == "string" and (HPI.ItemString(it.link) or it.link)) or false
       b.icon:SetTexture(itemIcon(it))
@@ -1157,7 +1160,7 @@ local function paintSlots(class, items, changed, level)
   end
 end
 
- 
+
 function HPI.SheetRowTip(key, label, nums, class, spec)
   nums = nums or {}
   local L = HPI.SpecLabel(class, spec)
@@ -1188,7 +1191,7 @@ end
 local function paintStats(nums, base, rank, class, spec)
   local p = sheet.stats
   local list = HPI.SheetStatList(nums, base, rank, class, spec)
-   
+
   if HPI.SheetUtilRows then
     local okU, rows = pcall(HPI.SheetUtilRows, view.pin21Util)
     if okU and type(rows) == "table" then for _, r in ipairs(rows) do list[#list + 1] = r end end
@@ -1196,12 +1199,12 @@ local function paintStats(nums, base, rank, class, spec)
   local entries = {}
   for i, r in ipairs(list) do
     entries[i] = { key = r.key or false, head = r.head and true or false, text = r.head or r.label,
-      valueText = r.vhex and r.value and hex(r.value, r.vhex) or r.value,  
+      valueText = r.vhex and r.value and hex(r.value, r.vhex) or r.value,
       deltaText = r.delta, wide = r.wide, shownNow = true }
     if not r.head and r.key then
       local ok, title, lines = pcall(HPI.SheetRowTip, r.key, r.label, nums, class, spec)
       if ok then entries[i].tipTitle, entries[i].tipLines = title, lines end
-       
+
       if HPI.SrcClickable and HPI.SrcClickable(r.key) then
         entries[i].tipTitle = entries[i].tipTitle or r.label
         local tl = {}
@@ -1214,13 +1217,13 @@ local function paintStats(nums, base, rank, class, spec)
   end
   p.entries = entries
   sheet.statRows = entries
-  if view.statsKey ~= view.key then p.scroll = 0 end  
+  if view.statsKey ~= view.key then p.scroll = 0 end
   view.statsKey = view.key
   layoutStats(p)
   if (p.scroll or 0) > p.maxScroll then p.scroll = p.maxScroll; layoutStats(p) end
 end
 
- 
+
 local function paintBadge(st)
   local f = sheet
   local b
@@ -1242,7 +1245,7 @@ local function paintBadge(st)
   else
     f.rankMain:SetText(hex("Not ranked yet", GREY))
     local why = "Needs a full look at the gear"
-    if st.reading then  
+    if st.reading then
       why = HPI.SheetReadFailed(st.key) and "Some items have not loaded yet" or "Reading their gear"
     elseif st.nums.guessed then why = "Spec not known yet" end
     f.rankTop:SetText(hex(why, GREY))
@@ -1251,17 +1254,17 @@ local function paintBadge(st)
   end
 end
 
- 
- 
- 
- 
+
+
+
+
 function HPI.SheetPvpWords(h, faction, gear)
   local nowN = type(gear) == "table" and type(gear.now) == "table" and #gear.now or 0
   if type(h) ~= "table" then h = {} end
   if not (plainNum(h.season) or plainNum(h.points) or plainNum(h.todayHK) or nowN > 0) then return nil end
   local w = {}
   w.season = plainNum(h.season) and ("Season " .. h.season) or ""
-   
+
   local n = HPI.PvpRank and HPI.PvpRank(h.rank)
   if n then
     local title
@@ -1269,7 +1272,7 @@ function HPI.SheetPvpWords(h, faction, gear)
     if not title then title = HPI.Plain(HPI.Safe(GetPVPRankInfo, n + 4, faction), "string") end
     w.title = "Rank " .. n .. ((title and title ~= "") and (" - " .. title) or "")
     w.badge = string.format("Interface\\PvPRankBadges\\PvPRank%02d", n)
-     
+
     w.impressive = HPI.PvpImpressive and HPI.PvpImpressive(n) or false
     w.hover = { ((title and title ~= "") and title or ("Rank " .. n)) .. ", rank " .. n .. " of 14" }
     if w.impressive then w.hover[2] = "One of the top PvP ranks" end
@@ -1314,7 +1317,7 @@ local function paintPvp(st)
   return SH.PVP_H
 end
 
- 
+
 local function overWidgets(pnl)
   if rawget(pnl, "built") then return pnl end
   pnl.built = true
@@ -1336,7 +1339,7 @@ local function overWidgets(pnl)
   pnl.rText = pnl:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   pnl.rText:SetJustifyH("LEFT"); pnl.rText:SetJustifyV("TOP")
   pnl.rText:SetPoint("TOPLEFT", pnl, "TOPLEFT", 10, -176); pnl.rText:SetWidth(140)
-   
+
   pnl.lHead = fs(pnl, "GameFontNormal", "LEFT"); pnl.lHead:SetPoint("TOPLEFT", pnl, "TOPLEFT", 160, -160)
   pnl.lHead:SetText("Level"); pnl.lHead:SetTextColor(1, 0.82, 0)
   pnl.lCols = {}
@@ -1356,15 +1359,15 @@ local function overWidgets(pnl)
   end
   pnl.sum = fs(pnl, "GameFontDisableSmall", "LEFT"); pnl.sum:SetPoint("BOTTOMLEFT", pnl, "BOTTOMLEFT", 10, 6)
   pnl.sum:SetWidth(SH.CHART_W)
-   
+
   pnl.talNote = fs(pnl, "GameFontHighlightSmall", "RIGHT"); pnl.talNote:SetPoint("TOPRIGHT", pnl, "TOPRIGHT", -10, -214)
   pnl.talNote:SetTextColor(0.78, 0.78, 0.8)
   return pnl
 end
 
- 
- 
- 
+
+
+
 function HPI.SheetSeenTips(p, ls, now)
   local out = {}
   if type(ls) ~= "table" then return out end
@@ -1387,9 +1390,9 @@ function HPI.SheetSeenTips(p, ls, now)
   return out
 end
 
- 
- 
- 
+
+
+
 function HPI.SheetTalentNote(list)
   local marks = type(list) == "table" and type(list.marks) == "table" and list.marks or {}
   local seq = {}
@@ -1422,7 +1425,7 @@ local function paintOver(st)
   else pnl.one:Hide() end
   pnl.pNote:SetText(HPI.HistBreakText and HPI.HistBreakText(h) and "the line restarts at a spec change" or "")
   pnl.rText:SetText(HPI.HistRankSteps and HPI.HistRankSteps(h.rank, st.rk) or "No rank stored yet.")
-   
+
   local lv = HPI.SheetLevelList(HPI.db, st.key, SH.LEVELS)
   if #lv == 0 then lv = { "No snapshot yet" } end
   local col1, col2 = {}, {}
@@ -1434,7 +1437,7 @@ local function paintOver(st)
     l:SetText(c and HPI.HistChangeLine(c) or (i == 1 and "No change seen yet." or ""))
   end
   pnl.sum:SetText(HPI.HistSummary and HPI.HistSummary(h, st.own) or "")
-  pnl.talNote:SetText(HPI.SheetTalentNote(st.list))  
+  pnl.talNote:SetText(HPI.SheetTalentNote(st.list))
 end
 
 local function paintInner(st)
@@ -1444,7 +1447,7 @@ local function paintInner(st)
   for _, name in ipairs({ "over", "talents", "notes", "why", "specs" }) do
     if name == inner then sheet[name]:Show() else sheet[name]:Hide() end
   end
-   
+
   local why = inner == "why" or inner == "specs"
   if why then sheet.stage:Hide() else sheet.stage:Show() end
   for _, b in pairs(sheet.slots) do if why then b:Hide() else b:Show() end end
@@ -1460,8 +1463,8 @@ local function paintInner(st)
   end
 end
 
- 
- 
+
+
 local function outfitsOf(key, nowGear)
   if type(HPI.Outfits) ~= "function" then return {} end
   local ok, list = pcall(HPI.Outfits, HPI.db, key)
@@ -1470,7 +1473,7 @@ local function outfitsOf(key, nowGear)
   for i, o in ipairs(list) do
     if type(o) == "table" and type(o.gear) == "string" and o.gear ~= nowGear and #out < SH.OUTFIT_MAX then
       local word = type(o.kind) == "string" and o.kind or "Gear"
-      local lv, how, dt = HPI.SheetLevelOf(HPI.db, key, o.last, o.level)  
+      local lv, how, dt = HPI.SheetLevelOf(HPI.db, key, o.last, o.level)
       out[#out + 1] = { label = word .. (plainNum(o.ilvl) and (" " .. math.floor(o.ilvl + 0.5)) or "") ..
         HPI.SheetLevelTag(lv), index = "o" .. i, levelTip = HPI.SheetLevelTip(lv, how, o.last, dt),
         snap = { t = plainNum(o.last) and o.last or 0, gear = o.gear, ilvl = o.ilvl, points = o.points, spec = o.spec },
@@ -1480,11 +1483,11 @@ local function outfitsOf(key, nowGear)
   return out
 end
 
- 
- 
- 
- 
- 
+
+
+
+
+
 local STRIPS = {}
 function HPI.CardAddStrip(name, order, fn)
   if type(name) ~= "string" or name == "" or type(fn) ~= "function" then return false end
@@ -1553,9 +1556,9 @@ local function render(st, pickIndex)
     else changed = HPI.SheetDiff(items, st.items) end
   end
   local spec = nums.spec or st.nums.spec
-   
+
   sheet.title:SetText(HPI.BoardColorName and HPI.BoardColorName(st.name or "?", st.class) or tostring(st.name))
-  local gh = st.guild and HPI.GuildHex and HPI.GuildHex(st.guild)  
+  local gh = st.guild and HPI.GuildHex and HPI.GuildHex(st.guild)
   local gm = gh and HPI.GuildMark and HPI.GuildMark(st.guild) or ""
   sheet.guild:SetText(st.guild and (gh and (hex("<" .. st.guild .. ">", gh) .. (gm ~= "" and hex(" " .. gm, "8a8a8a") or "")) or
     ("<" .. st.guild .. ">")) or "")
@@ -1569,16 +1572,16 @@ local function render(st, pickIndex)
   elseif st.src == "sync" and st.by then when = "Shared by " .. tostring(HPI.SenderName and HPI.SenderName(st.by) or st.by)
   elseif st.src == "self" then when = "From their own addon"
   elseif not st.own and plainNum(st.t) then when = "Seen " .. HPI.AgoWords(now - st.t) end
-   
-   
-   
-   
-   
-   
-   
-   
-   
-   
+
+
+
+
+
+
+
+
+
+
   local seenBy = ""
   view.seenTips = false
   if not st.own and pick.index == 0 and not pick.outfit and HPI.LastSeen and HPI.LastSeenAtText then
@@ -1587,7 +1590,7 @@ local function render(st, pickIndex)
     if ls and (ls.zone or st.src == "sync") then
       local line = HPI.LastSeenAtText(ls.zone, ls.sub, ls.t, now, ls.layer)
       if #line > 44 then line = HPI.LastSeenAtText(ls.zone, nil, ls.t, now, ls.layer) end
-       
+
       local byLayer
       if #line > 44 then line, byLayer = HPI.LastSeenAtText(ls.zone, nil, ls.t, now), ls.layer end
       when = line
@@ -1607,7 +1610,7 @@ local function render(st, pickIndex)
       else sheet.stars:SetPoint("TOPRIGHT", sheet, "TOPRIGHT", -12, -32) end
     end
   end
-   
+
   sheet.when:SetText(when)
   if sheet.stars then
     local stars = HPI.CardStarsText and HPI.CardStarsText(st.key, st.own) or ""
@@ -1621,16 +1624,16 @@ local function render(st, pickIndex)
   sheet.stats.deltaHead:SetText(pick.index ~= 0 and "change to now" or "")
   paintSlots(st.class, items, changed, type(st.p) == "table" and type(st.p.inspect) == "table" and st.p.inspect.level or
     (type(st.p) == "table" and st.p.level) or nil)
-   
+
   view.pin21Items, view.pin21Util = items, (pick.index == 0 and st.util) or {}
   view.pin21Own = st.own and true or false
   paintStats(nums, base, nil, st.class, spec)
-   
+
   for i, b in ipairs(sheet.snapButtons) do
     local d = buttons[i]
     if d then
       b.index = d.index
-       
+
       local t, stored
       if d.index == 0 then
         t = st.t
@@ -1656,7 +1659,7 @@ local function render(st, pickIndex)
       b.tip = { (o.kind or "Gear") .. " outfit",
         (plainNum(o.ilvl) and ("Item level " .. HPI.IlvlText(o.ilvl)) or "") ..
         (plainNum(o.seen) and (", seen " .. o.seen .. (o.seen == 1 and " time" or " times")) or "") ..
-        (plainNum(o.last) and (", last " .. snapLabel(o.last)) or ""), d.levelTip }  
+        (plainNum(o.last) and (", last " .. snapLabel(o.last)) or ""), d.levelTip }
       b:ClearAllPoints()
       b:SetPoint("TOPLEFT", sheet.body, "TOPLEFT", ox + (i - 1) * (SH.OUTFIT_W + SH.SNAP_GAP), SH.SNAP_Y)
       local on = d.index == pick.index
@@ -1671,13 +1674,13 @@ local function render(st, pickIndex)
   else sheet.snapNote:Hide() end
   paintStrips(st, drop)
   paintInner(st)
-  if view.inner ~= "why" and view.inner ~= "specs" then showModel(st, items, pick.index ~= 0) end  
+  if view.inner ~= "why" and view.inner ~= "specs" then showModel(st, items, pick.index ~= 0) end
 end
 
- 
- 
- 
- 
+
+
+
+
 function HPI.SheetOpen(key, snapIndex, keepPlace, inner, passing)
   if not HPI.db or type(key) ~= "string" then return false end
   local st = nowState(key)
@@ -1702,22 +1705,22 @@ function HPI.SheetOpen(key, snapIndex, keepPlace, inner, passing)
   if HPI.WindowShown and HPI.WindowShown() then HPI.WindowLayout() else HPI.WindowShow() end
   local pick = snapIndex
   if type(pick) ~= "string" then pick = tonumber(pick) or 0 end
-  startReading(st)  
+  startReading(st)
   st.nums.reading = st.reading and not HPI.SheetReadFailed(key) or nil
   render(st, pick)
   return true
 end
 
- 
+
 function HPI.SheetFold()
   if sheet then sheet:Hide() end
   if HPI.WindowLayout then HPI.WindowLayout() end
 end
 
- 
+
 function HPI.SheetRefresh()
   if sheet and sheet:IsShown() and view.key then
-    refreshing = true  
+    refreshing = true
     local ok, r = pcall(HPI.SheetOpen, view.key, view.pick, true)
     refreshing = false
     return ok and r or false

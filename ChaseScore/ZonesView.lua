@@ -1,13 +1,13 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then return end
@@ -24,7 +24,7 @@ ZV.COLS = {
   { key = "profs", x = 282, w = 98, justify = "LEFT", head = "Professions" },
   { key = "online", x = 382, w = 116, justify = "LEFT", head = "Online" },
   { key = "seen", x = 500, w = 62, justify = "LEFT", head = "Seen here" },
-   
+
   { key = "layer", x = 564, w = 88, justify = "LEFT", head = "Layer" },
 }
 ZV.ACTION_X, ZV.ACTION_W = 654, 94
@@ -62,20 +62,20 @@ local function ownOpts()
   return key and { key = key, keys = HPI.OwnKeys and HPI.OwnKeys() or nil } or nil
 end
 
- 
+
 local function myLayer()
   if not HPI.LayerNow then return nil end
   local n, cur = HPI.LayerNow()
   if n ~= nil and type(cur) == "table" and cur.zone == S.zone then return Z.LayerKey(n) end
   return nil
 end
- 
+
 local function pickedLayer()
   if S.layer == "mine" then return myLayer() end
   return Z.LayerKey(S.layer)
 end
 local function lt(v) return HPI.FitText(Z.LayerText(v), ZV.LAYER_CHARS) end
- 
+
 local function mineLabel()
   local n = myLayer()
   if n ~= nil then return "Your layer now (" .. lt(n) .. ")" end
@@ -84,7 +84,7 @@ local function mineLabel()
   if type(li) == "table" and li.zone == S.zone and zoneNow() == S.zone then return "Your layer now (not read yet)" end
   return "Your layer now (not here)"
 end
- 
+
 local function chipLabel()
   if S.layer == "mine" then
     local n = myLayer()
@@ -99,7 +99,7 @@ local function layerLabel()
   return n ~= nil and ("Layer " .. lt(n)) or "All layers"
 end
 
- 
+
 local function summary(force)
   local now = HPI.Clock()
   if force or not S.sum or now - (S.sumAt or -100) > ZV.CACHE then S.sum, S.sumAt = Z.ZoneSummary(HPI.db), now end
@@ -138,7 +138,7 @@ function HPI.ZonesLayer(v)
   return layerLabel()
 end
 
- 
+
 local function lvlText(r)
   local c = r.class and HPI.ClassText and HPI.ClassText(r.class) or nil
   if num(r.level) then return r.level .. (c and (" " .. c) or "") end
@@ -211,11 +211,11 @@ local function rowLines(r, now)
   return out
 end
 
- 
+
 local function build(pg)
   page = pg
   local chip, solid, fs = HPI.UIChip, HPI.UISolid, HPI.UIText
-   
+
   pg.zoneHead = fs(pg, "GameFontNormalSmall", "LEFT")
   pg.zoneHead:SetPoint("TOPLEFT", pg, "TOPLEFT", 14, -40)
   pg.zoneHead:SetText("Zone")
@@ -257,7 +257,7 @@ local function build(pg)
     "A layer is LayerSwap's id (\"33275-3610392\"), read near you; a new visit can read a new id. Older rows show",
     "\"(old count)\". Other players' clients name layers their own way, so shared sightings show ?. * = your layer now." },
     nil, { hint = "Click to pick a layer" })
-   
+
   pg.onHead = fs(pg, "GameFontNormalSmall", "RIGHT")
   pg.onHead:SetPoint("TOPRIGHT", pg, "TOPRIGHT", -218, -40)
   pg.onHead:SetText("Seen within")
@@ -292,7 +292,7 @@ local function build(pg)
   hover(sl, "Online: seen within", onHelp, nil, { hint = "Drag to change it", glow = false })
   hover(pg.minus, "Online: fewer minutes", onHelp, nil, { hint = "Click: one minute less", glow = false })
   hover(pg.plus, "Online: more minutes", onHelp, nil, { hint = "Click: one minute more", glow = false })
-   
+
   pg.counts = fs(pg, "GameFontNormal", "LEFT")
   pg.counts:SetPoint("TOPLEFT", pg, "TOPLEFT", 14, -66)
   pg.counts:SetWidth(470)
@@ -321,7 +321,7 @@ local function build(pg)
   hover(pg.ask, "Ask " .. HPI.BRAND .. " users", { "Asks your guild (and group) who of them is in this zone.",
     "Those in it answer with their level and gathering professions (their own skill list).",
     "One ask a minute. Only players with this version answer." }, nil, { hint = "Click to ask" })
-   
+
   pg.stripHead = fs(pg, "GameFontNormalSmall", "LEFT")
   pg.stripHead:SetPoint("TOPLEFT", pg, "TOPLEFT", 14, -92)
   pg.stripHead:SetText("Gatherers (last hour)")
@@ -337,7 +337,7 @@ local function build(pg)
   end
   pg.stripNone = fs(pg, "GameFontDisableSmall", "LEFT")
   pg.stripNone:SetPoint("TOPLEFT", pg, "TOPLEFT", 140, -92)
-   
+
   pg.heads = {}
   for _, c in ipairs(ZV.COLS) do
     local h = fs(pg, "GameFontNormalSmall", c.justify)
@@ -349,7 +349,7 @@ local function build(pg)
   local line = solid(pg:CreateTexture(nil, "ARTWORK"), B.LINE)
   line:SetPoint("TOPLEFT", pg, "TOPLEFT", ZV.ROW_X, -(ZV.LIST_TOP - 2))
   line:SetSize(ZV.ROW_W, 1)
-   
+
   pg.rows = {}
   for i = 1, ZV.ROWS do
     local y = -(ZV.LIST_TOP + (i - 1) * ZV.ROW_H)
@@ -406,7 +406,7 @@ local function build(pg)
   pcall(pg.empty.SetWordWrap, pg.empty, true)
   pg.more = fs(pg, "GameFontDisableSmall", "RIGHT")
   pg.more:SetPoint("TOPRIGHT", pg, "TOPRIGHT", -14, -(ZV.LIST_TOP + ZV.ROWS * ZV.ROW_H + 2))
-   
+
   pg.status = fs(pg, "GameFontHighlightSmall", "LEFT")
   pg.status:SetPoint("TOPLEFT", pg, "TOPLEFT", 14, -(ZV.LIST_TOP + ZV.ROWS * ZV.ROW_H + 4))
   pg.status:SetWidth(560)
@@ -421,7 +421,7 @@ local function build(pg)
     "Invite / Ignore (never an invite by itself), and a guild zone ask gets your zone, level and gathering " ..
     "professions when you are in that zone.", "Off: they are told you are not taking asks." }, nil,
     { hint = "Click to turn it on or off" })
-   
+
   local sg = CreateFrame("Frame", nil, pg)
   sg:SetPoint("TOPLEFT", search, "BOTTOMLEFT", -4, -2)
   sg:SetSize(250, ZV.SUGGEST * 18 + 4)
@@ -440,7 +440,7 @@ local function build(pg)
   end
   sg:Hide()
   pg.suggest = sg
-   
+
   local mn = CreateFrame("Frame", nil, pg)
   mn:SetPoint("TOPLEFT", pg.layerChip, "BOTTOMLEFT", 0, -2)
   mn:SetSize(230, ZV.LAYER_MENU * 18 + 4)
@@ -463,7 +463,7 @@ local function build(pg)
   end
 end
 
- 
+
 function HPI.ZonesSuggestPaint(show)
   local pg = page
   if not pg then return {} end
@@ -512,13 +512,13 @@ function HPI.ZonesMenuPaint()
   return opts
 end
 
- 
+
 function HPI.ZonesPaint()
   local pg = page
   if not pg or not HPI.db then return end
   if not S.opened or Z.live.guildDirty then Z.ReadGuild(HPI.Now()); Z.live.guildDirty = nil end
   if not S.opened or Z.live.friendsDirty then Z.ReadFriends(HPI.Now()); Z.live.friendsDirty = nil end
-  Z.RosterRequest()  
+  Z.RosterRequest()
   if not S.opened then
     S.opened = true
     if not S.zone then
@@ -550,12 +550,12 @@ function HPI.ZonesPaint()
   end
   local rows, meta = HPI.ZonesData()
   local L = pickedLayer()
-   
+
   pg.counts:SetText(hex(S.zone, GOLD) .. "   " ..
     hex("Active " .. meta.active, WHITE) .. hex(" (15 min)", GREY) .. "   " .. hex("Last hour " .. meta.hour, WHITE) ..
     "   " .. hex("Today " .. meta.today, WHITE) .. "   " .. hex("Online here now " .. meta.onlineHere, GREEN))
-   
-   
+
+
   local list = {}
   if meta.all.hour > 0 then meta.all.whole = true; list[1] = meta.all end
   local per = {}
@@ -582,7 +582,7 @@ function HPI.ZonesPaint()
     else c.layer = nil; c:Hide() end
   end
   pg.stripNone:SetText(#list == 0 and "No one seen here in the last hour." or "")
-   
+
   local max = math.max(0, #rows - ZV.ROWS)
   if S.offset > max then S.offset = max end
   for i, b in ipairs(pg.rows) do
@@ -635,7 +635,7 @@ function HPI.ZonesShown()
   return page ~= nil and HPI.WindowShown and HPI.WindowShown() and HPI.WindowCurrentTab() == "zones" or false
 end
 
- 
+
 function HPI.ZonesOpen(zone)
   if HPI.WindowShow then HPI.WindowShow("zones") end
   if zone then HPI.ZonesPick(zone) end

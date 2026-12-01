@@ -1,23 +1,23 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local B = {}
 HPI.SyncBN = B
 B.MAX_FRIENDS, B.MAX_ACCOUNTS, B.MAX_HELLO, B.QUIET, B.LATE_HELLO, B.MAX_NAME = 500, 5, 20, 2, 60, 48
 
- 
- 
+
+
 function B.Exchangeable(info, client, project)
   local F = HPI.Field
   if type(info) ~= "table" then return nil end
@@ -36,7 +36,7 @@ function B.Exchangeable(info, client, project)
   return id, name
 end
 
-if not HPI.IsForever() then return end  
+if not HPI.IsForever() then return end
 
 local Y = HPI.Sync
 local N = { inited = false, frame = nil, dirty = true, last = -1e9, list = {}, n = 0, seen = {}, early = {},
@@ -52,7 +52,7 @@ local function inCombat()
 end
 local function wire() return HPI.SyncWireState end
 
- 
+
 local function sendKind()
   local C = rawget(_G, "C_BattleNet")
   if type(C) == "table" and type(C.SendGameData) == "function" then return "c" end
@@ -62,16 +62,16 @@ end
 
 local function connected()
   local f = rawget(_G, "BNFeaturesEnabledAndConnected")
-  if type(f) ~= "function" then return true end  
+  if type(f) ~= "function" then return true end
   return HPI.Safe(f) == true
 end
 
- 
+
 function HPI.BNOn()
   return HPI.db ~= nil and settings().sync ~= false and settings().syncFriends ~= false and N.sendKind ~= nil
 end
 
- 
+
 local function readList()
   N.reads = N.reads + 1
   N.dirty = false
@@ -97,22 +97,22 @@ local function readList()
   local now = clock()
   local W = wire()
   for id in pairs(list) do
-     
+
     if not N.seen[id] then N.seen[id] = now; N.early[id] = N.reads == 1 or (W ~= nil and W.helloAt ~= nil) end
-     
+
     if W and W.st and W.st.closed then W.st.closed["BN:" .. id] = nil end
   end
   N.list, N.n = list, n
 end
 
- 
+
 local function changed() N.dirty = true; N.last = clock() end
 
- 
+
 function HPI.BNSend(text, channel)
   local id = tonumber(string.match(tostring(channel), "^BN:(%d+)$"))
   if not id or not HPI.BNOn() then return "closed" end
-  if not N.list[id] then return "closed" end  
+  if not N.list[id] then return "closed" end
   local ok
   local CTL = rawget(_G, "ChatThrottleLib")
   if type(CTL) == "table" and type(CTL.BNSendGameData) == "function" then
@@ -132,21 +132,21 @@ function HPI.BNSend(text, channel)
   return "error"
 end
 
- 
+
 local function onAddon(prefix, text, kind, id)
   if HPI.IsSecret(prefix) or prefix ~= Y.PREFIX then return end
   if HPI.IsSecret(text) or HPI.IsSecret(id) or type(text) ~= "string" or type(id) ~= "number" then return end
   local W = wire()
   if not (W and W.st) or not HPI.BNOn() then return end
   local name = N.list[id]
-  if not name then N.unknown = N.unknown + 1; changed(); return end  
+  if not name then N.unknown = N.unknown + 1; changed(); return end
   if not N.heardOnce and Y.Parse(text) then N.heardOnce = true; HPI.Probe("bnHear", true, true) end
   Y.OnMessage(W.st, text, "BN:" .. id, name)
 end
 
- 
- 
- 
+
+
+
 function HPI.BNIdle()
   local W = wire()
   if not (W and W.st) or not HPI.BNOn() then return true end
@@ -177,7 +177,7 @@ function HPI.BNTick(helloReady, stored)
   end
 end
 
- 
+
 function HPI.BNStatus()
   local W = wire()
   local names = {}
@@ -192,14 +192,14 @@ function HPI.BNStatus()
     unknown = N.unknown }
 end
 
- 
+
 function HPI.BNInit()
   if N.inited then return end
   N.inited = true
   N.sendKind = sendKind()
   HPI.Probe("bnSend", N.sendKind and "present" or "missing")
   HPI.Probe("bnHear", false)
-  if not N.sendKind then return end  
+  if not N.sendKind then return end
   local f = CreateFrame("Frame")
   N.frame = f
   for _, e in ipairs({ "BN_CHAT_MSG_ADDON", "BN_FRIEND_INFO_CHANGED", "BN_FRIEND_ACCOUNT_ONLINE",

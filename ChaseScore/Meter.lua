@@ -1,10 +1,10 @@
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local MT = { RETRY = { 2, 5, 9, 14 }, MIN_DUR = 4, MAX_NEW = 3, TANK_SHARE = 0.4 }
@@ -19,7 +19,7 @@ function HPI.MeterApi()
   return nil
 end
 
- 
+
 local function fld(t, k)
   if t == nil or HPI.IsSecret(t) then return nil, true end
   local ok, v = pcall(function() return t[k] end)
@@ -27,7 +27,7 @@ local function fld(t, k)
   return v, false
 end
 
- 
+
 local function readType(dm, id, typ)
   local ok, s = pcall(dm.GetCombatSessionFromID, id, typ)
   if not ok or s == nil then return nil end
@@ -55,8 +55,8 @@ local function readType(dm, id, typ)
   return out
 end
 
- 
- 
+
+
 function HPI.MeterRead(dm, st, opts)
   opts = opts or {}
   local ok, list = pcall(dm.GetAvailableCombatSessions)
@@ -71,7 +71,7 @@ function HPI.MeterRead(dm, st, opts)
   local newest = ids[#ids]
   if not newest then return "none", {} end
   local last = st.last
-  if num(last) and newest < last then last = nil end  
+  if num(last) and newest < last then last = nil end
   local want = {}
   if not num(last) then want = { newest }
   else for _, id in ipairs(ids) do if id > last then want[#want + 1] = id end end end
@@ -137,7 +137,7 @@ function HPI.MeterRead(dm, st, opts)
   return "ok", fights, want[#want], counts
 end
 
- 
+
 local busy = false
 local function grouped()
   local G = HPI.db and HPI.db.groups
@@ -188,7 +188,7 @@ local function attempt(i)
       HPI.After(MT.RETRY[i + 1] - MT.RETRY[i], function() attempt(i + 1) end)
       return
     end
-     
+
     local n = (tonumber((tostring(P.meterSecret or ""):match("(%d+)"))) or 0) + 1
     HPI.Probe("meterSecret", "yes " .. n, true)
     local ok2, list = pcall(dm.GetAvailableCombatSessions)
@@ -223,7 +223,7 @@ local function attempt(i)
   busy = false
 end
 
- 
+
 function HPI.MeterAfterCombat()
   if busy or not HPI.db or not HPI.MeterApi() or not grouped() then return end
   busy = true

@@ -1,16 +1,16 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local P = { rows = {}, since = nil }
@@ -29,17 +29,17 @@ function HPI.PerfAdd(module, ms)
   if ms > r.max then r.max = ms end
 end
 
- 
- 
+
+
 function HPI.IsOff() return HPI.OFF == true end
 function HPI.PerfFn(module, fn)
   if type(fn) ~= "function" then return fn end
   if not clock then
-    return function(...) if HPI.OFF then return end return fn(...) end  
+    return function(...) if HPI.OFF then return end return fn(...) end
   end
   local r = row(module)
   return function(...)
-    if HPI.OFF then return end  
+    if HPI.OFF then return end
     local t0 = clock()
     local a, b, c, d = fn(...)
     local ms = clock() - t0
@@ -49,19 +49,34 @@ function HPI.PerfFn(module, fn)
   end
 end
 
- 
- 
- 
- 
- 
+
+
+
+
+
 HPI.TICK_OVER, HPI.TICK_REST, HPI.TICK_REST_MAX = 8, 3, 2
+
+
+local function timerResult(module, ok, ...)
+  if not ok then
+    local err = ...
+    if HPI.CaptureError then pcall(HPI.CaptureError, module, err) end
+    error(err, 0)
+  end
+  return ...
+end
+local function timerGuard(module, fn)
+  if type(fn) ~= "function" then return fn end
+  return function(...) return timerResult(module, pcall(fn, ...)) end
+end
+HPI.TimerErrorGuard = timerGuard
 function HPI.PerfTicker(module, sec, fn, n)
   if not (C_Timer and C_Timer.NewTicker) then return nil end
-  local metered = HPI.PerfFn(module, fn)
+  local metered = timerGuard(module, HPI.PerfFn(module, fn))
   if n ~= nil or not clock or type(fn) ~= "function" then return C_Timer.NewTicker(sec, metered, n) end
   local restUntil
   return C_Timer.NewTicker(sec, function(...)
-    if HPI.OFF then return end  
+    if HPI.OFF then return end
     if restUntil then
       local now = wall()
       if now < restUntil and now > restUntil - HPI.TICK_REST_MAX - 1 then
@@ -78,10 +93,10 @@ function HPI.PerfTicker(module, sec, fn, n)
 end
 function HPI.PerfAfter(module, sec, fn)
   if not (C_Timer and C_Timer.After) then return nil end
-  return C_Timer.After(sec, HPI.PerfFn(module, fn))
+  return C_Timer.After(sec, timerGuard(module, HPI.PerfFn(module, fn)))
 end
 
- 
+
 function HPI.PerfFrame(frame, module)
   if type(frame) ~= "table" or rawget(frame, "perfModule") then return frame end
   local set = frame.SetScript
@@ -96,14 +111,14 @@ function HPI.PerfFrame(frame, module)
   return frame
 end
 
- 
+
 function HPI.PerfReset()
   for _, r in pairs(P.rows) do r.ms, r.n, r.max = 0, 0, 0 end
   P.since = wall()
 end
 P.since = wall()
 
- 
+
 function HPI.PerfTop(max)
   local span = math.max(1, wall() - (P.since or wall()))
   local out = {}
@@ -115,7 +130,7 @@ function HPI.PerfTop(max)
   return out, span
 end
 
- 
+
 function HPI.PerfGame()
   local AP = HPI.Global and HPI.Global("C_AddOnProfiler")
   local E = HPI.Global and HPI.Global("Enum.AddOnProfilerMetric")
@@ -156,12 +171,12 @@ function HPI.PerfLines(max)
   return out
 end
 
- 
+
 P.CAPITALS = { [1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true, [1458] = true,
-  [1947] = true, [1954] = true }  
+  [1947] = true, [1954] = true }
 P.CAPITAL_NAMES = { ["Stormwind City"] = true, ["Orgrimmar"] = true, ["Ironforge"] = true, ["Thunder Bluff"] = true,
   ["Darnassus"] = true, ["Undercity"] = true }
-local capital  
+local capital
 function HPI.InCapital()
   if capital ~= nil then return capital end
   local yes = false
@@ -183,4 +198,4 @@ function HPI.CityPaused()
 end
 function HPI.PerfZoneChanged() capital = nil end
 
- 
+

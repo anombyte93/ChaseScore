@@ -1,6 +1,6 @@
- 
- 
- 
+
+
+
 local ADDON, HPI = ...
 HPI.BiS = {
   source = "foreverchanges.pro/bis", build = "70959", src = "forever", levels = { 20, 30, 40, 50, 60 },
@@ -147,7 +147,7 @@ HPI.BiS = {
       [60] = { ench = { { ids = { 116, 1944 }, slots = { 2 }, st = { DEFENSE = 5 }, text = "Defense +5" }, { ids = { 1889 }, slots = { 15 }, st = { ARMOR = 70 }, text = "Armor +70" }, { ids = { 361 }, slots = { 5 }, st = { STA = 10 }, text = "+10 Stamina" }, { ids = { 356, 1886 }, slots = { 9 }, st = { STA = 9 }, text = "Stamina +9" }, { ids = { 93, 1887 }, slots = { 10 }, st = { AGI = 7 }, text = "Agility +7" }, { ids = {  }, slots = { 7 }, st = { ARMOR = 40, STA = 5 }, text = "Stamina +5 and Armor +40" }, { ids = { 105, 929, 7006 }, slots = { 8 }, st = { STA = 7 }, text = "Stamina +7" }, { ids = { 1900 }, slots = { 16 }, st = {}, text = "Crusader" }, { ids = { 356, 1886 }, slots = { 17 }, st = { STA = 9 }, text = "Stamina +9" } }, slots = { back = { best = { 13397 }, ids = { 13397, 18511, 18495, 18689, 272415, 12967 } }, chest = { best = { 12895 }, ids = { 12895, 21997, 15413, 18503, 12618, 16730 } }, feet = { best = { 21995 }, ids = { 21995, 279263, 18521, 13259, 16734, 250562 } }, finger = { best = { 2246 }, ids = { 2246, 275984, 272409, 276396, 13373, 260216, 10795 } }, hands = { best = { 14525 }, ids = { 14525, 279264, 250552, 13072, 12639, 12637 } }, head = { best = { 21999 }, ids = { 21999, 12620, 276071, 16731, 22411, 11746 } }, legs = { best = { 14554 }, ids = { 14554, 279265, 12619, 279901, 279902, 12935, 18690 } }, ["main-hand"] = { best = { 18376 }, ids = { 18376, 279261, 279259, 5267, 281587, 13006, 18683, 18347 } }, neck = { best = { 11755 }, ids = { 11755, 277202, 275736, 13091, 12048, 287024, 13177, 18381 } }, ranged = { best = { 18738 }, ids = { 18738, 15289, 16996, 284587, 13380, 13023, 16007 } }, shield = { best = { 12602 }, ids = { 12602, 279262, 14002, 281637, 18756, 16998 } }, shoulder = { best = { 22001 }, ids = { 22001, 16733, 14552, 12557, 18384, 18493 } }, trinket = { best = { 14557 }, ids = { 14557, 19024, 4130, 18370, 10418, 272440 } }, waist = { best = { 21994 }, ids = { 21994, 272403, 250572, 13502, 16736, 13142 } }, wrist = { best = { 21996 }, ids = { 21996, 18754, 250582, 13951, 16735, 22205 } } } },
     },
   },
-  enchantSrc = "classic",  
+  enchantSrc = "classic",
   enchants = {
     [15] = { n = "Reinforced Armor +8", st = { ARMOR = 8 } },
     [16] = { n = "Reinforced Armor +16", st = { ARMOR = 16 } },

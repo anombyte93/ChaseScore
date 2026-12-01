@@ -1,5 +1,5 @@
- 
- 
+
+
 local ADDON, HPI = ...
 
 local DAY = 86400
@@ -28,7 +28,7 @@ function HPI.AgeText(sec)
   return math.floor(sec / DAY) .. "d"
 end
 
- 
+
 function HPI.Badges(rec, ctx)
   local out = {}
   ctx = ctx or {}
@@ -58,7 +58,7 @@ function HPI.Badges(rec, ctx)
   return out
 end
 
- 
+
 function HPI.FormatVerdictLine(rec, now, curLevel, queued, maxReasons)
   maxReasons = maxReasons or 2
   local v = rec and rec.verdict
@@ -84,7 +84,7 @@ function HPI.FormatVerdictLine(rec, now, curLevel, queued, maxReasons)
       hex = COLORS.unknown
     end
   elseif #reasons == 0 then
-    return "? " .. (v.why or "not enough data") .. stale, COLORS.unknown  
+    return "? " .. (v.why or "not enough data") .. stale, COLORS.unknown
   elseif v.partial then
     text = v.label .. "? (" .. (v.basis or "gear only") .. "): " .. table.concat(reasons, "; ")
     hex = HPI.LabelHex(v.label)
@@ -95,8 +95,8 @@ function HPI.FormatVerdictLine(rec, now, curLevel, queued, maxReasons)
   return text .. stale, hex
 end
 
- 
- 
+
+
 function HPI.TooltipLines(rec, live, ctx, maxReasons)
   ctx = ctx or {}
   live = live or {}
@@ -111,13 +111,13 @@ function HPI.TooltipLines(rec, live, ctx, maxReasons)
   if rec and (rec.rating == "good" or rec.rating == "bad") then
     lines[#lines + 1] = { text = "You rated: " .. rec.rating, hex = HPI.LabelHex(rec.rating) }
   end
-  local rvKey = rec and HPI.ReviewLine and (ctx.key or (HPI.Key(rec.name, rec.sur) and HPI.db and HPI.db.players[HPI.Key(rec.name, rec.sur)] == rec and HPI.Key(rec.name, rec.sur)))  
+  local rvKey = rec and HPI.ReviewLine and (ctx.key or (HPI.Key(rec.name, rec.sur) and HPI.db and HPI.db.players[HPI.Key(rec.name, rec.sur)] == rec and HPI.Key(rec.name, rec.sur)))
   local rvl = rvKey and HPI.ReviewLine(rvKey, 60)
   if rvl then lines[#lines + 1] = rvl end
   local text, hex = HPI.FormatVerdictLine(rec, ctx.now, level, ctx.queued, maxReasons)
   lines[#lines + 1] = { text = text, hex = hex }
-   
-   
+
+
   local res = HPI.PointsFor and HPI.PointsFor(rec, ctx.now, level)
   if res then
     local own = HPI.OwnPoints and HPI.OwnPoints()
@@ -133,7 +133,7 @@ function HPI.TooltipLines(rec, live, ctx, maxReasons)
   return lines
 end
 
- 
+
 function HPI.SpecLine(v)
   if not v or not v.spec then
     if v and v.points then return "Hybrid " .. table.concat(v.points, "/") end
@@ -144,9 +144,9 @@ function HPI.SpecLine(v)
   return v.spec
 end
 
- 
- 
- 
+
+
+
 HPI.SHORT_MAX, HPI.LONG_MAX, HPI.ROW_CHARS = 5, 25, 40
 local GREEN, YELLOW, RED, GREY, WHITE, GOLD = "40c040", "ffd030", "ff4040", "9a9a9a", "e8e8e8", "ffd100"
 
@@ -157,7 +157,7 @@ local function r1(x)
 end
 local function plainStr(v) if type(v) == "string" and not HPI.IsSecret(v) then return v end end
 local function plainNum(v) if type(v) == "number" and not HPI.IsSecret(v) then return v end end
- 
+
 local function fit(s, n)
   s = tostring(s or "")
   if #s <= n then return s end
@@ -167,7 +167,7 @@ local function fit(s, n)
 end
 HPI.FitText = fit
 
- 
+
 function HPI.AgoWords(sec)
   if type(sec) ~= "number" or sec < 0 then sec = 0 end
   if sec < 3600 then return math.max(1, math.floor(sec / 60)) .. " min ago" end
@@ -176,7 +176,7 @@ function HPI.AgoWords(sec)
   return d .. (d == 1 and " day ago" or " days ago")
 end
 
- 
+
 function HPI.VerdictWords(res, own)
   local n = (res.partial and "about " or "") .. r0(res.total)
   local mine = type(own) == "table" and plainNum(own.total) or nil
@@ -194,7 +194,7 @@ local NO_SLOT = { [1] = "no helm", [2] = "no necklace", [3] = "no shoulders", [5
   [12] = "a ring missing", [13] = "a trinket missing", [14] = "a trinket missing", [15] = "no cloak",
   [16] = "no weapon", [17] = "no off hand", [18] = "no ranged weapon" }
 
- 
+
 local function avgIlvl(rec)
   local v = rec.verdict
   local gl = v and v.cats and v.cats.gear_level
@@ -210,7 +210,7 @@ local function group(res, key)
   for _, g in ipairs(res and res.groups or {}) do if g.key == key then return g end end
 end
 
- 
+
 function HPI.ShortReasons(rec, res, level)
   local out = {}
   local insp = rec and rec.inspect
@@ -231,7 +231,7 @@ function HPI.ShortReasons(rec, res, level)
   end
   if empties[1] then out[#out + 1] = empties[1] end
   if #out < 2 and res then
-     
+
     local worst, worstLoss = nil, 0
     for _, g in ipairs(res.groups or {}) do
       local known = true
@@ -246,7 +246,7 @@ function HPI.ShortReasons(rec, res, level)
   return { out[1], out[2] }
 end
 
- 
+
 function HPI.HurtLine(cds)
   local bits = {}
   for _, e in ipairs(cds or {}) do
@@ -272,7 +272,7 @@ local function who(rec, live, res, ctx)
   if res and res.spec then spec, guessed = res.spec, res.specGuessed
   elseif rec and rec.verdict and rec.verdict.spec then spec, guessed = rec.verdict.spec, rec.verdict.specGuessed end
   if plainStr(spec) then s = s .. ", " .. (guessed and "probably " or "") .. spec end
-   
+
   local rel = {}
   for k, v in pairs(rec and rec.rel or {}) do rel[k] = v end
   for k, v in pairs(ctx and ctx.liveRel or {}) do rel[k] = v end
@@ -295,8 +295,8 @@ local function seenWords(rec, ctx)
   return "seen " .. count .. " times"
 end
 
- 
- 
+
+
 function HPI.ShortLines(rec, live, ctx, res, own, why)
   live, ctx = live or {}, ctx or {}
   local lines = {}
@@ -340,7 +340,7 @@ function HPI.ShortLines(rec, live, ctx, res, own, why)
   return lines
 end
 
- 
+
 local SLOT_LABEL = { [1] = "Head", [2] = "Neck", [3] = "Shoulder", [5] = "Chest", [6] = "Waist", [7] = "Legs",
   [8] = "Feet", [9] = "Wrist", [10] = "Hands", [11] = "Ring 1", [12] = "Ring 2", [13] = "Trinket 1", [14] = "Trinket 2",
   [15] = "Back", [16] = "Main hand", [17] = "Off hand", [18] = "Ranged" }
@@ -354,9 +354,9 @@ local function slotRow(slot, label, what, n)
   return fit(name .. "  " .. what, n)
 end
 
- 
- 
- 
+
+
+
 function HPI.LongRows(res, own, opts)
   opts = opts or {}
   local MAX, N = opts.max or HPI.LONG_MAX, opts.chars or HPI.ROW_CHARS
@@ -368,7 +368,7 @@ function HPI.LongRows(res, own, opts)
     return r
   end
   local t, hex = HPI.VerdictWords(res, own)
-   
+
   local mine = type(own) == "table" and plainNum(own.total) or nil
   t = "Points " .. (res.partial and "about " or "") .. r0(res.total) .. (mine and (", yours " .. r0(mine)) or "")
   add(fit(t, N), nil, hex)
@@ -420,8 +420,8 @@ function HPI.LongRows(res, own, opts)
     elseif g.key == "talents" then
       for _, l in ipairs(g.lines) do
         local i = l.info or {}
-        if i.unknown then  
-        elseif l.pts >= l.max - 1e-9 and not opts.all then  
+        if i.unknown then
+        elseif l.pts >= l.max - 1e-9 and not opts.all then
         elseif l.key == "fit" then add(fit("Gear fits " .. tostring(res.spec), N), of(l.pts, l.max))
         elseif l.key == "depth" then
           add(i.noTalents and "No talents yet at this level" or (i.cap == true and "Capstone taken") or
@@ -450,7 +450,7 @@ function HPI.LongRows(res, own, opts)
   if skill[2] and skill[2].info and plainNum(skill[2].info.best) then
     add("Best average " .. HPI.Ordinal(skill[2].info.best), "+" .. r1(skill[2].pts))
   end
-   
+
   if #rows > MAX and #gearRows > 0 then
     table.sort(gearRows, function(a, b) return a.ratio > b.ratio end)
     local more = { n = 0, pts = 0, max = 0 }
@@ -476,9 +476,9 @@ function HPI.LongRows(res, own, opts)
   return rows
 end
 
- 
- 
- 
+
+
+
 local function ilvlText(x)
   local s = string.format("%.1f", math.floor(x * 10 + 0.5) / 10):gsub("%.0$", "")
   return s
@@ -492,8 +492,8 @@ local function ordinal(n)
 end
 HPI.Ordinal = ordinal
 
- 
- 
+
+
 function HPI.HeadLines(card, rec, info)
   info = info or {}
   local insp = rec and rec.inspect
@@ -512,7 +512,7 @@ function HPI.HeadLines(card, rec, info)
   if not y or y == 0 then lines[2] = { text = "Nothing to enchant", hex = GREY }
   else
     local hex = (x == y and GREEN) or (2 * x < y and RED) or YELLOW
-     
+
     local eb = card and plainNum(card.eb) and x > 0 and (", " .. card.eb .. " best") or ""
     lines[2] = { text = "Enchanted " .. x .. " of " .. y .. eb, hex = hex }
   end
@@ -523,7 +523,7 @@ function HPI.HeadLines(card, rec, info)
   local text, hex = nil, WHITE
   if card and plainNum(card.points) then
     text = HPI.BRAND .. " " .. HPI.Thousands(card.points) ..
-      (HPI.WeightsCardMark and HPI.WeightsCardMark(card) or "")  
+      (HPI.WeightsCardMark and HPI.WeightsCardMark(card) or "")
     local own = info.own
     if not info.self and type(own) == "table" and plainNum(own.points) and own.points > 0 and own.class == card.class and
       own.spec == card.spec then
@@ -550,8 +550,8 @@ local TOTAL_ROWS = {
   { "DODGE", "Dodge", true }, { "PARRY", "Parry", true }, { "BLOCK", "Block", true }, { "BLOCK_VALUE", "Block value" },
   { "MP5", "Mana per 5" },
 }
- 
- 
+
+
 do
   local have = {}
   for _, r in ipairs(TOTAL_ROWS) do have[r[1]] = true end
@@ -560,9 +560,9 @@ do
   end
 end
 
- 
- 
- 
+
+
+
 local ENCH_ORDER = { 1, 3, 5, 15, 9, 10, 7, 8, 16, 17, 18 }
 local ENCH_SLOT_WORD = { [1] = "Head", [3] = "Shoulders", [5] = "Chest", [15] = "Back", [9] = "Wrist", [10] = "Hands",
   [7] = "Legs", [8] = "Feet", [16] = "Main hand", [17] = "Off hand", [18] = "Ranged" }
@@ -599,7 +599,7 @@ function HPI.EnchantRows(card, enchName)
   return rows
 end
 
- 
+
 function HPI.TotalsRows(card, info)
   info = info or {}
   local rows = {}
@@ -610,7 +610,7 @@ function HPI.TotalsRows(card, info)
   if not info.self and type(own) == "table" and plainNum(own.points) then
     if card and own.class == card.class and own.spec == card.spec then
       add("You: " .. HPI.BRAND .. " " .. HPI.Thousands(own.points) .. (HPI.WeightsCardMark and HPI.WeightsCardMark(own) or "") ..
-        (plainNum(own.ilvl) and (", item level " .. ilvlText(own.ilvl)) or ""), nil, "a0a0a0")  
+        (plainNum(own.ilvl) and (", item level " .. ilvlText(own.ilvl)) or ""), nil, "a0a0a0")
     else
       add("You: " .. HPI.Thousands(own.points) .. " as " .. HPI.SpecLabel(own.class, own.spec), nil, "a0a0a0")
     end
@@ -618,7 +618,7 @@ function HPI.TotalsRows(card, info)
   if card and type(card.totals) == "table" then
     add(card.partial and "Totals from the gear read so far" or "Totals from gear and enchants", nil, GOLD)
     local cells = {}
-    local shown = HPI.ShowTotals and HPI.ShowTotals(card) or card.totals  
+    local shown = HPI.ShowTotals and HPI.ShowTotals(card) or card.totals
     for _, r in ipairs(TOTAL_ROWS) do
       local v = shown[r[1]]
       if plainNum(v) and v > 0.0005 then
@@ -628,13 +628,13 @@ function HPI.TotalsRows(card, info)
     for i = 1, #cells, 2 do add(cells[i], cells[i + 1], WHITE, WHITE) end
     if plainStr(card.words) then
       if card.words == (HPI.WEIGHT_SOURCE_WORDS and HPI.WEIGHT_SOURCE_WORDS.healer_rule) or
-        card.words == HPI.WEIGHTS_MINE_WORDS then  
+        card.words == HPI.WEIGHTS_MINE_WORDS then
         add("Weights: " .. card.words, nil, GREY)
       else
         add("Weights from " .. card.words, nil, GREY)
       end
     end
-     
+
     if plainNum(card.raw) and plainNum(card.bis) then
       add("Raw points " .. HPI.Thousands(card.raw) .. ", a full BiS kit " .. HPI.Thousands(card.bis), nil, GREY)
     end
@@ -649,7 +649,7 @@ function HPI.TotalsRows(card, info)
   return rows
 end
 
- 
+
 function HPI.ExtrasLine(rec, ctx)
   ctx = ctx or {}
   if type(rec) ~= "table" then return nil end
@@ -667,7 +667,7 @@ function HPI.ExtrasLine(rec, ctx)
   return { text = (table.concat(bits, ", "):gsub("^%l", string.upper)), hex = GREY }
 end
 
- 
+
 function HPI.HurtWords(ctx)
   ctx = ctx or {}
   local hurt = HPI.HurtLine(ctx.cds)
@@ -681,7 +681,7 @@ function HPI.HurtWords(ctx)
   return hurt
 end
 
- 
+
 function HPI.SelfLines(card, info, shift)
   info = info or {}
   info.self = true

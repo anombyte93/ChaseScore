@@ -1,17 +1,17 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then return end
@@ -38,8 +38,8 @@ end
 local page
 local S = { topic = "start", demo = nil, demoToken = 0, more = false }
 
- 
- 
+
+
 local function ownWhy()
   local key = HPI.OwnKey and HPI.OwnKey()
   if not key then say("Your name is not readable yet; try again in a moment."); return end
@@ -59,7 +59,7 @@ local function setResult(text)
   if page and page.result then page.result:SetText(text or "") end
 end
 
- 
+
 function HPI.InfoRun(cmd)
   if type(cmd) ~= "string" then return false end
   say("Info: ran " .. cmd)
@@ -69,7 +69,7 @@ function HPI.InfoRun(cmd)
   return ok
 end
 
- 
+
 function HPI.InfoPrefill(text)
   local open = ChatFrame_OpenChat
   if type(open) == "function" and pcall(open, text) then
@@ -81,7 +81,7 @@ function HPI.InfoPrefill(text)
   return false
 end
 
- 
+
 local function showOwnTip(btn)
   local t = GameTooltip
   if not t then return end
@@ -107,8 +107,8 @@ local function showOwnTip(btn)
   setResult("This is your own hover box. Point at a player to see theirs.")
 end
 
- 
-local demo  
+
+local demo
 function HPI.InfoDemoFrame() return demo end
 function HPI.InfoDemoState() return S.demo end
 
@@ -121,7 +121,7 @@ local function targetLine()
     p = k and HPI.db.players[k]
   end
   if type(p) ~= "table" then return false end
-   
+
   local rec = HPI.PlateRecord and HPI.PlateRecord(p, id.key, HPI.db.players, HPI.Now(), HPI.db.settings.platePct)
   local rs = HPI.PlateRatScore and HPI.PlateRatScore(p)
   if rec or rs then
@@ -158,15 +158,15 @@ local function demoOn(plate, text, kind)
   demo.line:SetText(text)
   demo.line:SetTextColor(1, 1, 1)
   if kind == "silver" then demo.crown:SetVertexColor(0.78, 0.8, 0.83) else demo.crown:SetVertexColor(1, 1, 1) end
-  if kind then demo.crown:Show() else demo.crown:Hide() end  
+  if kind then demo.crown:Show() else demo.crown:Hide() end
   demo:Show()
   S.demoToken = S.demoToken + 1
   local token = S.demoToken
   HPI.After(IV.DEMO_SECS, function() if demo and S.demoToken == token then demo:Hide() end end)
 end
 
- 
- 
+
+
 function HPI.InfoDemoPlate()
   if not calm() then say("Not while fighting."); setResult("Not while fighting."); S.demo = "fight"; return "fight" end
   local plate
@@ -190,8 +190,8 @@ function HPI.InfoDemoPlate()
   return "page"
 end
 
- 
- 
+
+
 local function notes(parent, x, w, words)
   local out, prev = {}, nil
   for i, text in ipairs(words) do
@@ -207,7 +207,7 @@ local function notes(parent, x, w, words)
   return out
 end
 
- 
+
 local function hoverBox(parent, w, h, title, lines)
   local f = CreateFrame("Frame", nil, parent)
   f:SetSize(w, h)
@@ -215,8 +215,8 @@ local function hoverBox(parent, w, h, title, lines)
   return f
 end
 
- 
- 
+
+
 local function buildMock(parent)
   local solid, fs = HPI.UISolid, HPI.UIText
   local m = CreateFrame("Frame", nil, parent)
@@ -259,7 +259,7 @@ local function buildMock(parent)
   return m
 end
 
- 
+
 local function buildMockTip(parent)
   local solid, fs = HPI.UISolid, HPI.UIText
   local m = CreateFrame("Frame", nil, parent)
@@ -299,7 +299,7 @@ local function buildMockTip(parent)
   return m
 end
 
- 
+
 local function buildScore(parent)
   local solid, fs = HPI.UISolid, HPI.UIText
   local m = CreateFrame("Frame", nil, parent)
@@ -310,14 +310,14 @@ local function buildScore(parent)
     c:SetText(text)
     return c
   end
-   
+
   m.ratCap = caption(HPI.BRAND, -2)
   local bands = {}
   for i = #(HPI.RAT_BANDS or {}), 1, -1 do bands[#bands + 1] = HPI.RAT_BANDS[i] end
   local QUAL = { "grey, like a poor item", "white, like a common item", "green, like an uncommon item",
     "blue, like a rare item", "purple, like an epic item", "orange, like a legendary item" }
-   
-   
+
+
   local pctBands = type(HPI.PCT_BANDS) == "table" and HPI.PCT_BANDS[1] ~= nil
   if pctBands then
     bands = {}
@@ -347,10 +347,10 @@ local function buildScore(parent)
     seg.tick:SetText(hex(tick, b[2]))
     m.rat[i] = seg
   end
-  m.ratEnd = fs(m, "GameFontHighlightSmall", "RIGHT")  
+  m.ratEnd = fs(m, "GameFontHighlightSmall", "RIGHT")
   m.ratEnd:SetPoint("TOPRIGHT", m.rat[#m.rat] or m, "BOTTOMRIGHT", 0, -3)
   m.ratEnd:SetText(pctBands and "" or hex("1,000", GOLD))
-   
+
   m.wordCap = caption("The word", -50)
   local SB = HPI.SCORE_BANDS or { bad = { 0, 39 }, weak = { 40, 59 }, ok = { 60, 79 }, good = { 80, 100 } }
   local WORDS = { "bad", "weak", "ok", "good" }
@@ -369,7 +369,7 @@ local function buildScore(parent)
     seg.tick:SetText(hex(w .. " " .. SB[w][1] .. "-" .. SB[w][2], h))
     m.word[i] = seg
   end
-   
+
   m.partCap = caption("It checks", -100)
   local PARTS = {
     { "Gear fit", "The pieces carry the stats the spec uses, and the right weapon." },
@@ -397,7 +397,7 @@ local function buildScore(parent)
   return m
 end
 
- 
+
 local CLASS_ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 local SRC_HEX = { sim = "40c040", pawn = "ffd030", healer_rule = "69ccf0", mine = "ffffff" }
 local SRC_WORD = { sim = "Simmed for Forever", pawn = "Published scale", healer_rule = "Healing rule", mine = "Your own" }
@@ -416,7 +416,7 @@ local function buildWeights(parent)
   local solid, fs = HPI.UISolid, HPI.UIText
   local m = CreateFrame("Frame", nil, parent)
   local ROW, CW, CX = 17, 140, 96
-   
+
   m.legend = {}
   local x = 0
   for i, k in ipairs({ "sim", "pawn", "mine" }) do
@@ -471,7 +471,7 @@ local function paintWeights(m)
 end
 function HPI.InfoWeightCells() return page and page.pics and page.pics.weights and page.pics.weights.cells or {} end
 
- 
+
 local function buildPlayers(parent)
   local solid, fs = HPI.UISolid, HPI.UIText
   local m = CreateFrame("Frame", nil, parent)
@@ -503,7 +503,7 @@ local function buildPlayers(parent)
   return m
 end
 
- 
+
 local function buildCard(parent)
   local solid, fs = HPI.UISolid, HPI.UIText
   local m = CreateFrame("Frame", nil, parent)
@@ -524,7 +524,7 @@ local function buildCard(parent)
   return m
 end
 
- 
+
 local function buildRecords(parent)
   local fs = HPI.UIText
   local m = CreateFrame("Frame", nil, parent)
@@ -540,7 +540,7 @@ local function buildRecords(parent)
   return m
 end
 
- 
+
 local function buildGuilds(parent)
   local solid, fs = HPI.UISolid, HPI.UIText
   local m = CreateFrame("Frame", nil, parent)
@@ -563,9 +563,9 @@ local function buildGuilds(parent)
   return m
 end
 
- 
- 
- 
+
+
+
 
 local MORE = { label = "More", more = true, what = "A few more lines about this, in place of the picture." }
 
@@ -577,15 +577,15 @@ HPI.INFO_TOPICS = {
       "Hover anything in this window to see what it does. Pick a topic on the left to learn each part." },
     show = { { label = "Open my card", fn = ownCard, what = "Your own gear, item level and " .. HPI.BRAND .. "." },
       { label = "Open Players", tab = "players", what = "Everyone you have read, ranked." } } },
-   
-   
+
+
   { id = "score", title = "How the score works", pic = "score", lines = {
       HPI.BRAND .. " adds up the stats on their gear, weighted for their spec.",
       "1,000 is the spec's full best-in-slot gear. Only gear and enchants count." },
     more = function() return HPI.InfoScoreMore() end,
     show = { { label = "Why my score", fn = ownWhy,
       what = "Your card's Why tab: each part of your score and every slot against the best item." }, MORE } },
-   
+
   { id = "weights", title = "Weights", pic = "weights", lines = {
       "Each spec's weights say how much each stat is worth to it.",
       "Hover a spec to see where its numbers come from." },
@@ -644,7 +644,7 @@ HPI.INFO_TOPICS = {
       "Click a record for their card." },
     show = { { label = "Open Records", tab = "records", what = "The record holders, by spec and class." },
       { label = "Play the record sound", fn = function() if HPI.PlayRecordSound then HPI.PlayRecordSound() end end,
-        what = "The sound you hear as a record falls." }, MORE } },  
+        what = "The sound you hear as a record falls." }, MORE } },
   { id = "guilds", title = "Guilds", pic = "guilds", lines = {
       "Guilds ranked by their players' item level and " .. HPI.BRAND .. ".",
       "A guild needs 3 players with gear to get a place.",
@@ -675,14 +675,14 @@ HPI.INFO_TOPICS = {
     show = { { label = "Open Settings", tab = "settings",
       what = "Hover any setting there to see what it does and its default." },
       { label = "Run setup again", fn = function() if HPI.SetupOpen then HPI.SetupOpen("info", 1) end end,
-        what = "The first-run setup, page by page." } } },  
-   
+        what = "The first-run setup, page by page." } } },
+
 
 }
 local BY_ID = {}
 for _, t in ipairs(HPI.INFO_TOPICS) do BY_ID[t.id] = t end
 
- 
+
 function HPI.InfoScoreMore()
   local th = HPI.Rubric and HPI.Rubric.thresholds or {}
   local gl = th.gear_level or {}
@@ -712,7 +712,7 @@ function HPI.InfoScoreMore()
   return out
 end
 
- 
+
 function HPI.InfoHowText()
   local t = BY_ID.score
   local out = {}
@@ -730,7 +730,7 @@ local function moreOf(t)
   return type(m) == "table" and m or nil
 end
 
- 
+
 local SEGS = {
   plate = { label = "Crown over plates:", setting = "plateStats",
     { "records", "Top players", HPI.BRAND_SLASH .. " plates records", "The crown and label over the top players of each class and spec." },
@@ -742,7 +742,7 @@ local SEGS = {
 
 local function paintSeg(chips, seg)
   local cur = HPI.db and HPI.db.settings[seg.setting]
-  if seg.setting == "plateStats" and cur == "all" then cur = "records" end  
+  if seg.setting == "plateStats" and cur == "all" then cur = "records" end
   for _, c in ipairs(chips) do
     c.picked = c.value == cur
     HPI.UIPicked(c, c.picked)
@@ -756,7 +756,7 @@ local function paint()
   for _, b in ipairs(pg.topics) do HPI.UIPicked(b, b.id == t.id) end
   pg.title:SetText(t.title)
   local more = S.more and moreOf(t) or nil
-   
+
   local words = more or t.lines or {}
   local prev = pg.title
   for i, l in ipairs(pg.lines) do
@@ -772,7 +772,7 @@ local function paint()
       l:Hide()
     end
   end
-   
+
   local picName = not more and t.pic or nil
   if picName == "weights" then paintWeights(pg.pics.weights) end
   for name, pic in pairs(pg.pics) do
@@ -783,7 +783,7 @@ local function paint()
     else pic:Hide() end
   end
   if t.pic ~= "plate" and S.demo == "page" then S.demo = nil end
-   
+
   local x = 0
   for i, c in ipairs(pg.show) do
     local e = t.show and t.show[i]
@@ -803,7 +803,7 @@ local function paint()
     else c.entry, c.tab = false, false; c:Hide() end
   end
   HPI.UIShowIf(pg.showHead, t.show ~= nil or t.seg ~= nil)
-   
+
   for name, chips in pairs(pg.segs) do
     local on = t.seg == name
     if on then
@@ -821,7 +821,7 @@ local function paint()
     for _, c in ipairs(chips) do HPI.UIShowIf(c, on) end
   end
   HPI.UIShowIf(pg.segLabel, t.seg ~= nil)
-   
+
   x = 0
   for i, c in ipairs(pg.try) do
     local e = t.try and t.try[i]
@@ -844,13 +844,13 @@ local function paint()
   HPI.UIShowIf(pg.tryHead, t.try ~= nil)
 end
 
- 
+
 function HPI.InfoOpen(id)
   if id and BY_ID[id] then S.topic, S.more = id, false end
   HPI.WindowShow("info")
 end
 function HPI.InfoState() return { topic = S.topic, demo = S.demo, more = S.more } end
- 
+
 function HPI.InfoMore(on)
   S.more = on and true or false
   paint()
@@ -861,7 +861,7 @@ local function build(pg)
   page = pg
   local chip, solid, fs = HPI.UIChip, HPI.UISolid, HPI.UIText
   local hover = HPI.Hoverable or function(f) return f end
-   
+
   pg.topics = {}
   for i, t in ipairs(HPI.INFO_TOPICS) do
     local b = chip(pg, t.title, IV.LIST_W, IV.ITEM_H - 2, function()
@@ -885,13 +885,13 @@ local function build(pg)
   pg.listFoot:SetWidth(IV.LIST_W)
   pcall(pg.listFoot.SetWordWrap, pg.listFoot, true)
   pg.listFoot:SetText("Hover anything in the window to see what it does.")
-   
+
   pg.title = fs(pg, "GameFontNormalLarge", "LEFT")
   pg.title:SetPoint("TOPLEFT", pg, "TOPLEFT", IV.X, IV.TITLE_Y)
   pg.lines = {}
   for i = 1, IV.LINES_N do
     local l = fs(pg, IV.LINE_FONT, "LEFT")
-    l:SetWidth(IV.W)  
+    l:SetWidth(IV.W)
     pcall(l.SetWordWrap, l, true)
     pcall(l.SetJustifyV, l, "TOP")
     l:Hide()
@@ -904,7 +904,7 @@ local function build(pg)
   local line = solid(pg:CreateTexture(nil, "ARTWORK"), B.LINE)
   line:SetPoint("TOPLEFT", pg, "TOPLEFT", IV.X, IV.SHOW_Y + 6)
   line:SetSize(IV.W, 1)
-   
+
   pg.showHead = fs(pg, "GameFontNormalSmall", "LEFT")
   pg.showHead:SetPoint("TOPLEFT", pg, "TOPLEFT", IV.X, IV.SHOW_Y)
   pg.showHead:SetText("Show me")
@@ -934,7 +934,7 @@ local function build(pg)
     for i, o in ipairs(seg) do
       local w = chipW(o[2])
       local c = chip(pg, o[2], w, 22, function(self)
-         
+
         local okSet = HPI.SetSetting and HPI.SetSetting(seg.setting, o[1])
         if not okSet and HPI.db then HPI.db.settings[seg.setting] = o[1] end
         if HPI.PlatesRefresh then pcall(HPI.PlatesRefresh) end
@@ -949,7 +949,7 @@ local function build(pg)
     pg.segs[name] = chips
   end
   pg.plateChips, pg.tipChips = pg.segs.plate, pg.segs.tip
-   
+
   pg.tryHead = fs(pg, "GameFontNormalSmall", "LEFT")
   pg.tryHead:SetPoint("TOPLEFT", pg, "TOPLEFT", IV.X, IV.TRY_Y)
   pg.try = {}
@@ -969,8 +969,10 @@ local function build(pg)
   pg.result:SetWidth(IV.W)
   pg.result:SetTextColor(1, 0.82, 0)
   pg.foot = fs(pg, "GameFontDisableSmall", "LEFT")
-  pg.foot:SetPoint("BOTTOMLEFT", pg, "BOTTOMLEFT", IV.X, 8)
-  pg.foot:SetText("Every button here does the real thing.")
+  pg.foot:SetPoint("BOTTOMLEFT", pg, "BOTTOMLEFT", 10, 8)
+  pg.foot:SetText("Feedback / Bug: copy your report, then paste it on the page.")
+  pg.feedback = chip(pg, "Report a bug", 110, 20, function() HPI.FeedbackOpen("bug") end)
+  pg.feedback:SetPoint("BOTTOMRIGHT", pg, "BOTTOMRIGHT", -12, 6)
   paint()
 end
 
@@ -981,14 +983,14 @@ end, { label = "Info", order = 100 })
 
 HPI.SlashAdd("info", function() HPI.InfoOpen() end, "/pi info - how everything works, with buttons to try it")
 
- 
+
 local hint
 function HPI.InfoHintFrame() return hint end
 function HPI.InfoHintHide() if hint then hint:Hide() end end
 
- 
+
 local function infoChipX()
-  local x = 124
+  local x = 8
   for _, t in ipairs(HPI.WindowTabs()) do
     local w = 18 + 7 * #t.label
     if t.name == "info" then return x, w end
@@ -1035,7 +1037,7 @@ function HPI.InfoHint(board)
   local x, w = infoChipX()
   local left = math.max(8, math.min(B.W - 278, x + w - 270))
   hint:ClearAllPoints()
-  hint:SetPoint("TOPLEFT", board, "TOPLEFT", left, -34)
+  hint:SetPoint("TOPLEFT", board, "TOPLEFT", left, -34 - (B.REPORT_HEADER or 0))
   hint.tip:ClearAllPoints()
   hint.tip:SetPoint("BOTTOM", hint, "TOPLEFT", x + w / 2 - left, 0)
   local ok, lv = pcall(board.GetFrameLevel, board)

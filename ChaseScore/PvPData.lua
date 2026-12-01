@@ -1,12 +1,12 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 HPI.PVP_DATA = { build = "1.60.1.70532", count = 1370, ranked = 501, made = "2026-11-29", fdj = "2026-11-27" }
 HPI.PVP_TITLES = {

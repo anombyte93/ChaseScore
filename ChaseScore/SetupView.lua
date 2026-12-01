@@ -1,22 +1,22 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then return end
@@ -32,7 +32,7 @@ local GOLD, WHITE, GREY, GREEN = B.HEX.GOLD, B.HEX.WHITE, B.HEX.GREY, B.HEX.GREE
 local ON_TRACK, OFF_TRACK = { 0.62, 0.47, 0.1, 1 }, { 0.17, 0.15, 0.12, 1 }
 local ON_KNOB, OFF_KNOB = { 1, 0.86, 0.32, 1 }, { 0.55, 0.55, 0.56, 1 }
 local FACE, FACE_ON = { 0.1, 0.085, 0.06, 0.95 }, { 0.16, 0.125, 0.05, 0.95 }
-local WORLD = { 0.09, 0.11, 0.08, 1 }  
+local WORLD = { 0.09, 0.11, 0.08, 1 }
 
 local solid, text, chip, picked = HPI.UISolid, HPI.UIText, HPI.UIChip, HPI.UIPicked
 local function hex(t, h) return "|cff" .. h .. tostring(t) .. "|r" end
@@ -51,7 +51,7 @@ end
 local win
 local paint
 
- 
+
 local function lineHeight(fs, s, w)
   local ok, h = pcall(fs.GetStringHeight, fs)
   if ok and num(h) and h > 0 then return h end
@@ -59,7 +59,7 @@ local function lineHeight(fs, s, w)
   return V.LINE_H * math.max(1, math.ceil(#tostring(s or "") / math.max(1, per)))
 end
 
- 
+
 local function paintRow(r, id)
   local o = SU.OPTIONS[id]
   r.id = id
@@ -96,7 +96,7 @@ local function makeRow(parent)
   r:SetSize(V.ROW_W, V.ROW_H)
   r.face = solid(r:CreateTexture(nil, "BACKGROUND"), FACE)
   r.face:SetAllPoints(r)
-  r.mark = solid(r:CreateTexture(nil, "BORDER"), B.EDGE)  
+  r.mark = solid(r:CreateTexture(nil, "BORDER"), B.EDGE)
   r.mark:SetPoint("TOPLEFT", r, "TOPLEFT", 0, 0)
   r.mark:SetPoint("BOTTOMLEFT", r, "BOTTOMLEFT", 0, 0)
   r.mark:SetWidth(3)
@@ -119,12 +119,12 @@ local function makeRow(parent)
   hover(r, "", nil, function(self)
     if not self.id then return end
     HPI.SetupToggle(self.id)
-    paint()  
+    paint()
   end, { hint = "Click to turn it on or off", brighten = r.label })
   return r
 end
 
- 
+
 local function makeCardBox(f)
   local box = CreateFrame("Button", nil, f)
   box:SetSize(V.ROW_W, V.BOX_H)
@@ -137,7 +137,7 @@ local function makeCardBox(f)
   box.stage = solid(box:CreateTexture(nil, "BORDER"), { 0.04, 0.035, 0.03, 1 })
   box.stage:SetSize(170, V.BOX_H - 20)
   box.stage:SetPoint("TOPLEFT", box, "TOPLEFT", 12, -10)
-  box.icon = box:CreateTexture(nil, "ARTWORK")  
+  box.icon = box:CreateTexture(nil, "ARTWORK")
   box.icon:SetSize(64, 64)
   box.icon:SetPoint("CENTER", box.stage, "CENTER", 0, 0)
   local ok, m = pcall(CreateFrame, "DressUpModel", nil, box)
@@ -191,7 +191,7 @@ local function paintCardBox(box)
   end
 end
 
- 
+
 local function caption(parent, s, x, y)
   local c = text(parent, "GameFontDisableSmall", "LEFT")
   c:SetPoint("TOPLEFT", parent, "TOPLEFT", x or 0, y or 0)
@@ -207,7 +207,7 @@ local function makePlate(pv)
   p.ground = solid(p:CreateTexture(nil, "BACKGROUND"), WORLD)
   p.ground:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -16)
   p.ground:SetSize(260, V.PV_H - 16)
-   
+
   p.name = text(p, "GameFontNormal", "CENTER")
   p.name:SetPoint("TOP", p, "TOP", 0, -58)
   p.bar = solid(p:CreateTexture(nil, "ARTWORK"), { 0.12, 0.62, 0.15, 1 })
@@ -218,7 +218,7 @@ local function makePlate(pv)
   p.barEdge:SetPoint("BOTTOMRIGHT", p.bar, "BOTTOMRIGHT", 1, -1)
   p.guild = text(p, "GameFontNormalSmall", "CENTER")
   p.guild:SetPoint("TOP", p.bar, "BOTTOM", 0, -4)
-   
+
   p.score = text(p, "GameFontNormal", "LEFT")
   pcall(function()
     local font, sz = p.score:GetFont()
@@ -253,7 +253,7 @@ local function makeTip(pv)
   t.box = CreateFrame("Frame", nil, t, "BackdropTemplate")
   t.box:SetPoint("TOPLEFT", t, "TOPLEFT", 0, -16)
   t.box:SetSize(280, V.PV_H - 16)
-  if t.box.SetBackdrop then  
+  if t.box.SetBackdrop then
     pcall(t.box.SetBackdrop, t.box, { bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
     pcall(t.box.SetBackdropColor, t.box, 0.03, 0.03, 0.06, 0.92)
     pcall(t.box.SetBackdropBorderColor, t.box, 0.6, 0.6, 0.65, 1)
@@ -427,7 +427,7 @@ local PREVIEWS = {
   order = { make = function(pv) return { makeOrder(pv) } end, paint = function(ps) paintOrder(ps[1]) end },
   minimap = { make = function(pv) return { makeMap(pv) } end, paint = function(ps) paintMap(ps[1]) end },
 }
- 
+
 local function preview(kind)
   local pv = win.pv[kind]
   if pv then return pv end
@@ -438,7 +438,7 @@ local function preview(kind)
   return holder
 end
 
- 
+
 local function makeAction(f)
   local a = CreateFrame("Button", nil, f)
   a:SetSize(V.ROW_W, V.ACT_H)
@@ -471,7 +471,7 @@ local function paintAction(a, id)
   if HPI.HoverSet then HPI.HoverSet(a, d and d.label or id, { d and d.line or "" }) end
 end
 
- 
+
 local function makeGlow()
   local g = CreateFrame("Frame", nil, UIParent)
   pcall(g.SetFrameStrata, g, "FULLSCREEN_DIALOG")
@@ -505,8 +505,8 @@ local function pointAt()
   end
 end
 
- 
- 
+
+
 local function dock()
   if SU.moved then SU.dock = "moved"; return end
   local frames = {}
@@ -534,8 +534,8 @@ local function dock()
     win:SetPoint("TOPLEFT", rightF, "TOPRIGHT", V.DOCK_GAP, 0)
     SU.dock = "right"
   elseif card and card ~= leftF then
-     
-     
+
+
     win:SetPoint("TOPRIGHT", card, "TOPLEFT", -V.DOCK_GAP, -V.TAB_ROW)
     SU.dock = "card"
   else
@@ -545,7 +545,7 @@ local function dock()
 end
 HPI.SetupViewDock = function() if win then dock() end return SU.dock end
 
- 
+
 local function layout(w, h)
   win:SetSize(w, h)
   win.size = { w, h }
@@ -565,7 +565,7 @@ paint = function()
   local p = SU.PAGES[i]
   if not p then return end
   local n = #SU.PAGES
-   
+
   if p.all then layout(B.W, B.H - V.ALL_TOP + V.BTN_H + 26 + V.WSTRIP * #HPI.SetupExtras()) else layout(V.W, V.H) end
   win.step:SetText(hex("Step " .. i .. " of " .. n, GREY))
   for k, seg in ipairs(win.bar) do
@@ -581,7 +581,7 @@ paint = function()
     local s = lines[k]
     if s then
       fs:SetText(hex(s, WHITE))
-      fs:SetHeight(0)  
+      fs:SetHeight(0)
       local h = lineHeight(fs, s, w)
       fs:SetHeight(h)
       fs:ClearAllPoints()
@@ -594,7 +594,7 @@ paint = function()
     end
   end
   y = y - 8
-   
+
   if p.box == "card" then
     if not rawget(win, "cardBox") then win.cardBox = makeCardBox(win) end
     paintCardBox(win.cardBox)
@@ -603,7 +603,7 @@ paint = function()
     win.cardBox:Show()
     y = y - V.BOX_H - V.ROW_GAP
   elseif rawget(win, "cardBox") then win.cardBox:Hide() end
-   
+
   local opts = HPI.SetupPageOptions(i)
   for k, r in ipairs(win.rows) do
     local id = opts[k]
@@ -618,7 +618,7 @@ paint = function()
       r:Hide()
     end
   end
-   
+
   for kind, holder in pairs(win.pv) do if kind ~= p.preview then holder:Hide() end end
   win.preview = nil
   if p.preview and PREVIEWS[p.preview] then
@@ -630,7 +630,7 @@ paint = function()
     holder:Show()
     win.preview = holder
   end
-   
+
   local acts = p.actions or {}
   for k = 1, math.max(#acts, #win.actions) do
     local id = acts[k]
@@ -644,14 +644,14 @@ paint = function()
       y = y - V.ACT_H - V.ACT_GAP
     elseif a then a.id = nil; a:Hide() end
   end
-   
+
   if p.all then
     if not rawget(win, "all") and HPI.SettingsBuild then
       local pg = CreateFrame("Frame", nil, win)
       pg:SetPoint("TOPLEFT", win, "TOPLEFT", 0, V.ALL_TOP)
       pg:SetSize(B.W, B.H)
       pcall(HPI.SettingsBuild, pg)
-      if rawget(pg, "setupBtn") then pg.setupBtn:Hide() end  
+      if rawget(pg, "setupBtn") then pg.setupBtn:Hide() end
       pcall(pg.EnableMouseWheel, pg, true)
       pg:SetScript("OnMouseWheel", function(self, delta) if rawget(self, "wheel") then pcall(self.wheel, delta) end end)
       win.all = pg
@@ -661,8 +661,8 @@ paint = function()
       win.all:Show()
     end
   elseif rawget(win, "all") then win.all:Hide() end
-   
-   
+
+
   local extras = p.all and HPI.SetupExtras() or {}
   for k = 1, math.max(#extras, #win.extraRows) do
     local e, st = extras[k], win.extraRows[k]
@@ -727,10 +727,10 @@ paint = function()
       st:Show()
     elseif st then st.entry, st.num = nil, nil; st:Hide() end
   end
-   
+
   HPI.UIShowIf(win.backBtn, i > 1)
   HPI.UIShowIf(win.skipBtn, i < n)
-  win.skipBtn:ClearAllPoints()  
+  win.skipBtn:ClearAllPoints()
   win.skipBtn:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", V.PAD + (i > 1 and 88 or 0), 10)
   win.nextBtn.label:SetText(i < n and "Next" or "Finish")
   if p.extra then
@@ -751,7 +751,7 @@ local function create()
   win = f
   f.pv, f.actions, f.extraRows = {}, {}, {}
   f:SetSize(V.W, V.H)
-  f:SetFrameStrata("FULLSCREEN")  
+  f:SetFrameStrata("FULLSCREEN")
   f:SetMovable(true)
   f:EnableMouse(true)
   f:RegisterForDrag("LeftButton")
@@ -773,7 +773,7 @@ local function create()
   bandLine:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -V.BAND - 1)
   bandLine:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -V.BAND - 1)
   bandLine:SetHeight(1)
-   
+
   f.logo = f:CreateTexture(nil, "ARTWORK")
   f.logo:SetSize(20, 20)
   f.logo:SetPoint("TOPLEFT", f, "TOPLEFT", 9, -5)
@@ -788,7 +788,7 @@ local function create()
   f.closeBtn = close
   hover(close, "Close", { "Closes the setup. Run setup again is in the Settings tab." },
     function() HPI.SetupEnd("closed") end, { glow = false })
-   
+
   f.bar = {}
   for k = 1, #SU.PAGES do f.bar[k] = solid(f:CreateTexture(nil, "ARTWORK"), B.EDGE) end
   f.pageTitle = text(f, "GameFontNormalLarge", "LEFT")
@@ -802,7 +802,7 @@ local function create()
   end
   f.rows = {}
   for k = 1, V.ROWS do f.rows[k] = makeRow(f) end
-   
+
   local line = solid(f:CreateTexture(nil, "ARTWORK"), B.LINE)
   line:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 1, V.BTN_H + 18)
   line:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, V.BTN_H + 18)

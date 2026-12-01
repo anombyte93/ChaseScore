@@ -1,12 +1,12 @@
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
 local ADDON, HPI = ...
 
-local W = 300  
+local W = 300
 local ENCHANTABLE = { [2] = true, [5] = true, [8] = true, [9] = true, [10] = true, [15] = true, [16] = true, [17] = true }
 local CAT_NAMES = { { "gear_fit", "gear fit" }, { "gear_level", "gear level" }, { "enchants", "enchants" }, { "spec", "spec" } }
 
@@ -26,7 +26,7 @@ local function button(parent, text, w, onClick)
   return b
 end
 
- 
+
 function HPI.CardText(p, now)
   if not p then return "No player stored." end
   local out = {}
@@ -80,24 +80,24 @@ function HPI.CardText(p, now)
     end
   end
   if type(p.note) == "string" and p.note ~= "" then add(" "); add("note: " .. p.note) end
-   
+
   local rk = HPI.ReviewKeyOf and HPI.ReviewKeyOf(p)
   local R = rk and HPI.ReviewGet and HPI.ReviewGet(HPI.db, rk)
   if R then add(" "); add("|cffffd100Your review: " .. HPI.ReviewText(R) .. "|r") end
   return table.concat(out, "\n")
 end
 
- 
- 
- 
- 
- 
- 
- 
- 
- 
 
- 
+
+
+
+
+
+
+
+
+
+
 HPI.SETTINGS_GROUPS = {
   { id = "inspect", head = "Inspecting", col = 1, items = { { key = "autoInspectTarget" }, { key = "autoInspectMouseover" },
     { key = "autoInspectGroup" }, { key = "backgroundScan" }, { key = "scanInRestArea" }, { flag = "talents" },
@@ -105,14 +105,14 @@ HPI.SETTINGS_GROUPS = {
   { id = "hover", head = "Hover box", col = 1, items = { { key = "tooltip" }, { key = "tooltipMode" }, { flag = "recentAllies" },
     { key = "pvpCeiling" } } },
   { id = "records", head = "Records and sounds", col = 1, items = { { key = "recordSound" }, { key = "recordPopup" },
-    { key = "syncRecords" }, { key = "syncRecordsMine" } } },  
-   
+    { key = "syncRecords" }, { key = "syncRecordsMine" } } },
+
   { id = "sources", head = "Where it comes from", col = 1, items = { { key = "bestGear" }, { key = "srcOverlay" },
     { key = "srcSets" }, { key = "srcPopout" }, { key = "srcTipSets" } } },
-
+  { id = "runs", head = "Runs", col = 1, items = { { key = "ratePopup" } } },
   { id = "plates", head = "Nameplates", col = 2, items = { { key = "plates" }, { key = "platesY" }, { key = "plateStats" },
     { key = "platePct" }, { key = "plateRank" } } },
-   
+
   { id = "target", head = "Portrait and cooldowns", col = 2, items = { { key = "badge" }, { key = "badgeIlvl" },
     { key = "portraitRank" }, { key = "portraitTitles" }, { key = "portraitFormer" }, { key = "portraitPos" },
     { key = "portraitHideCombat" }, { key = "portraitSelf" }, { key = "badgeX" }, { key = "badgeY" }, { key = "cdOn" },
@@ -122,11 +122,11 @@ HPI.SETTINGS_GROUPS = {
   { id = "finder", head = "Group finder", col = 2, items = { { key = "vetOffer" } } },
 }
 
- 
+
 local HELP = {
   autoInspectTarget = { "Inspect players I target", "When you target a player, their gear is read and kept.",
     "Their score, item level and enchants fill in a moment after you target them.",
-    "Targets are not read." },  
+    "Targets are not read." },
   autoInspectMouseover = { "Inspect players I mouse over", "When your mouse rests on a player, their gear is read.",
     "The hover box fills in for players you only point at.", "Only players you target or group with are read." },
   autoInspectGroup = { "Inspect my party and raid", "Party and raid members are read when they join, and now and then after.",
@@ -152,10 +152,12 @@ local HELP = {
     "Adds a note when a player's PvP rank is as high as this week allows.",
     "\"At the rank ceiling\" shows on their verdict.", "No rank limit note." },
   recordSound = { "Sound when a record falls", "Plays a short sound when someone beats a record.",
-    "You hear it as the record falls.", "Records fall silently." },  
+    "You hear it as the record falls.", "Records fall silently." },
+  ratePopup = { "Rate the group after a run", "Opens one rating window after a run, once you are out of combat, alive and off taxis.",
+    "Whole-group stars, each player and optional notes. Never opens in combat.", "Only the chat reminder and the Runs tab." },
   recordPopup = { "Pop-up when a record falls", "Shows the new record under your loot pop-ups.",
     "\"<name> set a new Prot Warrior record\" pops up for a few seconds.", "Only the chat line, no pop-up." },
-   
+
   bestGear = { "Score their best gear seen", "Scores each player on the best item seen in each slot, not just their last look.",
     "Swapped-in riding, fishing and shirt or tabard items never count; they show under Vanity & utility on the card.",
     "Only the gear from their last look counts (utility items are still left out)." },
@@ -189,7 +191,7 @@ local HELP = {
     "0 is right beside the target frame." },
   badgeY = { "Badge up and down", "Moves the number by the portrait, and the cooldown row with it, up or down.", nil, nil,
     "0 is level with the top of the target frame." },
-   
+
   badgeIlvl = { "Item level by the portrait", "Adds their average item level after the " .. HPI.BRAND .. ".",
     "\"" .. HPI.BRAND_SHORT .. " 1,284 \194\183 ilvl 58.4\", the item level coloured the same way.", "Only the " .. HPI.BRAND .. " number." },
   portraitRank = { "Rank over the portrait", "Their place among everyone of their class and spec you have seen, over " ..
@@ -232,7 +234,7 @@ local HELP = {
   ["flag:recentAllies"] = { "Mark players I grouped with lately", "Uses the game's recent allies list to mark them.",
     nil, nil, "Auto: on while the game gives it. On: always try. Off: never." },
 }
- 
+
 HELP.syncRecords = { "Records from others' sync", "What you get when a record falls in a player another " .. HPI.BRAND ..
   " user's addon sent you.", nil, nil, "Off: nothing. Line: a chat line. + Pop-up: the chat line and a pop-up. + Sound: " ..
   "the chat line, a pop-up and the sound. At most one a minute. The sound and pop-up switches above still turn those off." }
@@ -241,14 +243,14 @@ HELP.syncRecordsMine = { "Records my other characters find",
   "The chat line, the pop-up and the sound for synced records.", "They follow Records from others' sync.",
   "Your characters: " .. table.concat(HPI.MY_CHARS or {}, ", ") .. "." }
 local WORDS = {
-  syncRecords = { { "off", "Off" }, { "line", "Line" }, { "popup", "+ Pop-up" }, { "sound", "+ Sound" } },  
-  plateStats = { { "records", "Top players" }, { "off", "Off" } },  
+  syncRecords = { { "off", "Off" }, { "line", "Line" }, { "popup", "+ Pop-up" }, { "sound", "+ Sound" } },
+  plateStats = { { "records", "Top players" }, { "off", "Off" } },
   tooltipMode = { { "short", "Short" }, { "full", "Full" } },
-  portraitPos = { { "auto", "Auto" }, { "above", "Over" }, { "beside", "Beside" }, { "below", "Under" } },  
+  portraitPos = { { "auto", "Auto" }, { "above", "Over" }, { "beside", "Beside" }, { "below", "Under" } },
   flag = { { "auto", "Auto" }, { "on", "On" }, { "off", "Off" } },
 }
 
- 
+
 local function numText(key, v)
   v = tonumber(v)
   if not v then return "-" end
@@ -272,7 +274,7 @@ local function kindOf(it)
   return spec and spec.kind or "bool"
 end
 
- 
+
 function HPI.SettingHelp(id)
   local h = HELP[id]
   if not h then return nil end
@@ -316,7 +318,7 @@ local function settingsPage(page)
   local function refreshAll() if HPI.SettingsRefresh then HPI.SettingsRefresh(page) end end
   local function setValue(it, v)
     if it.flag then HPI.SetFlag(it.flag, v)
-    elseif it.key == "tooltipMode" then  
+    elseif it.key == "tooltipMode" then
       if v == "short" or v == "full" then HPI.db.settings.tooltipMode = v end
     else HPI.SetSetting(it.key, v) end
     refreshAll()
@@ -375,7 +377,7 @@ local function settingsPage(page)
     end
     row.refresh = function()
       local cur = current(it)
-      if it.key == "plateStats" and cur == "all" then cur = "records" end  
+      if it.key == "plateStats" and cur == "all" then cur = "records" end
       for _, c in ipairs(row.chips) do c.picked = c.value == cur; picked(c, c.picked) end
     end
     HPI.Hoverable(row, label, function() return helpLines(id) end, nil, { brighten = row.label })
@@ -485,7 +487,7 @@ local function settingsPage(page)
     return f
   end
 
-   
+
   local colY = { 0, 0 }
   for _, g in ipairs(HPI.SETTINGS_GROUPS) do
     local c = g.col or 1
@@ -514,7 +516,7 @@ local function settingsPage(page)
   page.scrollOff = 0
 end
 
- 
+
 local function settingsLayout(page)
   local off = page.scrollOff or 0
   for _, e in ipairs(page.items) do
@@ -580,8 +582,8 @@ function HPI.SettingsRefresh(page)
   if page.items then settingsLayout(page) end
 end
 
- 
- 
+
+
 function HPI.NotesBuild(P, w, h)
   w = w or W
   local good = button(P, "good", 50, function() HPI.SetRating(HPI.cardKey, "good") end)
@@ -630,8 +632,8 @@ function HPI.NotesPaint(P, key, st)
   if not P.note:HasFocus() then P.note:SetText(p and p.note or "") end
 end
 
- 
- 
+
+
 function HPI.CardTab(which)
   if not HPI.db or not HPI.WindowShow then return end
   HPI.cardTab = which
@@ -640,22 +642,22 @@ function HPI.CardTab(which)
   else HPI.WindowShow() end
 end
 
- 
+
 function HPI.RefreshCard()
   if not (HPI.WindowShown and HPI.WindowShown()) then return end
   if HPI.SheetKey and HPI.SheetKey() and HPI.SheetRefresh then pcall(HPI.SheetRefresh) end
   if HPI.WindowCurrentTab and HPI.WindowCurrentTab() == "settings" and HPI.WindowTab then HPI.WindowTab("settings") end
 end
 
- 
+
 function HPI.CardFrame()
   local s = HPI.SheetFrame and HPI.SheetFrame()
   if s and s:IsShown() then return s end
   return HPI.WindowFrame and HPI.WindowFrame()
 end
 
- 
- 
+
+
 function HPI.OpenCard(key)
   if not HPI.db or not HPI.WindowShow then return end
   HPI.cardKey = key or HPI.cardKey

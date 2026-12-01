@@ -1,15 +1,15 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
-if not HPI.IsForever() then return end  
+if not HPI.IsForever() then return end
 
 local Y = HPI.Sync
 local TICK, HELLO_AFTER, GROUP_HELLO_AFTER, GROUP_HELLO_GAP = 0.2, 60, 10, 600
@@ -23,7 +23,7 @@ HPI.SyncWireState = W
 local function settings() return HPI.db and HPI.db.settings or {} end
 local function on() return HPI.db ~= nil and settings().sync ~= false end
 local function share() return settings().syncShare ~= false end
-local function friends() return on() and settings().syncFriends ~= false and HPI.BNOn ~= nil and HPI.BNOn() end  
+local function friends() return on() and settings().syncFriends ~= false and HPI.BNOn ~= nil and HPI.BNOn() end
 local function clock() return HPI.Clock() end
 
 local function syncDB()
@@ -32,7 +32,7 @@ local function syncDB()
   return db.sync
 end
 
- 
+
 local function inCombat()
   if HPI.Safe(InCombatLockdown) ~= false then return true end
   if HPI.Safe(UnitAffectingCombat, "player") ~= false then return true end
@@ -61,14 +61,14 @@ local function channels()
   return out
 end
 
- 
- 
+
+
 local function ownForms()
-  if HPI.OwnKeys then return HPI.OwnKeys() end  
+  if HPI.OwnKeys then return HPI.OwnKeys() end
   return {}
 end
 
- 
+
 local function wireKey()
   local f = ownForms()
   return f[2] or f[1]
@@ -95,7 +95,7 @@ local function version()
   return type(HPI.VERSION) == "string" and HPI.VERSION:match("^(%d[%d%.]*%d)") or "0.6.0"
 end
 
- 
+
 local RESULT = { throttle = { 3, 8, 11 }, closed = { 4, 5, 7, 10 } }
 do
   local E = Enum and Enum.SendAddonMessageResult
@@ -107,7 +107,7 @@ end
 local function isIn(list, v) for _, x in pairs(list) do if x == v then return true end end return false end
 
 local function send(text, channel)
-  if Y.IsBN and Y.IsBN(channel) then return HPI.BNSend and HPI.BNSend(text, channel) or "closed" end  
+  if Y.IsBN and Y.IsBN(channel) then return HPI.BNSend and HPI.BNSend(text, channel) or "closed" end
   if channel == "GUILD" and HPI.Safe(IsInGuild) ~= true then return "closed" end
   if (channel == "PARTY" or channel == "RAID") and groupChannel() ~= channel then return "closed" end
   local CTL = rawget(_G, "ChatThrottleLib")
@@ -126,7 +126,7 @@ local function send(text, channel)
   return "error"
 end
 
- 
+
 local function ownRow()
   if not (HPI.SnapList and HPI.OwnKey) then return nil end
   local key = HPI.OwnKey()
@@ -139,7 +139,7 @@ local function ownRow()
   local row = { self = true, key = wireKey(), class = HPI.Plain(class, "string"), race = HPI.Plain(race, "string"),
     sex = (sex == 2 or sex == 3) and sex or nil, level = cur.level, t = math.floor(cur.t),
     tal = a and { tonumber(a), tonumber(b), tonumber(c) } or nil, gear = cur.gear }
-   
+
   local g = HPI.Plain(HPI.Safe(GetGuildInfo, "player"), "string")
   if g and Y.ValidGuild and Y.ValidGuild(g) then row.guild = g end
   if row.race and not row.race:match("^%a+$") then row.race = nil end
@@ -186,7 +186,7 @@ local deps = {
   snapOf = function(rec, card, key) return HPI.SnapOf and HPI.SnapOf(rec, card, key) end,
   snapMerge = function(db, key, snap) return HPI.SnapMerge and HPI.SnapMerge(db, key, snap) end,
   cardFor = function(p) return HPI.CardFor(p, HPI.CardOpts()) end,
-  realm = function() return HPI.RealRealm and HPI.RealRealm() end,  
+  realm = function() return HPI.RealRealm and HPI.RealRealm() end,
   records = function(p, card, key) HPI.CardIntoRecords(p, card, HPI.RecIdx, HPI.db.records, HPI.Now(), key) end,
   refresh = refresh,
 }
@@ -202,7 +202,7 @@ local function apply(row, sender)
   return res
 end
 
- 
+
 local function pendingTime(key)
   local p = HPI.db.players[key]
   local t = type(p) == "table" and p.src == nil and type(p.inspect) == "table" and p.inspect.t
@@ -219,7 +219,7 @@ local function restorePending()
     examined = examined + 1
     local t = pendingTime(key)
     if t then list[#list + 1] = { key = key, t = t } end
-    if examined >= PENDING_CAP then break end  
+    if examined >= PENDING_CAP then break end
   end
   table.sort(list, function(a, b) if a.t ~= b.t then return a.t > b.t end return a.key < b.key end)
   W.pending, W.pendingN, W.nextPending = {}, 0, nil
@@ -231,7 +231,7 @@ local function currentRoutes()
   for _, ch in ipairs(Y.BNHeard(W.st)) do routes[#routes + 1] = ch end
   return routes
 end
- 
+
 local function satisfied(key, routes, want)
   if not W.pending[key] then return true end
   want = want or pendingTime(key)
@@ -275,11 +275,11 @@ local env = {
   apply = apply, wantT0 = wantT0,
   markWant = function() W.wantStamp = HPI.Now(); W.wantMarkAt = clock() + WANT_MARK_AFTER end,
   notice = function(text) HPI.Print(text) end,
-  friends = friends, stored = stored,  
+  friends = friends, stored = stored,
   onAsk = function(m, channel, sender) if W.ask and HPI.Ask then HPI.Ask.OnMessage(W.ask, m, channel, sender) end end,
 }
 
- 
+
 local askEnv = {
   clock = clock, now = HPI.Now, rand = function() return math.random() end,
   syncOn = on,
@@ -301,14 +301,14 @@ local askEnv = {
   end,
 }
 
- 
+
 local function pushPending(now)
   if W.pendingN == 0 or not on() or not share() or not env.canSend() then return end
   local routes = currentRoutes()
   if W.routeStamp ~= table.concat(routes, "\1") then routes = routesChanged() end
   if W.nextPending and now < W.nextPending then return end
-   
-   
+
+
   for _, it in ipairs(W.st.q) do if it.live then return end end
   local best, bestT, nextAt = nil, nil, math.huge
   for key in pairs(W.pending) do
@@ -327,8 +327,8 @@ local function pushPending(now)
   if not best then W.nextPending = nextAt; return end
   local row = Y.RowOf(best, HPI.db.players[best], HPI.GearCode)
   if not row or not Y.DecodeRow(Y.EncodeRow(row), nil, HPI.GearDecode) then forgetPending(best); return end
-   
-   
+
+
   if Y.Push(W.st, row, true, W.sentRoutes[best]) == 0 then satisfied(best, currentRoutes()) end
 end
 
@@ -345,7 +345,7 @@ local function tick()
   local now = clock()
   if W.wantMarkAt and now >= W.wantMarkAt then syncDB().lastWant = W.wantStamp; W.wantMarkAt = nil end
   if not on() then
-    if W.ask and HPI.Ask then HPI.Ask.Tick(W.ask) end  
+    if W.ask and HPI.Ask then HPI.Ask.Tick(W.ask) end
     return
   end
   if W.helloAt and now >= W.helloAt and env.canSend() then
@@ -362,16 +362,16 @@ local function tick()
       W.lastGroupHello = now
     end
   end
-  if not W.helloAt then  
+  if not W.helloAt then
     pushPending(now)
     pushOwn(now)
   end
-  if HPI.BNTick then HPI.BNTick(not W.helloAt and env.canSend(), stored) end  
+  if HPI.BNTick then HPI.BNTick(not W.helloAt and env.canSend(), stored) end
   Y.Tick(W.st)
   if W.ask and HPI.Ask then HPI.Ask.Tick(W.ask) end
 end
 
- 
+
 local handlers = {}
 
 function handlers.CHAT_MSG_ADDON(prefix, text, channel, sender)
@@ -395,7 +395,7 @@ function handlers.PLAYER_LEAVING_WORLD() W.loading = true end
 function handlers.LOADING_SCREEN_DISABLED() W.loading = false; W.loadingUntil = clock() + 2 end
 function handlers.PLAYER_ENTERING_WORLD() W.loading = false; W.loadingUntil = clock() + 2 end
 
- 
+
 function HPI.SyncInit()
   if W.inited or not HPI.db or not Y then return end
   W.inited = true
@@ -414,18 +414,18 @@ function HPI.SyncInit()
   f:SetScript("OnEvent", function(_, event, ...)
     local h = handlers[event]
     if h then pcall(h, ...) end
-    if W.slow then HPI.SyncWake() end  
+    if W.slow then HPI.SyncWake() end
   end)
   W.grouped = groupChannel() ~= nil
   W.helloAt = clock() + HELLO_AFTER
-  if HPI.Ask then W.ask = HPI.Ask.New(askEnv) end  
+  if HPI.Ask then W.ask = HPI.Ask.New(askEnv) end
   if HPI.BNInit then pcall(HPI.BNInit) end
   HPI.SyncWake()
 end
 
- 
- 
- 
+
+
+
 local IDLE_TICK = 2
 local function idle()
   local st = W.st
@@ -442,14 +442,16 @@ end
 HPI.SyncIdle = idle
 local function run()
   local ok, err = pcall(tick)
+  if not ok and HPI.CaptureError then pcall(HPI.CaptureError, "sync", err) end
   if not ok and not W.tickError then
     W.tickError = true
     HPI.Print("sync error (shown once): " .. tostring(err))
   end
   local iok, quiet = pcall(idle)
+  if not iok and HPI.CaptureError then pcall(HPI.CaptureError, "sync idle", quiet) end
   if iok and quiet and not W.slow then HPI.SyncWake(true) end
 end
- 
+
 function HPI.SyncWake(slow)
   if not (C_Timer and C_Timer.NewTicker) or not W.st then return end
   slow = slow == true
@@ -459,7 +461,7 @@ function HPI.SyncWake(slow)
   W.ticker = HPI.PerfTicker(slow and "SyncWire:idle" or "SyncWire", slow and IDLE_TICK or TICK, run)
 end
 
- 
+
 function HPI.SyncOnInspect(key)
   if not W.st or W.applying or not on() or not share() or type(key) ~= "string" then return end
   local t = pendingTime(key)
@@ -476,21 +478,21 @@ function HPI.SyncOnInspect(key)
     end
     W.pendingN = W.pendingN + 1
   end
-  W.pending[key] = t  
+  W.pending[key] = t
   W.nextPending = nil
-  if W.slow then HPI.SyncWake() end  
+  if W.slow then HPI.SyncWake() end
 end
 
- 
+
 function HPI.SyncOnOwn()
   if not W.st then return end
   W.ownDirty = true
-  if W.slow then HPI.SyncWake() end  
+  if W.slow then HPI.SyncWake() end
 end
 
 function HPI.SyncStatus() return W.st and Y.Status(W.st) or nil end
 
- 
+
 local function friendsLine(say)
   local b = HPI.BNStatus and HPI.BNStatus()
   if not b or not b.has then
@@ -505,7 +507,7 @@ local function friendsLine(say)
     settings().vetAnswer == false and "off" or "on"))
 end
 
- 
+
 function HPI.SyncSlash(rest)
   local say = HPI.Print
   local v = tostring(rest or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")

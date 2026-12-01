@@ -1,13 +1,13 @@
- 
- 
- 
- 
+
+
+
+
 local ADDON, HPI = ...
 
- 
+
 HPI.NAME_FINDER_DELAY, HPI.NAME_FINDER_SLICE, HPI.NAME_FINDER_MAX = 20, 2000, 4000
- 
- 
+
+
 HPI.NAME_FINDER_PATTERNS = { "Inspect", "Honor", "PvP", "PVP", "Rank", "Season", "Layer", "GuildInfo", "Trait",
   "LFG", "LFGList", "GroupFinder", "Applicant", "SearchResult", "LookingFor", "PartyInfo" }
 local FRAME_PATTERNS = { "LFG", "GroupFinder" }
@@ -17,7 +17,7 @@ local function matches(name, pats)
   return false
 end
 
- 
+
 function HPI.NameFinderNew(G, build)
   return { G = G, key = nil, names = {}, seen = {}, n = 0, steps = 0, done = false, partial = false, build = build }
 end
@@ -28,8 +28,8 @@ local function keep(st, name)
   st.names[#st.names + 1] = name
 end
 
- 
- 
+
+
 function HPI.NameFinderStep(st, slice)
   if st.done then return true end
   slice = slice or HPI.NAME_FINDER_SLICE
@@ -38,7 +38,7 @@ function HPI.NameFinderStep(st, slice)
   for _ = 1, slice do
     local ok
     ok, k, v = pcall(next, G, k)
-    if not ok then st.partial, st.done = true, true; return true end  
+    if not ok then st.partial, st.done = true, true; return true end
     if k == nil then st.done = true; return true end
     st.n = st.n + 1
     if type(k) == "string" then
@@ -62,7 +62,7 @@ function HPI.NameFinderStep(st, slice)
   return false
 end
 
- 
+
 function HPI.NameFinderResult(st, now)
   table.sort(st.names)
   return { t = now, build = st.build, n = st.n, steps = st.steps, partial = st.partial, count = #st.names, names = st.names }
@@ -71,13 +71,13 @@ end
 local finder
 function HPI.NameFinderStart()
   if HPI.nameFinderStarted then return false end
-  HPI.nameFinderStarted = true  
+  HPI.nameFinderStarted = true
   HPI.After(HPI.NAME_FINDER_DELAY, function()
     local okb, _, build = pcall(GetBuildInfo)
     finder = HPI.NameFinderNew(_G, okb and type(build) == "string" and build or nil)
     local function step()
       if not finder then return end
-      if HPI.CanCompute and not HPI.CanCompute() then HPI.After(1, step); return end  
+      if HPI.CanCompute and not HPI.CanCompute() then HPI.After(1, step); return end
       local ok, done = pcall(HPI.NameFinderStep, finder)
       if not ok then finder.partial, done = true, true end
       if done then
@@ -92,11 +92,11 @@ function HPI.NameFinderStart()
   return true
 end
 
- 
- 
- 
- 
- 
+
+
+
+
+
 HPI.LAYER_STALE = 600
 local layerAt, layerVal = nil, nil
 function HPI.CurrentLayer(force)
@@ -120,10 +120,10 @@ function HPI.CurrentLayer(force)
   return layerVal
 end
 
- 
- 
- 
- 
+
+
+
+
 function HPI.SpyRow(key)
   if type(key) ~= "string" then return nil end
   local ok, res = pcall(function()

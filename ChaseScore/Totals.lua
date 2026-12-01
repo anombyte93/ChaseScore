@@ -1,16 +1,16 @@
- 
- 
- 
- 
- 
+
+
+
+
+
 local ADDON, HPI = ...
 
 HPI.TOTAL_TOKENS = { "STR", "AGI", "STA", "INT", "SPI", "ATTACK_POWER", "RANGED_ATTACK_POWER", "SPELL_POWER", "HEALING",
   "MP5", "CRIT", "HIT", "SPELL_CRIT", "SPELL_HIT", "HASTE", "EXPERTISE", "DEFENSE", "DODGE", "PARRY", "BLOCK",
   "BLOCK_VALUE", "ARMOR", "ARCANE_DAMAGE", "FIRE_DAMAGE", "FROST_DAMAGE", "NATURE_DAMAGE", "SHADOW_DAMAGE", "HOLY_DAMAGE" }
- 
+
 HPI.TOTAL_PCT = { CRIT = 14, HIT = 10, HASTE = 10, DODGE = 12, PARRY = 15, BLOCK = 5, SPELL_CRIT = 14, SPELL_HIT = 10 }
- 
+
 HPI.TOTAL_MAP = {
   ITEM_MOD_STRENGTH_SHORT = "STR", ITEM_MOD_AGILITY_SHORT = "AGI", ITEM_MOD_STAMINA_SHORT = "STA",
   ITEM_MOD_INTELLECT_SHORT = "INT", ITEM_MOD_SPIRIT_SHORT = "SPI",
@@ -26,19 +26,19 @@ HPI.TOTAL_MAP = {
   ITEM_MOD_DODGE_RATING_SHORT = "DODGE", ITEM_MOD_PARRY_RATING_SHORT = "PARRY", ITEM_MOD_BLOCK_RATING_SHORT = "BLOCK",
   ITEM_MOD_BLOCK_VALUE_SHORT = "BLOCK_VALUE", RESISTANCE0_NAME = "ARMOR",
   ITEM_MOD_DAMAGE_PER_SECOND_SHORT = "DPS",
-   
-   
-   
+
+
+
   ITEM_MOD_ARCANE_DAMAGE_DONE_SHORT = "ARCANE_DAMAGE", ITEM_MOD_FIRE_DAMAGE_DONE_SHORT = "FIRE_DAMAGE",
   ITEM_MOD_FROST_DAMAGE_DONE_SHORT = "FROST_DAMAGE", ITEM_MOD_NATURE_DAMAGE_DONE_SHORT = "NATURE_DAMAGE",
   ITEM_MOD_SHADOW_DAMAGE_DONE_SHORT = "SHADOW_DAMAGE", ITEM_MOD_HOLY_DAMAGE_DONE_SHORT = "HOLY_DAMAGE",
 }
 
- 
- 
- 
- 
- 
+
+
+
+
+
 HPI.TOTAL_SHOW_MAP = {
   ITEM_MOD_HEALTH_SHORT = "HEALTH", ITEM_MOD_MANA_SHORT = "MANA",
   ITEM_MOD_HEALTH_REGEN_SHORT = "HP5", ITEM_MOD_HEALTH_REGENERATION_SHORT = "HP5",
@@ -46,7 +46,7 @@ HPI.TOTAL_SHOW_MAP = {
   RESISTANCE2_NAME = "FIRE_RES", RESISTANCE3_NAME = "NATURE_RES", RESISTANCE4_NAME = "FROST_RES",
   RESISTANCE5_NAME = "SHADOW_RES", RESISTANCE6_NAME = "ARCANE_RES",
 }
- 
+
 HPI.STAT_ROWS = {
   { "STR", "Strength", false, "primary" }, { "AGI", "Agility", false, "primary" }, { "STA", "Stamina", false, "primary" },
   { "INT", "Intellect", false, "primary" }, { "SPI", "Spirit", false, "primary" },
@@ -60,9 +60,9 @@ HPI.STAT_ROWS = {
   { "ATTACK_POWER", "Attack power", false, "melee" }, { "RANGED_ATTACK_POWER", "Ranged attack power", false, "melee" },
   { "FERAL_AP", "Feral attack power", false, "melee" },
   { "CRIT", "Crit", true, "melee" }, { "HIT", "Hit", true, "melee" }, { "HASTE", "Haste", true, "melee" },
-   
-   
-   
+
+
+
   { "EXPERTISE", "Expertise", true, "melee" }, { "WEAPON_SKILL", "Weapon skill", false, "melee" },
   { "MH_DPS", "Main hand DPS", false, "melee", 1 }, { "OH_DPS", "Off hand DPS", false, "melee", 1 },
   { "RANGED_DPS", "Ranged DPS", false, "melee", 1 },
@@ -74,22 +74,22 @@ HPI.STAT_ROWS = {
   { "ARCANE_RES", "Arcane resistance", false, "res" },
 }
 
- 
- 
- 
- 
+
+
+
+
 HPI.AP_PER = {
   WARRIOR = { str = 2, agi = 0 }, PALADIN = { str = 2, agi = 0 }, HUNTER = { str = 1, agi = 1 },
   ROGUE = { str = 1, agi = 1 }, PRIEST = { str = 1, agi = 0 }, SHAMAN = { str = 2, agi = 0 },
   MAGE = { str = 1, agi = 0 }, WARLOCK = { str = 1, agi = 0 }, DRUID = { str = 2, agi = 0 },
 }
 
- 
- 
+
+
 function HPI.ApTotal(class, totals)
   local f = class and HPI.AP_PER[class]
   if type(f) ~= "table" or type(totals) ~= "table" then return nil end
-   
+
   local ap, s, a = totals.ATTACK_POWER, totals.STR, totals.AGI
   if not (type(ap) == "number" and ap == ap) then ap = 0 end
   if not (type(s) == "number" and s == s) then s = 0 end
@@ -97,19 +97,19 @@ function HPI.ApTotal(class, totals)
   return ap + s * f.str + a * f.agi
 end
 
-local PRIMARY_CREDIT = { 1, 2, 3, 7 }  
- 
- 
- 
+local PRIMARY_CREDIT = { 1, 2, 3, 7 }
+
+
+
 local OPT_SLOT = { [1] = "head", [3] = "shoulder", [7] = "legs" }
-local BASE_SLOTS = { 5, 8, 9, 10, 15, 16 }  
+local BASE_SLOTS = { 5, 8, 9, 10, 15, 16 }
 
 local function plainNum(v) return type(v) == "number" and v == v end
 
- 
- 
- 
- 
+
+
+
+
 local function mapInto(raw, out, show)
   local dps, ok = nil, true
   local MAP, SHOW, PCT = HPI.TOTAL_MAP, HPI.TOTAL_SHOW_MAP, HPI.TOTAL_PCT
@@ -124,7 +124,7 @@ local function mapInto(raw, out, show)
         elseif type(tok) == "table" then
           for _, t in ipairs(tok) do
             local x = PCT[t] and v / PCT[t] or v
-             
+
             if not out[t] or x > out[t] then out[t] = x end
           end
         else
@@ -144,7 +144,7 @@ function HPI.MapItemStats(raw)
   return out, dps, ok, show
 end
 
- 
+
 function HPI.BlankEnchant(link)
   if type(link) ~= "string" then return nil end
   local out, n = link:gsub("item:(%-?%d+):%-?%d*", "item:%1:", 1)
@@ -152,10 +152,10 @@ function HPI.BlankEnchant(link)
   return out
 end
 
- 
- 
- 
- 
+
+
+
+
 function HPI.ItemStatsFor(item, slot, reader, enchCounted, ctx)
   if type(item) ~= "table" or type(item.link) ~= "string" then return nil, "no link" end
   local okr, raw = pcall(reader, item.link)
@@ -182,9 +182,9 @@ function HPI.ItemStatsFor(item, slot, reader, enchCounted, ctx)
   return stats, show, onUse
 end
 
- 
- 
- 
+
+
+
 function HPI.GearTotals(insp, reader, enchCounted, ctx)
   local res = { t = {}, partial = false, missing = 0, extra = {} }
   if type(insp) ~= "table" or type(insp.items) ~= "table" then res.partial = true; return res end
@@ -199,8 +199,8 @@ function HPI.GearTotals(insp, reader, enchCounted, ctx)
         if onUse then res.onUse = res.onUse or {}; res.onUse[slot] = onUse end
       else
         res.partial, res.missing = true, res.missing + 1
-         
-         
+
+
         local id = tonumber(it.id) or tonumber(tostring(it.link):match("item:(%d+)"))
         if id then res.need = res.need or {}; res.need[#res.need + 1] = id end
       end
@@ -215,8 +215,8 @@ end
 
 local function twoHander(it) return type(it) == "table" and it.loc == "INVTYPE_2HWEAPON" end
 
- 
- 
+
+
 function HPI.AvgItemLevel(insp)
   if type(insp) ~= "table" or type(insp.items) ~= "table" then return nil, true end
   local sum, n, partial = 0, 0, false
@@ -240,7 +240,7 @@ local function enchanted(insp, slot)
   return type(it) == "table" and plainNum(it.ench) and it.ench > 0
 end
 
- 
+
 function HPI.EnchantSlots(class, insp)
   local x, y = 0, 0
   if type(insp) ~= "table" or type(insp.items) ~= "table" then return 0, 0 end
@@ -267,10 +267,10 @@ function HPI.EnchantSlots(class, insp)
   return x, y, counted
 end
 
- 
- 
- 
- 
+
+
+
+
 local SLOT_OPT = { [1] = "head", [3] = "shoulder", [7] = "legs", [5] = "chest", [8] = "feet", [9] = "wrist",
   [10] = "hands", [15] = "back", [16] = "weapon", [18] = "weapon" }
 function HPI.EnchantOptionKey(slot, it)
@@ -296,8 +296,8 @@ local function enchValue(eid, w)
   for k, wt in pairs(w) do if plainNum(st[k]) and plainNum(wt) then v = v + st[k] * wt end end
   return v
 end
- 
- 
+
+
 function HPI.EnchantBest(class, spec, insp)
   if type(insp) ~= "table" or type(insp.items) ~= "table" then return nil, {} end
   local _, _, counted = HPI.EnchantSlots(class, insp)

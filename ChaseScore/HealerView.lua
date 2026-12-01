@@ -1,8 +1,8 @@
- 
- 
- 
- 
- 
+
+
+
+
+
 local ADDON, HPI = ...
 
 local floor = math.floor
@@ -14,9 +14,9 @@ HPI.HEALER_LINE_CHARS = 108
 
 local function mp5Text(v) return v == floor(v) and tostring(v) or string.format("%.1f", v) end
 
- 
- 
- 
+
+
+
 function HPI.HealerWhyEntries(st)
   local E = {}
   st = type(st) == "table" and st or {}
@@ -108,7 +108,7 @@ if type(HPI.WhyEntries) == "function" then
 end
 if type(HPI.WhyHowLines) == "function" then
   local baseHow = HPI.WhyHowLines
-   
+
   HPI.WhyHowLines = function(class, spec)
     local out = baseHow(class, spec)
     if type(out) ~= "table" or (class and spec) then return out end
@@ -117,7 +117,7 @@ if type(HPI.WhyHowLines) == "function" then
   end
 end
 
- 
+
 function HPI.HealerCells(r)
   r = type(r) == "table" and r or {}
   local about = r.about and "~" or ""
@@ -135,7 +135,7 @@ function HPI.HealerCells(r)
   }
 end
 
- 
+
 if not (HPI.IsForever and HPI.IsForever()) or not HPI.WindowAddTab then return end
 
 local B = HPI.BOARD
@@ -304,11 +304,11 @@ local function build(pg)
   end
 end
 
- 
- 
+
+
 if not HPI.RoleViewTab then
   HPI.WindowAddTab("healers", build, function() buildRows() end, { label = "Healers", order = 25 })
 end
 
- 
+
 function HPI.HealerBoardTab() return "healers" end

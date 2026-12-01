@@ -1,5 +1,6 @@
- 
+
 local ADDON, HPI = ...
+local timerGuard = HPI.TimerErrorGuard or function(_, fn) return fn end
 local M = { screening = {}, results = {}, activities = {}, open = false, status = "" }
 HPI.LFM = M
 local sessionStart = HPI.Now()
@@ -55,7 +56,7 @@ local function lfg(name, ...)
   local fn = type(C_LFGList) == "table" and C_LFGList[name]
   if type(fn) ~= "function" then return nil end
   local r = pack(pcall(fn, ...))
-  if not r[1] then return nil end  
+  if not r[1] then return nil end
   probe().shapes[name] = shape(unpack(r, 2, r.n))
   return unpack(r, 2, r.n)
 end
@@ -70,7 +71,7 @@ local function findPlayer(name)
   local key = M.NameKey(name)
   if not key then return nil end
   local players = HPI.db and HPI.db.players or {}
-   
+
   for k, p in pairs(players) do
     if type(k) == "string" and k:lower() == key and type(p) == "table" then return p, k end
   end
@@ -90,7 +91,7 @@ function M.Player(name, detail)
     level = num(detail.level) and detail.level or (p and p.level), shared = p and p.src ~= nil,
     lastSeen = p and (p.last or p.lastSeen or (p.inspect and p.inspect.t)) }
 end
- 
+
 function M.Evaluate(row, settings)
   local s, reasons, unknown = settings or M.Settings(), {}, false
   local function minimum(limit, value, text)
@@ -149,7 +150,7 @@ local function member(id, i)
     return { name = plain(a.name, "string"), role = plain(a.role, "string"),
       class = plain(a.classFilename, "string") or plain(a.class, "string"), level = num(a.level) and a.level or nil }
   end
-   
+
   return { role = plain(a, "string"), class = plain(b, "string"), level = num(e) and e or nil }
 end
 function M.ReadResults()
@@ -262,8 +263,8 @@ local function fullRead(row)
   local ins = p and p.inspect
   if type(ins) ~= "table" or type(ins.items) ~= "table" or next(ins.items) == nil or not num(ins.t) then return false end
   if not c or c.partial ~= false or c.ilvlPartial or c.t ~= ins.t then return false end
-   
-   
+
+
   local slots = HPI.Rules and HPI.Rules.READ_SLOTS
   if type(slots) ~= "table" or not slots[1] then return false end
   for _, slot in ipairs(slots) do
@@ -277,10 +278,10 @@ local function detailFor(e)
   local _, class = call(UnitClass, e.token)
   return { role = call(UnitGroupRolesAssigned, e.token), class = class, level = call(UnitLevel, e.token) }
 end
- 
+
 function M.CanRemove(e, members)
   if not e or e.keep then return false, "kept" end
-   
+
   if type(HPI.InteractIsMine) ~= "function" then return false, "own-character check unavailable" end
   local okMine, mine = pcall(HPI.InteractIsMine, e.name)
   if not okMine or mine then return false, "own character" end
@@ -308,7 +309,7 @@ end
 function M.Reason(reason)
   local template = M.Settings().reasonText
   if type(template) ~= "string" or template == "" then template = DEFAULT_REASON end
-   
+
   return (template:gsub("%%s", function() return reason end):gsub("[\r\n]", " "):gsub("|", "")):sub(1, 240)
 end
 local function cancelRemovalTimer(e)
@@ -320,10 +321,10 @@ local function clearRemoval(e)
 end
 local function watchRemoval(e)
   if M.open and e.removingGUID and not e.removalTimer and C_Timer and type(C_Timer.NewTimer) == "function" then
-    e.removalTimer = C_Timer.NewTimer(math.max(0, e.removeBy - HPI.Now()), function()
+    e.removalTimer = C_Timer.NewTimer(math.max(0, e.removeBy - HPI.Now()), timerGuard("LFM removal", function()
       e.removalTimer = nil
       if M.open and e.removingGUID then M.Tick() end
-    end)
+    end))
   end
 end
 function M.Kick(name, hardware)
@@ -338,7 +339,7 @@ function M.Kick(name, hardware)
     if not sent or result == false then e.deadline, e.manualKick, e.waiting = nil, true, "reason whisper refused; click Kick to retry"; paint(); return false end
     e.whispered = true
   end
-   
+
   e.deadline, e.manualKick = nil, nil
   e.state, e.waiting = "removing", "waiting for roster confirmation"
   e.removingGUID, e.removeBy = e.guid, HPI.Now() + 5
@@ -365,7 +366,7 @@ function M.Track(members)
   for key, e in pairs(M.screening) do
     local u = members[key]
     if e.removingGUID then
-       
+
       local present
       for _, memberNow in pairs(members) do if memberNow.guid == e.removingGUID then present = memberNow; break end end
       if not present and complete then
@@ -377,7 +378,7 @@ function M.Track(members)
         e.state, e.manualKick, e.waiting = "failed", true, "removal not confirmed; click Kick"
       else watchRemoval(e) end
     elseif e.state == "kicked" then
-       
+
     elseif not u then
       if not complete then e.deadline, e.waiting = nil, "waiting for roster data"
       elseif e.token then e.state, e.token, e.deadline, e.manualKick = "left", nil, nil, nil end
@@ -387,7 +388,7 @@ function M.Track(members)
       e.token, e.guid = u.token, e.guid or u.guid
       if e.state == "invited" then
         e.state, e.joinedAt = "joined", HPI.Now()
-         
+
         if canCompute() then e.lastQueue = HPI.Now(); call(HPI.Enqueue, e.token, 0) end
       end
       if not e.keep then
@@ -430,7 +431,9 @@ function M.Open()
   probe(); M.LoadActivities()
   if HPI.LFMView then HPI.LFMView.Show() end
   M.Track(); M.Refresh()
-  if not ticker and C_Timer and type(C_Timer.NewTicker) == "function" then ticker = C_Timer.NewTicker(2, M.Tick) end
+  if not ticker and C_Timer and type(C_Timer.NewTicker) == "function" then
+    ticker = C_Timer.NewTicker(2, timerGuard("LFM ticker", M.Tick))
+  end
 end
 function M.Close()
   M.open = false
@@ -441,7 +444,7 @@ function M.Close()
   end
   if HPI.LFMView and HPI.LFMView.frame then HPI.LFMView.frame:Hide() end
 end
- 
+
 function M.Event(event)
   if not HPI.db then return end
   if event == "GROUP_ROSTER_UPDATE" then M.Track(); if M.open then paint() end

@@ -1,19 +1,19 @@
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 local ADDON, HPI = ...
 
 local Z = { ACTIVE = 900, HOUR = 3600, ONLINE_DEFAULT = 10, ONLINE_MIN = 1, ONLINE_MAX = 60, WHO_FRESH = 900,
@@ -22,31 +22,31 @@ HPI.Zones = Z
 Z.PROF_ORDER = { "mining", "herb", "skin" }
 Z.PROF_NAME = { mining = "Mining", herb = "Herbalism", skin = "Skinning" }
 Z.PROF_SHORT = { mining = "Mining", herb = "Herbs", skin = "Skinning" }
- 
+
 Z.GATHER_NAMES = { ["Mining"] = "mining", ["Smelting"] = "mining", ["Find Minerals"] = "mining",
   ["Herb Gathering"] = "herb", ["Find Herbs"] = "herb", ["Skinning"] = "skin" }
 Z.GATHER_IDS = { [2575] = "mining", [2576] = "mining", [3564] = "mining", [10248] = "mining", [2580] = "mining",
   [2656] = "mining", [2366] = "herb", [2368] = "herb", [3570] = "herb", [11993] = "herb", [2383] = "herb",
   [8613] = "skin", [8617] = "skin", [8618] = "skin", [10768] = "skin" }
- 
+
 Z.SKILL_NAMES = { ["Mining"] = "mining", ["Herbalism"] = "herb", ["Skinning"] = "skin" }
- 
+
 Z.live = { guild = {}, friends = {}, who = {}, rs = {}, guildAt = nil, friendsAt = nil, whoAt = nil, whoZone = nil }
 Z.gather = { plain = 0, hidden = 0 }
 
 local function num(v) return type(v) == "number" and v == v end
 local function str(v) return type(v) == "string" and v ~= "" and not (HPI.IsSecret and HPI.IsSecret(v)) end
 
- 
+
 function Z.Norm(s)
   if not str(s) then return nil end
   return (string.lower(s):gsub("%s+", "-"))
 end
 local norm = Z.Norm
 
- 
- 
- 
+
+
+
 function Z.LayerKey(v)
   if HPI.LayerKey then return HPI.LayerKey(v) end
   if type(v) == "number" and v == v and v >= 1 and v < 1e7 and v == math.floor(v) then return v end
@@ -59,16 +59,16 @@ function Z.LayerText(v)
   if k == nil then return "?" end
   return (HPI.LayerLabel and HPI.LayerLabel(k)) or tostring(k)
 end
- 
- 
+
+
 function Z.RowLayer(r)
   if type(r) ~= "table" or r.reported or r.by then return nil end
   return r.layer
 end
 
- 
- 
- 
+
+
+
 function Z.DB(db)
   db = db or HPI.db
   if type(db) ~= "table" then return nil end
@@ -94,8 +94,8 @@ function Z.SetOnlineMin(db, v)
 end
 
 local function trim(t, max, field)
-   
-   
+
+
   local n = 0
   for _ in pairs(t) do n = n + 1; if n > max then break end end
   if n <= max then return end
@@ -113,14 +113,14 @@ local function newest(u)
   return m
 end
 
- 
+
 function Z.NoteProf(db, key, id, src, t, rank)
   local zf = Z.DB(db)
   if not zf or not str(key) or not Z.PROF_NAME[id] or not num(t) then return false end
   local p = zf.profs[key]
   if type(p) ~= "table" then p = {}; zf.profs[key] = p end
   local e = p[id]
-   
+
   if type(e) == "table" and e.src == "said" and src ~= "said" and num(e.t) and t - e.t < Z.KEEP then
     e.seen = t
     return true
@@ -131,7 +131,7 @@ function Z.NoteProf(db, key, id, src, t, rank)
   return true
 end
 
- 
+
 function Z.ProfsOf(db, key)
   local zf = Z.DB(db)
   local p = zf and str(key) and zf.profs[key]
@@ -168,14 +168,14 @@ function Z.ProfLines(list, now)
   return out
 end
 
- 
+
 function Z.GatherOf(spellId, spellName)
   if num(spellId) and Z.GATHER_IDS[spellId] then return Z.GATHER_IDS[spellId] end
   if str(spellName) and Z.GATHER_NAMES[spellName] then return Z.GATHER_NAMES[spellName] end
   return nil
 end
 
- 
+
 function Z.OwnProfs()
   local out = {}
   local n = HPI.Plain and HPI.Plain(HPI.Safe(GetNumSkillLines), "number")
@@ -190,7 +190,7 @@ function Z.OwnProfs()
   return out
 end
 
- 
+
 function Z.ProfCode(list)
   local b = {}
   for _, e in ipairs(type(list) == "table" and list or {}) do
@@ -210,9 +210,9 @@ function Z.ProfDecode(code)
   return out
 end
 
- 
- 
- 
+
+
+
 function Z.NoteUser(db, sender, kind, now, version)
   local zf = Z.DB(db)
   local k = norm(sender)
@@ -227,7 +227,7 @@ function Z.NoteUser(db, sender, kind, now, version)
   return u
 end
 
- 
+
 function Z.FormsOf(key, p)
   local out = {}
   if str(key) then
@@ -251,7 +251,7 @@ function Z.UserOf(db, key, p)
   return nil
 end
 
- 
+
 function Z.KeyIndex(db)
   local idx = {}
   for key, p in pairs(type(db) == "table" and type(db.players) == "table" and db.players or {}) do
@@ -269,7 +269,7 @@ function Z.KeyFor(idx, name)
   return bare and idx[bare] or nil
 end
 
- 
+
 local function rosterRequest()
   local now = HPI.Clock()
   if Z.live.guildAsked and now - Z.live.guildAsked < Z.ROSTER_GAP then return end
@@ -316,7 +316,7 @@ function Z.ReadFriends(now)
   return c
 end
 
- 
+
 function Z.ReadWho(now)
   local F = C_FriendList
   if type(F) ~= "table" or type(F.GetNumWhoResults) ~= "function" or type(F.GetWhoInfo) ~= "function" then return 0 end
@@ -336,7 +336,7 @@ function Z.ReadWho(now)
   return c
 end
 
- 
+
 function Z.NoteAnswer(db, sender, zone, level, profs, now)
   local k = norm(sender)
   if not k then return nil end
@@ -348,8 +348,8 @@ function Z.NoteAnswer(db, sender, zone, level, profs, now)
   return e, key
 end
 
- 
- 
+
+
 function Z.Online(forms, p, now, onlineMin, live)
   live = live or Z.live
   local function find(list)
@@ -388,8 +388,8 @@ function Z.OnlineText(o, now)
   return "Not known"
 end
 
- 
- 
+
+
 function Z.ZoneSummary(db, live)
   local out = {}
   local function add(z, t, key)
@@ -419,8 +419,8 @@ function Z.ZoneSummary(db, live)
   return out
 end
 
- 
- 
+
+
 function Z.Suggest(summary, text, max)
   local q = type(text) == "string" and text:lower():gsub("^%s+", ""):gsub("%s+$", "") or ""
   local list = {}
@@ -443,7 +443,7 @@ function Z.Suggest(summary, text, max)
   return out
 end
 
- 
+
 function Z.LayersOf(db, z)
   local li = type(db) == "table" and type(db.layerInfo) == "table" and db.layerInfo or nil
   local out = {}
@@ -456,17 +456,17 @@ function Z.LayersOf(db, z)
   return out
 end
 
- 
+
 function Z.DayStart(now)
   local P = HPI.LAYER and HPI.LAYER.PERTH or 8 * 3600
   return math.floor((now + P) / 86400) * 86400 - P
 end
 
- 
- 
- 
- 
- 
+
+
+
+
+
 function Z.Rows(db, z, opts)
   opts = type(opts) == "table" and opts or {}
   local now = num(opts.now) and opts.now or HPI.Now()
@@ -480,7 +480,7 @@ function Z.Rows(db, z, opts)
     mining = 0, herb = 0, skin = 0 }, all = { active = 0, hour = 0, mining = 0, herb = 0, skin = 0 }, total = 0 }
   if not str(z) then return {}, meta end
   local day0 = Z.DayStart(now)
-   
+
   local byKey = {}
   local sights = HPI.SightingsAt and HPI.SightingsAt(db, z, nil, nil) or {}
   for _, s in ipairs(sights) do
@@ -497,7 +497,7 @@ function Z.Rows(db, z, opts)
   local rows, seenKey = {}, {}
   local function row(key, p, s, liveE)
     local shown = liveE and liveE.name
-    if shown and HPI.RealRealm then  
+    if shown and HPI.RealRealm then
       local nm, rl = shown:match("^(.+)%-([^%-]+)$")
       if nm and rl == HPI.RealRealm() then shown = nm end
     end
@@ -526,7 +526,7 @@ function Z.Rows(db, z, opts)
     if not any and e.shared then rows[#rows + 1] = row(key, p, e.shared) end
     seenKey[key] = true
   end
-   
+
   local liveSeen = {}
   for _, list in ipairs({ live.who, live.guild, live.friends, live.rs }) do
     for k, e in pairs(list or {}) do
@@ -544,7 +544,7 @@ function Z.Rows(db, z, opts)
       end
     end
   end
-   
+
   local Lpick = layerKey(opts.layer)
   local counted, allSeen = {}, {}
   for _, r in ipairs(rows) do
@@ -561,7 +561,7 @@ function Z.Rows(db, z, opts)
         slot.hour = slot.hour + 1
         for _, pf in ipairs(r.profs) do slot[pf.id] = slot[pf.id] + 1 end
       end
-       
+
       local ak = tostring(r.key)
       if now - r.t <= Z.HOUR and not allSeen[ak] then
         allSeen[ak] = true
@@ -579,12 +579,12 @@ function Z.Rows(db, z, opts)
       end
     end
   end
-   
+
   local out = {}
   for _, r in ipairs(rows) do
     if Lpick == nil or Z.RowLayer(r) == Lpick then out[#out + 1] = r end
   end
-   
+
   if Lpick == nil then
     local best = {}
     for _, r in ipairs(out) do
@@ -604,7 +604,7 @@ function Z.Rows(db, z, opts)
   return out, meta
 end
 
- 
+
 function Z.Scores(db, own)
   local out = {}
   if not HPI.BoardRows then return out end
@@ -614,9 +614,9 @@ function Z.Scores(db, own)
   return out
 end
 
- 
- 
- 
+
+
+
 function Z.OnCast(unit, spellId)
   if type(unit) ~= "string" or HPI.IsSecret(unit) then return end
   if not (unit == "target" or unit == "mouseover" or unit:match("^nameplate%d+$")) then return end
@@ -646,7 +646,7 @@ if type(CreateFrame) == "function" and HPI.IsForever and HPI.IsForever() then
   f:SetScript("OnEvent", function(_, ev, a1, a2, a3)
     if not HPI.db then return end
     if ev == "UNIT_SPELLCAST_START" or ev == "UNIT_SPELLCAST_SUCCEEDED" then pcall(Z.OnCast, a1, a3)
-     
+
     elseif ev == "GUILD_ROSTER_UPDATE" then
       Z.live.guildDirty = true
       if HPI.ZonesShown and HPI.ZonesShown() then pcall(Z.ReadGuild, HPI.Now()); Z.live.guildDirty = nil; HPI.ZonesRefresh() end
