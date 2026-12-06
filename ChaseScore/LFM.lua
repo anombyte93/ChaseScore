@@ -6,6 +6,9 @@ HPI.LFM = M
 local sessionStart = HPI.Now()
 local ticker
 local UNAVAILABLE = "the game's list isn't available here"
+
+local WAITING = "No listings yet: they show here when the group finder lists groups."
+M.WAITING = WAITING
 local DEFAULT_REASON = "Sorry, this run needs %s. Thanks for applying!"
 local API = { "Search", "GetAvailableActivities", "GetActivityInfoTable", "GetLfgCategoryInfo", "HasActiveEntryInfo",
   "GetActiveEntryInfo", "GetSearchResults", "GetSearchResultInfo", "GetSearchResultMemberInfo" }
@@ -55,7 +58,9 @@ local function pack(...) return { n = select("#", ...), ... } end
 local function lfg(name, ...)
   local fn = type(C_LFGList) == "table" and C_LFGList[name]
   if type(fn) ~= "function" then return nil end
+  HPI.LfgSelf = (HPI.LfgSelf or 0) + 1
   local r = pack(pcall(fn, ...))
+  HPI.LfgSelf = HPI.LfgSelf - 1
   if not r[1] then return nil end
   probe().shapes[name] = shape(unpack(r, 2, r.n))
   return unpack(r, 2, r.n)
@@ -102,7 +107,7 @@ function M.Evaluate(row, settings)
   end
   local c = row.card or {}
   minimum(s.minLevel, row.level, "level ")
-  minimum(s.minScore, not c.partial and c.points or nil, "ChaseScore ")
+  minimum(s.minScore, not c.partial and HPI.ScoreRaw(c) or nil, "ChaseScore ")
   minimum(s.minIlvl, not c.ilvlPartial and c.ilvl or nil, "item level ")
   if s.requireEnchants then
     if not num(c.x) or not num(c.y) or c.y <= 0 or c.partial then unknown = true
@@ -174,7 +179,16 @@ function M.ReadResults()
       end
     end
   end
-  M.results, M.status = rows, #rows .. " listings. Invite only players you want to screen."
+  M.results, M.status = rows, #rows > 0 and (#rows .. " listings. Invite only players you want to screen.") or WAITING
+
+
+  local probes = HPI.db and HPI.db.probes
+  if type(probes) == "table" then
+    local r = type(probes.lfmRead) == "table" and probes.lfmRead or {}
+    probes.lfmRead = r
+    r.reads, r.rows, r.t = (r.reads or 0) + 1, #rows, HPI.Now()
+    r.max = math.max(r.max or 0, #rows)
+  end
   return true
 end
 function M.Rows()
@@ -194,25 +208,20 @@ function M.Rows()
   return rows
 end
 local function paint() if HPI.LFMView and HPI.LFMView.Paint then HPI.LFMView.Paint() end end
+
+
+
 function M.Refresh()
   if not M.open then return false end
   probe()
   local api = C_LFGList
-  if type(api) ~= "table" or type(api.Search) ~= "function" or type(api.GetSearchResults) ~= "function" or
-      type(api.GetSearchResultInfo) ~= "function" then M.status = UNAVAILABLE; paint(); return false end
-  local selected
-  for _, a in ipairs(M.activities) do if a.id == M.Settings().activityID then selected = a end end
-  if not selected then M.status = UNAVAILABLE; paint(); return false end
-  lfg("GetLfgCategoryInfo", selected.category)
-  probe().searchResultsReceived = false
-  M.searchPending = true
-  local ok, accepted = pcall(api.Search, selected.category, 0, 0, nil, false, nil, { selected.id })
-  ok = ok and accepted ~= false
-  probe().searchErrored = not ok
-  M.status = ok and "Searching the game's list..." or UNAVAILABLE
-  if not ok then M.searchPending = false end
+  if type(api) ~= "table" or type(api.GetSearchResults) ~= "function" or type(api.GetSearchResultInfo) ~= "function" then
+    M.results, M.status = {}, UNAVAILABLE; paint(); return false
+  end
+  if M.probing then M.status = "Probing the game's list..."; paint(); return true end
+  local ok = M.ReadResults()
   paint()
-  return ok
+  return ok == true
 end
 local function partyAPI(name, ...)
   local fn = type(C_PartyInfo) == "table" and C_PartyInfo[name]
@@ -412,7 +421,8 @@ function M.Track(members)
           else e.state, e.waiting, e.deadline, e.manualKick = "reading", "waiting for filter data", nil, nil end
         else
           e.state, e.deadline, e.manualKick = "reading", nil, nil
-          local near = call(CheckInteractDistance, e.token, 1)
+          local near = nil
+          if HPI.Safe(InCombatLockdown) == false then near = call(CheckInteractDistance, e.token, 1) end
           e.waiting = not canCompute() and "waiting: after combat" or
             (near == false and "waiting: too far to read" or "waiting for a full read")
           if canCompute() and (not e.lastQueue or HPI.Now() - e.lastQueue >= 2) then
@@ -445,13 +455,358 @@ function M.Close()
   if HPI.LFMView and HPI.LFMView.frame then HPI.LFMView.frame:Hide() end
 end
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+M.PROBE_WAIT = 15
+M.CALL_WINDOW = 5
+M.CALL_RING = 64
+M.CALL_KEEP = 16
+M.PROBE_EVENTS = { "LFG_LIST_SEARCH_RESULTS_RECEIVED", "LFG_LIST_SEARCH_FAILED", "LFG_LIST_SEARCH_RESULT_UPDATED",
+  "LFG_LIST_AVAILABILITY_UPDATE", "LFG_LIST_ACTIVE_ENTRY_UPDATE" }
+local function argShape(...)
+  local out = {}
+  for i = 1, select("#", ...) do
+    local v = select(i, ...)
+    local t = type(v)
+    if HPI.IsSecret and HPI.IsSecret(v) then out[i] = "x"
+    elseif t == "number" then out[i] = "n" .. tostring(v)
+    elseif t == "boolean" then out[i] = "b" .. tostring(v)
+    elseif t == "nil" then out[i] = "u"
+    elseif t == "string" then out[i] = "s" .. #v
+    elseif t == "table" then
+      local ids, nk = {}, 0
+      for _ in pairs(v) do nk = nk + 1 end
+      for j = 1, math.min(#v, 6) do ids[#ids + 1] = type(v[j]) == "number" and tostring(v[j]) or type(v[j]) end
+      out[i] = "t{" .. table.concat(ids, ",") .. (nk > #ids and (",+" .. (nk - #ids)) or "") .. "}"
+    else out[i] = t end
+  end
+  return table.concat(out, " ")
+end
+M.ArgShape = argShape
+
+local function side(name)
+  local probes = HPI.db and HPI.db.probes
+  if type(probes) ~= "table" then return nil end
+  if type(probes[name]) ~= "table" then probes[name] = {} end
+  return probes[name]
+end
+
+
+local KIND = { number = "n", string = "s", boolean = "b", table = "t", ["nil"] = "u", ["function"] = "f" }
+local function kinds(...)
+  local n = select("#", ...)
+  if n == 0 then return "" end
+  local out = {}
+  for i = 1, n do
+    local v = select(i, ...)
+    out[i] = (HPI.IsSecret and HPI.IsSecret(v)) and "x" or KIND[type(v)] or "x"
+  end
+  return table.concat(out, " ")
+end
+local ring, ringN = {}, 0
+local function clock() return type(GetTime) == "function" and GetTime() or HPI.Now() end
+local function noteCall(name, ...)
+  if (HPI.LfgSelf or 0) > 0 or M.ownSearch then return end
+  ringN = ringN + 1
+  local i = (ringN - 1) % M.CALL_RING + 1
+  local r = ring[i]
+  if not r then r = {}; ring[i] = r end
+  r.seq, r.t, r.name, r.kinds = ringN, clock(), name, kinds(...)
+end
+
+function M.RecentCalls(now)
+  now = now or clock()
+  local list = {}
+  for _, r in ipairs(ring) do if r.seq and now - r.t <= M.CALL_WINDOW + 1e-9 then list[#list + 1] = r end end
+  table.sort(list, function(a, b) return a.seq < b.seq end)
+  local out, last, count = {}, nil, 0
+  local function flush() if last then out[#out + 1] = last .. (count > 1 and (" x" .. count) or "") end end
+  for _, r in ipairs(list) do
+    local s = r.name .. "(" .. r.kinds .. ")"
+    if s == last then count = count + 1 else flush(); last, count = s, 1 end
+  end
+  flush()
+  if #out > M.CALL_KEEP then
+    local keep = { "+" .. (#out - M.CALL_KEEP + 1) .. " earlier" }
+    for i = #out - M.CALL_KEEP + 2, #out do keep[#keep + 1] = out[i] end
+    out = keep
+  end
+  return #out > 0 and table.concat(out, ", ") or "none"
+end
+function M.CaptureCalls()
+  local c = side("lfmCalls")
+  if not c then return end
+  local s = M.RecentCalls()
+  c.n, c.t, c.last = (c.n or 0) + 1, HPI.Now(), s
+  if c.first == nil then c.first = s end
+end
+local evf = CreateFrame and CreateFrame("Frame")
+if evf then
+  for _, e in ipairs(M.PROBE_EVENTS) do pcall(evf.RegisterEvent, evf, e) end
+  evf:SetScript("OnEvent", function(_, e)
+    local ev = side("lfmEvents")
+    if not ev then return end
+    local r = ev[e]
+    if type(r) ~= "table" then r = { n = 0 }; ev[e] = r end
+    r.n, r.t = (r.n or 0) + 1, HPI.Now()
+    if e == "LFG_LIST_SEARCH_RESULTS_RECEIVED" then M.CaptureCalls() end
+  end)
+  M.probeEvents = evf
+end
+
+M.ownSearch = false
+local hooked = false
+function M.HookSearch()
+  if hooked or type(C_LFGList) ~= "table" or type(C_LFGList.Search) ~= "function" or type(hooksecurefunc) ~= "function" then
+    return hooked
+  end
+  hooked = pcall(hooksecurefunc, C_LFGList, "Search", function(...)
+    if M.ownSearch then return end
+    pcall(noteCall, "Search", ...)
+    if not HPI.db then return end
+    local ok, s = pcall(argShape, ...)
+    local b = side("lfmBliz")
+    if b then b.t, b.args, b.n = HPI.Now(), ok and s or "?", (b.n or 0) + 1 end
+    local kept = pack(...)
+    for i = 1, kept.n do
+      local v = kept[i]
+      if type(v) == "string" or (HPI.IsSecret and HPI.IsSecret(v)) then kept = nil; break end
+    end
+    M.blizArgs = kept
+  end)
+  return hooked
+end
+M.HookSearch()
+
+
+
+local function wanted(k) return type(k) == "string" and (k:find("Search", 1, true) or k:find("Refresh", 1, true)) ~= nil end
+
+
+
+
+M.SCRIPT_FRAMES = { "LFGBrowseFrame" }
+local scriptHooked = {}
+local function scriptFired(label)
+  noteCall(label)
+  local rec = side("lfmScripts")
+  if rec then
+    rec.counts = type(rec.counts) == "table" and rec.counts or {}
+    rec.counts[label] = (rec.counts[label] or 0) + 1
+    rec.t = HPI.Now()
+  end
+end
+local function hookScript(obj, script, label)
+  if scriptHooked[label] or type(obj) ~= "table" or type(obj.HookScript) ~= "function" then return end
+  if pcall(obj.HookScript, obj, script, function() pcall(scriptFired, label) end) then scriptHooked[label] = true end
+end
+local function isButton(v)
+  if type(v) ~= "table" or type(v.HookScript) ~= "function" then return false end
+  if type(v.GetObjectType) ~= "function" then return true end
+  local ok, kind = pcall(v.GetObjectType, v)
+  return ok and kind == "Button"
+end
+function M.HookScripts()
+  for _, fname in ipairs(M.SCRIPT_FRAMES) do
+    local f = _G[fname]
+    if type(f) == "table" then
+      hookScript(f, "OnShow", fname .. ":OnShow")
+      hookScript(f, "OnHide", fname .. ":OnHide")
+      for k, v in pairs(f) do
+        if wanted(k) and v ~= f and isButton(v) then hookScript(v, "OnClick", fname .. "." .. k .. ":OnClick") end
+      end
+    end
+  end
+end
+local pf = CreateFrame and CreateFrame("Frame")
+if pf then
+  pcall(pf.RegisterEvent, pf, "ADDON_LOADED")
+  pcall(pf.RegisterEvent, pf, "PLAYER_LOGIN")
+  pf:SetScript("OnEvent", function(_, e, name)
+    if e == "PLAYER_LOGIN" then
+      local probes = HPI.db and HPI.db.probes
+      if type(probes) == "table" then probes.lfmPanels = nil end
+      pcall(M.HookScripts)
+    elseif type(name) == "string" and (name:find("LFG", 1, true) or name:find("GroupFinder", 1, true) or
+        name:find("LookingFor", 1, true)) then pcall(M.HookScripts) end
+  end)
+end
+pcall(M.HookScripts)
+function M.OwnSearch(...)
+  local api = C_LFGList
+  if type(api) ~= "table" or type(api.Search) ~= "function" then return false, nil end
+  M.ownSearch = true
+  local ok, accepted = pcall(api.Search, ...)
+  M.ownSearch = false
+  return ok, accepted
+end
+
+local function resultCount()
+  local a, b = lfg("GetSearchResults")
+  local ids = type(a) == "table" and a or (type(b) == "table" and b) or nil
+  return ids and #ids or 0
+end
+local function evCounts()
+  local out = {}
+  for e, r in pairs(side("lfmEvents") or {}) do out[e] = type(r) == "table" and r.n or 0 end
+  return out
+end
+local function levelRange(info)
+  if type(info) ~= "table" then return nil, nil, "" end
+  local lo = num(info.minLevel) and info.minLevel or (num(info.minLevelSuggestion) and info.minLevelSuggestion) or nil
+  local hi = num(info.maxLevel) and info.maxLevel or (num(info.maxLevelSuggestion) and info.maxLevelSuggestion) or nil
+  local keys = {}
+  for k, v in pairs(info) do
+    if type(k) == "string" and k:lower():find("level") and (type(v) == "number" or type(v) == "boolean") then
+      keys[#keys + 1] = k .. "=" .. tostring(v)
+    end
+  end
+  table.sort(keys)
+  return lo, hi, table.concat(keys, " ")
+end
+
+function M.PickActivity(level)
+  local first, best
+  for _, a in ipairs(M.activities) do
+    local lo, hi, keys = levelRange(lfg("GetActivityInfoTable", a.id))
+    a.lo, a.hi, a.levelKeys = lo, hi, keys
+    first = first or a
+    if not best and num(level) and lo and level >= lo and (not hi or hi <= 0 or level <= hi) then best = a end
+  end
+  return best or first, best ~= nil
+end
+local FORMS = {
+  { name = "blizzard", use = function() return M.blizArgs ~= nil end,
+    args = function() return unpack(M.blizArgs, 1, M.blizArgs.n) end },
+
+
+  { name = "lang", args = function(cat, id, lang, adv) return cat, 0, 0, lang, false, adv, { id } end },
+  { name = "langAll", args = function(cat, id, lang, adv) return cat, 0, 0, lang, false, adv end },
+}
+M.FORMS_V = 4
+
+local function gameValue(names, count)
+  for _, n in ipairs(names) do
+    if type(C_LFGList) == "table" and type(C_LFGList[n]) == "function" then
+      local v = lfg(n)
+      local d = n .. ":" .. (KIND[type(v)] or "x")
+      if count and type(v) == "table" then local c = 0; for _ in pairs(v) do c = c + 1 end; d = d .. ":" .. c end
+      return v, d
+    end
+  end
+  return nil, "none"
+end
+
+local function errClass(msg)
+  local s = type(msg) == "string" and msg or ""
+  if s:find("[Uu]sage") or s:find("bad argument", 1, true) then return "badArgument" end
+  if s:find("protected", 1, true) or s:find("forbidden", 1, true) or s:find("blocked", 1, true) or
+    s:find("Interface action failed", 1, true) then return "protected" end
+  return "other"
+end
+function M.Probe()
+  if not HPI.db then return false end
+  if M.probing then
+    if HPI.Print then HPI.Print("Looking for more probe: still running.") end
+    return false
+  end
+  local p = probe()
+  if p.formsV ~= M.FORMS_V then p.forms, p.formNext, p.formsV = {}, nil, M.FORMS_V end
+  if type(p.forms) ~= "table" then p.forms = {} end
+  local list = {}
+  for _, f in ipairs(FORMS) do if not f.use or f.use() then list[#list + 1] = f end end
+  local idx = 1
+  for i, f in ipairs(list) do if f.name == p.formNext then idx = i end end
+  local f = list[idx]
+  p.formNext = list[idx % #list + 1].name
+  p.probeAt, p.probeState, p.probeResults, p.probeBlocked, p.probeForm = HPI.Now(), "started", nil, nil, f.name
+  p.searchErrored, p.searchResultsReceived = nil, false
+  M.probing = true
+  M.Open()
+  local function finish(state)
+    if not M.probing then return end
+    M.probing = false
+    p.probeState = state
+    M.searchPending = false
+    M.Close()
+    if HPI.Print then
+      HPI.Print("Looking for more probe: " .. state .. " (" .. (p.probeResults or 0) .. " listings; form " .. f.name ..
+        ", next " .. tostring(p.formNext) .. ").")
+    end
+  end
+  if type(C_LFGList) ~= "table" or type(C_LFGList.Search) ~= "function" then finish("unavailable"); return false end
+  local level = HPI.Safe and HPI.Plain(HPI.Safe(UnitLevel, "player"), "number") or nil
+  local act, suits = M.PickActivity(level)
+  p.level = level
+  if not act then finish("unavailable"); return false end
+  p.act = { id = act.id, category = act.category, lo = act.lo, hi = act.hi, suits = suits, keys = act.levelKeys }
+  local before = evCounts()
+
+  local lang, adv
+  lang, p.lang = gameValue({ "GetLanguageSearchFilter", "GetDefaultLanguageSearchFilter" }, true)
+  adv, p.adv = gameValue({ "GetAdvancedFilter" }, false)
+  local ok, accepted = M.OwnSearch(f.args(act.category, act.id, lang, adv))
+  local acc = not ok and "error" or (accepted == nil and "nil") or (type(accepted) == "boolean" and tostring(accepted)) or type(accepted)
+  local row = { form = f.name, ok = ok, accepted = acc, err = not ok and errClass(accepted) or nil, sync = resultCount(),
+    t = p.probeAt }
+  local at = #p.forms + 1
+  for i, r in ipairs(p.forms) do if type(r) == "table" and r.form == f.name then at = i end end
+  p.forms[at] = row
+  M.searchPending = true
+  local function after()
+    if not M.probing then return end
+    row.after = resultCount()
+    row.blocked = p.probeBlocked == true or nil
+    local fired, now = {}, evCounts()
+    for e, n in pairs(now) do
+      local d = n - (before[e] or 0)
+      if d > 0 then fired[#fired + 1] = e:gsub("^LFG_LIST_", "") .. ":" .. d end
+    end
+    table.sort(fired)
+    row.events = table.concat(fired, ",")
+    local event = (now.LFG_LIST_SEARCH_RESULTS_RECEIVED or 0) > (before.LFG_LIST_SEARCH_RESULTS_RECEIVED or 0)
+    local took = ok and accepted ~= false and not row.blocked
+    row.refused = not took or nil
+    local state, best = nil, 0
+    if row.blocked then state = "blocked"
+    elseif not took then state = "searchErrored"
+    else
+      best = math.max(row.sync or 0, row.after or 0, #M.results)
+      p.searchResultsReceived = event
+      state = (best > 0 or event) and "done" or "timeout"
+    end
+    if not took then p.searchErrored = true end
+    row.state = state
+    p.probeResults = best
+    finish(state)
+  end
+  if C_Timer and type(C_Timer.After) == "function" then C_Timer.After(M.PROBE_WAIT, timerGuard("LFM probe", after))
+  else after() end
+  return true
+end
+function M.ProbeBlocked() if M.probing then probe().probeBlocked = true end end
+
 function M.Event(event)
   if not HPI.db then return end
   if event == "GROUP_ROSTER_UPDATE" then M.Track(); if M.open then paint() end
   elseif M.open and (event == "LFG_LIST_SEARCH_RESULTS_RECEIVED" or event == "LFG_LIST_SEARCH_RESULT_UPDATED") then
-    if event == "LFG_LIST_SEARCH_RESULTS_RECEIVED" and M.searchPending then
-      probe().searchResultsReceived, M.searchPending = true, false
-    end
+    if event == "LFG_LIST_SEARCH_RESULTS_RECEIVED" then probe().searchResultsReceived, M.searchPending = true, false end
     M.ReadResults(); paint()
   elseif M.open and event == "LFG_LIST_ACTIVE_ENTRY_UPDATE" then M.LoadActivities(); paint() end
 end

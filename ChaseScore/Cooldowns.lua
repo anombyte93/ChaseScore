@@ -475,6 +475,8 @@ function HPI.CdApply()
   if not targetRow then targetRow = newRow(UIParent, TARGET_MAX) end
   anchorTargetRow()
   HPI.CdRender()
+
+  if HPI.PortraitFollowAlpha then pcall(HPI.PortraitFollowAlpha, "target") end
 end
 
 local function say(msg) HPI.Print(msg) end

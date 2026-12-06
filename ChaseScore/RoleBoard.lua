@@ -83,24 +83,40 @@ end
 
 
 
-local BEAR_SPEC = "RSROLE1 Feral tank"
+
+
+local BEAR_KIT = {
+  [1] = { id = 279253, totals = { AGI = 21, ARMOR = 160, CRIT = 1.5, STA = 31 } },
+  [2] = { id = 277202, totals = { AGI = 8, DEFENSE = 5, STA = 14, STR = 9 } },
+  [3] = { id = 19058, totals = { AGI = 11, ARMOR = 129, STA = 20, STR = 13 } },
+  [5] = { id = 15064, totals = { AGI = 18, ARMOR = 198, STA = 32, STR = 11 } },
+  [6] = { id = 287040, totals = { AGI = 12, ARMOR = 197, STA = 18 } },
+  [7] = { id = 11821, totals = { AGI = 7, ARMOR = 184, DEFENSE = 7, DODGE = 1, STA = 27, STR = 8 } },
+  [8] = { id = 14641, totals = { ARMOR = 198, ATTACK_POWER = 24, STA = 25 } },
+  [9] = { id = 18726, totals = { ARMOR = 73, DEFENSE = 16, STA = 15 } },
+  [10] = { id = 13258, totals = { AGI = 15, ARMOR = 247, STA = 20 } },
+  [11] = { id = 275984, totals = { DEFENSE = 8, STA = 18 } },
+  [12] = { id = 260216, totals = { ARMOR = 100, STA = 13, STR = 7 } },
+  [13] = { id = 10418, totals = { ARMOR = 100 } },
+  [14] = { id = 1490, totals = { STA = 9 } },
+  [15] = { id = 272415, totals = { ARMOR = 196, HIT = 1, STA = 14 } },
+  [16] = { id = 18531, totals = { AGI = 25, ARMOR = 240, DEFENSE = 11, DPS = 53, STA = 15 } },
+  [18] = { id = 23198, totals = {  } },
+}
+
+function HPI.RoleBearKit() return BEAR_KIT end
 local bearBis
 function HPI.RoleBearBisRaw()
-  if bearBis ~= nil then return bearBis or nil end
-  local B = HPI.BiS
-  local d = B and B.specs and B.specs.DRUID
-  if not (d and d["Feral Combat"] and HPI.BisRaw and HPI.WeightsFor) then return nil end
-  local oldW = HPI.WeightsFor
-  d[BEAR_SPEC] = d["Feral Combat"]
-  HPI.WeightsFor = function(c, s)
-    if c == "DRUID" and s == BEAR_SPEC then return HPI.ROLE_BEAR_WEIGHTS, HPI.ROLE_BEAR_WORDS end
-    return oldW(c, s)
+  if bearBis then return bearBis end
+  local totals = {}
+  for slot, k in pairs(BEAR_KIT) do
+    for tok, v in pairs(k.totals) do
+      local key = tok == "DPS" and (slot == 16 and "MH_DPS" or "OH_DPS") or tok
+      totals[key] = (totals[key] or 0) + v
+    end
   end
-  local ok, v = pcall(HPI.BisRaw, "DRUID", BEAR_SPEC)
-  HPI.WeightsFor = oldW
-  d[BEAR_SPEC] = nil
-  bearBis = ok and num(v) and v > 0 and v or false
-  return bearBis or nil
+  bearBis = HPI.StatPointsRaw(totals, HPI.ROLE_BEAR_WEIGHTS)
+  return bearBis > 0 and bearBis or nil
 end
 
 
@@ -214,7 +230,7 @@ local function tankDps(db, role, opts, out, meta)
           r.either = true
           if role == "tank" then
             local v, _, about = HPI.RoleTankScore(b.class, card)
-            r.score, r.about = v, about or nil
+            r.score, r.scoreRaw, r.about = v, v, about or nil
           end
         end
       end
@@ -225,7 +241,7 @@ local function tankDps(db, role, opts, out, meta)
       local v, spec, about
       if role == "tank" then v, spec, about = HPI.RoleTankScore(b.class, card)
       else v, spec, about = HPI.RoleDpsScore(b.class, card) end
-      r.score, r.spec, r.about, r.unknown, r.guessed = v, spec, about or nil, true, true
+      r.score, r.scoreRaw, r.spec, r.about, r.unknown, r.guessed = v, v, spec, about or nil, true, true
       if not v then r.score = nil end
     end
     if r then out[#out + 1] = r end
@@ -278,9 +294,10 @@ local function healers(db, opts, out, meta)
       not (guild and guild:lower():find(search, 1, true)) then return end
     local healSpec
     for _, sp in ipairs(specsOf(class)) do if HPI.IsHealerSpec(class, sp) then healSpec = sp; break end end
+    local score, about, raw = HPI.HealerScore(card, class, healSpec)
     local r = { key = key, name = name, class = class, spec = healSpec, guessed = true, unknown = true, level = level,
-      ilvl = num(card.ilvl) and card.ilvl or nil, hp = s.hp, mana = s.mana, mp5 = s.mp5, score = s.number,
-      about = s.partial or nil, baseAbout = s.baseAbout or nil, self = isSelf or nil, guild = guild,
+      ilvl = num(card.ilvl) and card.ilvl or nil, hp = s.hp, mana = s.mana, mp5 = s.mp5, score = score, scoreRaw = raw,
+      about = about or nil, baseAbout = s.baseAbout or nil, self = isSelf or nil, guild = guild,
       t = num(card.t) and card.t or 0 }
     seenInto(r, rec)
     out[#out + 1] = r
@@ -302,7 +319,7 @@ function HPI.RoleRows(db, role, opts)
   meta.total = #all
   local band = bandOf(opts.band)
   local function cmp(a, b)
-    local sa, sb = a.score, b.score
+    local sa, sb = a.scoreRaw, b.scoreRaw
     if sa ~= sb then
       if sa == nil then return false end
       if sb == nil then return true end
@@ -314,6 +331,8 @@ function HPI.RoleRows(db, role, opts)
     return tostring(a.key) < tostring(b.key)
   end
   for _, r in ipairs(all) do
+    local raw = r.scoreRaw or r.score
+    r.scoreRaw, r.score = raw, HPI.CapScore(r.score)
     if r.self then meta.ownRow = r end
     local inBand = not band.lo or (num(r.level) and r.level >= band.lo and r.level <= band.hi)
     if inBand then

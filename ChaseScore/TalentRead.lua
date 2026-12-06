@@ -20,24 +20,31 @@ end
 
 
 
+
+
+
+local lastWhy
+local function no(why) lastWhy = why; return nil end
+
 local function readConfig(id, wantLayout)
+  lastWhy = nil
   local CT = C_Traits
-  if type(CT) ~= "table" then return nil end
+  if type(CT) ~= "table" then return no("api") end
   local config = HPI.Safe(CT.GetConfigInfo, id)
   local treeIDs = HPI.Field(config, "treeIDs")
-  if type(treeIDs) ~= "table" then return nil end
+  if type(treeIDs) ~= "table" then return no("config") end
   local nodes = {}
   for _, treeID in ipairs(treeIDs) do
-    if HPI.IsSecret(treeID) then return nil end
+    if HPI.IsSecret(treeID) then return no("secret tree") end
     local ids = HPI.Safe(CT.GetTreeNodes, treeID)
-    if type(ids) ~= "table" then return nil end
+    if type(ids) ~= "table" then return no("tree nodes") end
     for _, nodeID in ipairs(ids) do
-      if HPI.IsSecret(nodeID) then return nil end
+      if HPI.IsSecret(nodeID) then return no("secret node") end
       local info = HPI.Safe(CT.GetNodeInfo, id, nodeID)
-      if type(info) ~= "table" then return nil end
+      if type(info) ~= "table" then return no("node info") end
       local x, y = HPI.Field(info, "posX"), HPI.Field(info, "posY")
       local bought, active = HPI.Field(info, "ranksPurchased"), HPI.Field(info, "activeRank")
-      if type(x) ~= "number" or type(y) ~= "number" then return nil end
+      if type(x) ~= "number" or type(y) ~= "number" then return no("position") end
       local mx = HPI.Field(info, "maxRanks")
       local entries = HPI.Field(info, "entryIDs")
       local entry = type(entries) == "table" and entries[1] or nil
@@ -46,7 +53,7 @@ local function readConfig(id, wantLayout)
         max = type(mx) == "number" and mx or nil, entry = type(entry) == "number" and not HPI.IsSecret(entry) and entry or nil }
     end
   end
-  if #nodes == 0 then return nil end
+  if #nodes == 0 then return no("no nodes") end
   local total = 0
   for _, n in ipairs(nodes) do total = total + n.bought end
   local field = "bought"
@@ -56,7 +63,7 @@ local function readConfig(id, wantLayout)
   local xs = {}
   for i, n in ipairs(nodes) do xs[i] = n.x end
   xs = distinct(xs)
-  if #xs < 3 then return nil end
+  if #xs < 3 then return no("xs=" .. #xs) end
   local gaps = {}
   for i = 2, #xs do gaps[#gaps + 1] = xs[i] - xs[i - 1] end
   table.sort(gaps)
@@ -66,7 +73,7 @@ local function readConfig(id, wantLayout)
     if i > 1 and (x - xs[i - 1]) > median * 1.5 then tree = tree + 1; firstX[tree] = x end
     treeOfX[x] = tree
   end
-  if tree ~= 3 then return nil end
+  if tree ~= 3 then return no("trees=" .. tree .. " xs=" .. #xs) end
 
   local points, ys = { 0, 0, 0 }, { {}, {}, {} }
   for _, n in ipairs(nodes) do
@@ -130,10 +137,30 @@ local function readConfig(id, wantLayout)
 end
 
 
-function HPI.ReadTalents(wantLayout)
+
+local WHY_KEYS, WHY_MAX = 40, 1000000
+function HPI.TalentWhyNote(class, why)
+  local db = HPI.db
+  if type(db) ~= "table" or type(why) ~= "string" then return end
+  if type(db.probes) ~= "table" then db.probes = {} end
+  local P = db.probes.talentWhy
+  if type(P) ~= "table" then P = {}; db.probes.talentWhy = P end
+  local k = (type(class) == "string" and class:match("^%u+$") or "?") .. " " .. why
+  if P[k] == nil then
+    local n = 0
+    for _ in pairs(P) do n = n + 1 end
+    if n >= WHY_KEYS then return end
+  end
+  P[k] = math.min(WHY_MAX, (tonumber(P[k]) or 0) + 1)
+end
+
+
+function HPI.ReadTalents(wantLayout, class)
   if not HPI.FlagLive("talents") then return nil end
   if type(C_Traits) ~= "table" or HPI.Safe(C_Traits.HasValidInspectData) ~= true then return nil end
-  return readConfig(cfgID(), wantLayout)
+  local t, layout = readConfig(cfgID(), wantLayout)
+  if not t then pcall(HPI.TalentWhyNote, class, lastWhy) end
+  return t, layout
 end
 
 
@@ -141,7 +168,12 @@ function HPI.ReadOwnTalents(wantLayout)
   local CC = type(C_ClassTalents) == "table" and C_ClassTalents or nil
   local id = CC and HPI.Safe(CC.GetActiveConfigID)
   if type(id) ~= "number" then return nil end
-  return readConfig(id, wantLayout)
+  local t, layout = readConfig(id, wantLayout)
+  if not t then
+    local _, c = HPI.Safe(UnitClass, "player")
+    pcall(HPI.TalentWhyNote, HPI.Plain(c, "string"), "own " .. tostring(lastWhy))
+  end
+  return t, layout
 end
 
 

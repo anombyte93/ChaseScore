@@ -106,24 +106,124 @@ do
 end
 local function isIn(list, v) for _, x in pairs(list) do if x == v then return true end end return false end
 
-local function send(text, channel)
-  if Y.IsBN and Y.IsBN(channel) then return HPI.BNSend and HPI.BNSend(text, channel) or "closed" end
-  if channel == "GUILD" and HPI.Safe(IsInGuild) ~= true then return "closed" end
-  if (channel == "PARTY" or channel == "RAID") and groupChannel() ~= channel then return "closed" end
-  local CTL = rawget(_G, "ChatThrottleLib")
-  if type(CTL) == "table" and type(CTL.SendAddonMessage) == "function" then
-    local ok = pcall(CTL.SendAddonMessage, CTL, "BULK", Y.PREFIX, text, channel)
-    return ok and "ok" or "error"
+
+
+local PROBE_MAX = 999999999
+local REASONS = { size = true, malformed = true, proto = true, sender = true, row = true, duplicate = true,
+  overflow = true, expired = true, bad = true, own = true, stale = true, old = true, wait = true, error = true }
+local function probes()
+  local db, day = HPI.db, math.floor(HPI.Now() / 86400)
+  if type(db.probes) ~= "table" then db.probes = {} end
+  local p = db.probes.sync
+  if type(p) ~= "table" or p.day ~= day then
+    p = { day = day, sent = {}, recv = {}, pendingMax = 0, oldestPendingAge = 0 }
+    for _, ch in ipairs({ "GUILD", "PARTY", "RAID", "BN", "OTHER" }) do
+      p.sent[ch] = { ok = 0, throttled = 0, failed = 0, unknown = 0 }
+      p.recv[ch] = { rows = 0, applied = 0, rejected = {} }
+    end
+    db.probes.sync = p
   end
-  local f = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or rawget(_G, "SendAddonMessage")
-  if type(f) ~= "function" then return "closed" end
-  local ok, res = pcall(f, Y.PREFIX, text, channel)
-  if not ok then return "error" end
-  if res == nil or res == true or res == 0 or HPI.IsSecret(res) then return "ok" end
+  return p
+end
+local function probeChannel(ch) return Y.IsBN(ch) and "BN" or (Y.CHANNELS[ch] and ch or "OTHER") end
+local function bump(t, k) t[k] = math.min(PROBE_MAX, (tonumber(t[k]) or 0) + 1) end
+local function probeSent(ch, outcome)
+  local field = outcome == "ok" and "ok" or outcome == "unknown" and "unknown" or
+    outcome == "throttle" and "throttled" or "failed"
+  bump(probes().sent[probeChannel(ch)], field)
+end
+local function probeRecv(ch, kind, reason)
+  if ch == 'GUILD' and kind == 'echo' then W.guildEcho = (W.guildEcho or 0) + 1 end
+  if (ch == 'PARTY' or ch == 'RAID') and kind == 'echo' then W.groupEcho[ch] = clock() end
+  local r = probes().recv[probeChannel(ch)]
+  if kind == "rejected" then bump(r.rejected, REASONS[reason] and reason or "other") else bump(r, kind) end
+end
+local function probePending()
+  local p = probes()
+  p.pendingMax = math.min(PROBE_MAX, math.max(p.pendingMax, W.pendingN))
+
+  if W.oldestPending and W.pendingN > 0 then
+    p.oldestPendingAge = math.min(PROBE_MAX, math.max(p.oldestPendingAge, HPI.Now() - W.oldestPending))
+  end
+end
+local function result(res)
+  if HPI.IsSecret(res) then return "unknown" end
+  if res == true or res == ((Enum and Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.Success) or 0) then return "ok" end
   if res == false then return "error" end
   if isIn(RESULT.throttle, res) then return "throttle" end
   if isIn(RESULT.closed, res) then return "closed" end
-  return "error"
+  if type(res) == "number" then return "error" end
+  return "unknown"
+end
+local function nativeResult(ok, ...)
+  if not ok then return "error" end
+  return result(select(-1, nil, ...))
+end
+
+
+
+local function packN(...) return { n = select("#", ...), ... } end
+local function probeCode(channel, r)
+  local p = probes()
+  local ch = probeChannel(channel)
+  p.codes = type(p.codes) == "table" and p.codes or {}
+  local t = type(p.codes[ch]) == "table" and p.codes[ch] or {}
+  p.codes[ch] = t
+  local key
+  if not r[1] then key = "pcallError" else
+    local v = r.n > 1 and r[r.n] or nil
+    if HPI.IsSecret(v) then key = "secret"
+    elseif type(v) == "number" and v == v and v == math.floor(v) and math.abs(v) < 1000 then key = v
+    elseif v == true then key = "true" elseif v == false then key = "false" elseif v == nil then key = "nil"
+    else key = "other" end
+  end
+  t[key] = math.min(PROBE_MAX, (tonumber(t[key]) or 0) + 1)
+  local isReg = C_ChatInfo and C_ChatInfo.IsAddonMessagePrefixRegistered
+  if type(isReg) == "function" then
+    local ok, v = pcall(isReg, Y.PREFIX)
+    if ok and not HPI.IsSecret(v) then p.prefixReg = v and 1 or 0 end
+  end
+end
+local function send(text, channel, done)
+  do
+    local C = rawget(_G, "ChatThrottleLib")
+    probes().ctl = type(C) == "table" and tonumber(C.version) or 0
+  end
+  if Y.IsBN and Y.IsBN(channel) then
+    local res = HPI.BNSend and HPI.BNSend(text, channel) or "closed"
+    return res == "ok" and "unknown" or res
+  end
+  if channel == "GUILD" and HPI.Safe(IsInGuild) ~= true then return "closed" end
+  if channel == "GUILD" and not W.guildFirstSent then W.guildFirstSent = clock() end
+  if (channel == "PARTY" or channel == "RAID") and groupChannel() ~= channel then return "closed" end
+  local CTL = rawget(_G, "ChatThrottleLib")
+
+  local target = type(channel) == 'string' and channel:match('^WHISPER:(.+)$')
+  if target then channel = 'WHISPER' end
+  if not target and type(CTL) == "table" and type(CTL.SendAddonMessage) == "function" then
+
+    if type(CTL.version) == "number" and CTL.version >= 32 then
+      local ok = pcall(CTL.SendAddonMessage, CTL, "BULK", Y.PREFIX, text, channel, nil, nil,
+        function(_, didSend, code) done(code ~= nil and result(code) or (didSend == false and "error" or "unknown")) end)
+      return ok and "pending" or "error"
+    end
+
+
+
+
+
+    local native = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or rawget(_G, "SendAddonMessage")
+    if type(native) ~= "function" then
+      local ok = pcall(CTL.SendAddonMessage, CTL, "BULK", Y.PREFIX, text, channel)
+      return ok and "unknown" or "error"
+    end
+    probes().ctlBypass = math.min(PROBE_MAX, (tonumber(probes().ctlBypass) or 0) + 1)
+  end
+  local f = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or rawget(_G, "SendAddonMessage")
+  if type(f) ~= "function" then return "closed" end
+  local r = packN(pcall(f, Y.PREFIX, text, channel, target))
+  probeCode(channel, r)
+  return nativeResult(unpack(r, 1, r.n))
 end
 
 
@@ -209,6 +309,7 @@ local function pendingTime(key)
   return type(key) == "string" and Y.ValidKey(key) and type(t) == "number" and t == t and t > 0 and t < math.huge and math.floor(t) or nil
 end
 local function forgetPending(key)
+  if W.pending[key] == W.oldestPending then W.oldestPending = nil end
   if W.pending[key] then W.pending[key] = nil; W.pendingN = W.pendingN - 1 end
   W.sentRoutes[key] = nil
 end
@@ -222,13 +323,124 @@ local function restorePending()
     if examined >= PENDING_CAP then break end
   end
   table.sort(list, function(a, b) if a.t ~= b.t then return a.t > b.t end return a.key < b.key end)
-  W.pending, W.pendingN, W.nextPending = {}, 0, nil
-  for i = 1, math.min(#list, PENDING_CAP) do W.pending[list[i].key] = list[i].t; W.pendingN = W.pendingN + 1 end
+  W.pending, W.pendingN, W.nextPending, W.oldestPending = {}, 0, nil, nil
+  for i = 1, math.min(#list, PENDING_CAP) do
+    W.pending[list[i].key] = list[i].t; W.pendingN = W.pendingN + 1
+    W.oldestPending = math.min(W.oldestPending or list[i].t, list[i].t)
+  end
   db.pending = W.pending
+  probePending()
+end
+
+
+
+
+
+
+local OWN_TTL, OWN_MAX = 600, 2
+W.ownHeard = W.ownHeard or {}
+local function serving()
+  local v = settings().hubServe
+  return v == true or v == 'hub' or v == 'node'
+end
+local function ownRoutes()
+  local out = {}
+  if not serving() or not HPI.MyCharName then return out end
+  local now, list = clock(), {}
+  for name, t in pairs(W.ownHeard) do
+    if now - t < OWN_TTL then list[#list + 1] = { name = name, t = t } else W.ownHeard[name] = nil end
+  end
+  table.sort(list, function(a, b) if a.t ~= b.t then return a.t > b.t end return a.name < b.name end)
+  for i = 1, math.min(OWN_MAX, #list) do out[#out + 1] = 'WHISPER:' .. list[i].name end
+  return out
+end
+local function noteOwn(sender)
+  if not serving() or isOwn(sender) then return end
+  local ok, mine = pcall(HPI.MyCharName or function() return nil end, sender)
+  if ok and mine then
+    W.ownHeard[sender] = clock()
+    local ch = 'WHISPER:' .. sender
+    if W.st then W.st.closed[ch], W.st.routeRetry[ch] = nil, nil end
+  end
+end
+
+local function ownOffline(text)
+  local tpl = rawget(_G, 'ERR_CHAT_PLAYER_NOT_FOUND_S')
+  if type(text) ~= 'string' or HPI.IsSecret(text) or type(tpl) ~= 'string' then return end
+  for name in pairs(W.ownHeard) do
+    for _, form in ipairs({ name, (name:gsub('-', ' ')) }) do
+      local okf, expected = pcall(string.format, tpl, form)
+      if okf and text == expected then W.ownHeard[name] = nil; return end
+    end
+  end
+end
+
+
+
+
+local GUILD_DEAD_WAIT, GUILD_TRY_GAP = 60, 300
+W.guildEcho = W.guildEcho or 0
+local function guildDead()
+  if W.guildEcho > 0 or not W.guildFirstSent or clock() - W.guildFirstSent < GUILD_DEAD_WAIT then return false end
+  return #ownRoutes() > 0
+end
+
+
+
+
+
+
+local GROUP_ECHO_TTL = 600
+W.groupEcho, W.ownCovered = W.groupEcho or {}, W.ownCovered or {}
+local function inMyGroup(name, g)
+  local n = g == 'RAID' and math.min(40, tonumber(HPI.Safe(GetNumGroupMembers)) or 0) or 4
+  local realms = { HPI.Plain(HPI.Safe(GetNormalizedRealmName), 'string'), HPI.Plain(HPI.Safe(GetRealmName), 'string') }
+  for i = 1, n do
+    local un, ur = HPI.Safe(UnitName, (g == 'RAID' and 'raid' or 'party') .. i)
+    un, ur = HPI.Plain(un, 'string'), HPI.Plain(ur, 'string')
+    if un then
+      if Y.SenderIs(name, un) then return true end
+      for _, r in ipairs(ur and ur ~= '' and { ur } or realms) do
+        if Y.SenderIs(name, un .. '-' .. r) then return true end
+      end
+    end
+  end
+  return false
+end
+local COVER_CACHE = 2
+W.coverSeen = W.coverSeen or {}
+local function groupCovers(name)
+  local g = groupChannel()
+  local t = g and W.groupEcho[g]
+  if not t or clock() - t >= GROUP_ECHO_TTL then return false end
+  local c = W.coverSeen[name]
+  if c and c.g == g and clock() - c.at < COVER_CACHE then return c.yes end
+  local ok, yes = pcall(inMyGroup, name, g)
+  yes = ok and yes == true
+  W.coverSeen[name] = { g = g, at = clock(), yes = yes }
+  return yes
+end
+
+local function rowOwnRoutes()
+  local out = {}
+  for _, ch in ipairs(ownRoutes()) do
+    local name = ch:sub(9)
+    local covered = groupCovers(name)
+    if covered ~= (W.ownCovered[name] == true) then
+      W.ownCovered[name] = covered or nil
+      if covered then local p = probes(); p.ownGroupCover = math.min(PROBE_MAX, (tonumber(p.ownGroupCover) or 0) + 1) end
+    end
+    if not covered then out[#out + 1] = ch end
+  end
+  return out
 end
 local function currentRoutes()
   local routes = channels()
+  if guildDead() then
+    for i = #routes, 1, -1 do if routes[i] == 'GUILD' then table.remove(routes, i) end end
+  end
   for _, ch in ipairs(Y.BNHeard(W.st)) do routes[#routes + 1] = ch end
+  for _, ch in ipairs(rowOwnRoutes()) do routes[#routes + 1] = ch end
   return routes
 end
 
@@ -266,9 +478,35 @@ end
 local env = {
   clock = clock, now = HPI.Now, rand = function() return math.random() end,
   rowSent = rowSent, rowDiscarded = rowDiscarded, routesChanged = routesChanged,
+  fromHub = function(sender)
+    local h = settings().hub
+    return type(h) == "string" and h ~= "" and Y.SenderIs(sender, h) or false
+  end,
+  probeSent = probeSent, probeRecv = probeRecv,
   canSend = function() return on() and not W.loading and clock() >= W.loadingUntil and not inCombat() and not chatLockdown() end,
   canApply = function() return HPI.CanCompute() end,
   channels = channels, send = send, isOwn = isOwn, on = on, share = share, ownRow = ownRow,
+  ownRoutes = rowOwnRoutes,
+  guildDead = guildDead,
+
+
+  guildTry = function()
+    local now = clock()
+    if not W.guildTryAt then W.guildTryAt = now; return false end
+    if now - W.guildTryAt < GUILD_TRY_GAP then return false end
+    W.guildTryAt = now
+    local p = probes(); p.guildTry = math.min(PROBE_MAX, (tonumber(p.guildTry) or 0) + 1)
+    return true
+  end,
+  probeGuildSkip = function(k)
+    k = k == "guildSkipWant" and k or "guildSkip"
+    local p = probes(); p[k] = math.min(PROBE_MAX, (tonumber(p[k]) or 0) + 1)
+  end,
+  routeOpen = function(ch)
+    if type(ch) ~= 'string' or ch:sub(1, 8) ~= 'WHISPER:' then return false end
+    for _, r in ipairs(ownRoutes()) do if r == ch then return true end end
+    return false
+  end,
   answerRows = function(t0, max, heard)
     return Y.AnswerRows(HPI.db, t0, max, heard, { share = share(), ownRow = ownRow(), gearCode = HPI.GearCode })
   end,
@@ -307,29 +545,52 @@ local function pushPending(now)
   local routes = currentRoutes()
   if W.routeStamp ~= table.concat(routes, "\1") then routes = routesChanged() end
   if W.nextPending and now < W.nextPending then return end
-
-
   for _, it in ipairs(W.st.q) do if it.live then return end end
-  local best, bestT, nextAt = nil, nil, math.huge
+
+
+  if W.yieldItem then
+    for _, it in ipairs(W.st.q) do
+      if it == W.yieldItem and Y.RouteReadyAt(W.st, it.channel) <= now then return end
+    end
+    W.yieldItem = nil
+  elseif W.lastLive then
+    W.lastLive = false
+    for _, it in ipairs(W.st.q) do
+      if it.row and not it.live and Y.RouteReadyAt(W.st, it.channel) <= now then W.yieldItem = it; return end
+    end
+  end
+  local best, bestT, old, oldT, nextAt = nil, nil, nil, nil, math.huge
+  W.oldestPending = nil
   for key in pairs(W.pending) do
     local t = pendingTime(key)
     if not t then forgetPending(key)
     elseif not satisfied(key, routes, t) then
+      W.oldestPending = math.min(W.oldestPending or t, t)
       local sent, routeAt = W.sentRoutes[key] or {}, math.huge
       for _, ch in ipairs(routes) do
         if not sent[ch] or sent[ch] < t then routeAt = math.min(routeAt, Y.RouteReadyAt(W.st, ch)) end
       end
       local at = math.max(W.pushAt[key] and W.pushAt[key] + PUSH_KEY_GAP or 0, routeAt)
       nextAt = math.min(nextAt, at)
-      if at <= now and (not bestT or t > bestT or (t == bestT and key < best)) then best, bestT = key, t end
+      if at <= now then
+        if not bestT or t > bestT or (t == bestT and key < best) then best, bestT = key, t end
+        if not oldT or t < oldT or (t == oldT and key < old) then old, oldT = key, t end
+      end
     end
   end
+  probePending()
   if not best then W.nextPending = nextAt; return end
+  local compact = false
+  if old and old ~= best then
+
+    compact = W.pickOld == true
+    W.pickOld = not W.pickOld
+    if compact then best, bestT = old, oldT end
+  end
   local row = Y.RowOf(best, HPI.db.players[best], HPI.GearCode)
   if not row or not Y.DecodeRow(Y.EncodeRow(row), nil, HPI.GearDecode) then forgetPending(best); return end
-
-
-  if Y.Push(W.st, row, true, W.sentRoutes[best]) == 0 then satisfied(best, currentRoutes()) end
+  if Y.Push(W.st, row, true, W.sentRoutes[best], compact) == 0 then satisfied(best, currentRoutes())
+  else W.lastLive = true end
 end
 
 local function pushOwn(now)
@@ -343,6 +604,7 @@ end
 local function tick()
   if not HPI.db or not W.st then return end
   local now = clock()
+  if not W.probeAt or now >= W.probeAt then probePending(); W.probeAt = now + 1 end
   if W.wantMarkAt and now >= W.wantMarkAt then syncDB().lastWant = W.wantStamp; W.wantMarkAt = nil end
   if not on() then
     if W.ask and HPI.Ask then HPI.Ask.Tick(W.ask) end
@@ -378,6 +640,24 @@ function handlers.CHAT_MSG_ADDON(prefix, text, channel, sender)
   if HPI.IsSecret(prefix) or prefix ~= Y.PREFIX then return end
   if HPI.IsSecret(text) or HPI.IsSecret(channel) or HPI.IsSecret(sender) then return end
   if type(text) ~= "string" or type(channel) ~= "string" or type(sender) ~= "string" then return end
+  if channel == 'WHISPER' then
+    if HPI.HubClientReceive and HPI.HubClientReceive(text, sender) then return end
+
+
+
+    local k = text:match('^1|(%u)|')
+    if k == 'H' or k == 'W' or k == 'Q' or k == 'S' then
+      local had = W.ownHeard[sender]
+      noteOwn(sender)
+      if W.ownHeard[sender] ~= had then local p = probes(); p.ownWhisperHeard = math.min(PROBE_MAX, (tonumber(p.ownWhisperHeard) or 0) + 1) end
+
+
+      if k == 'H' and text:sub(-2) == '|r' then return end
+    end
+    if HPI.HubReceive then HPI.HubReceive(text, sender) end
+    return
+  end
+  noteOwn(sender)
   Y.OnMessage(W.st, text, channel, sender)
 end
 
@@ -401,25 +681,36 @@ function HPI.SyncInit()
   W.inited = true
   W.st = Y.New(env)
   restorePending()
+  if Y.BindSendBudget then Y.BindSendBudget(W.st.budget, syncDB(), HPI.Clock, HPI.Now) end
   env.version = version()
   local reg = (C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix) or rawget(_G, "RegisterAddonMessagePrefix")
   if type(reg) == "function" then pcall(reg, Y.PREFIX) end
   local f = CreateFrame("Frame")
   W.frame = f
   for _, e in ipairs({ "CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE", "PLAYER_GUILD_UPDATE", "LOADING_SCREEN_ENABLED",
-    "LOADING_SCREEN_DISABLED", "PLAYER_LEAVING_WORLD", "PLAYER_ENTERING_WORLD" }) do
+    "LOADING_SCREEN_DISABLED", "PLAYER_LEAVING_WORLD", "PLAYER_ENTERING_WORLD", "AUCTION_HOUSE_SHOW",
+    "AUCTION_HOUSE_CLOSED", "PLAYER_REGEN_ENABLED", "CHAT_MSG_SYSTEM" }) do
     pcall(f.RegisterEvent, f, e)
   end
   HPI.PerfFrame(f, "SyncWire")
   f:SetScript("OnEvent", function(_, event, ...)
     local h = handlers[event]
     if h then pcall(h, ...) end
+    if HPI.HubEvent then pcall(HPI.HubEvent, event) end
+    if event == 'CHAT_MSG_SYSTEM' and HPI.HubClientSystem then pcall(HPI.HubClientSystem, ...) end
+    if event == 'CHAT_MSG_SYSTEM' then pcall(ownOffline, ...) end
     if W.slow then HPI.SyncWake() end
   end)
   W.grouped = groupChannel() ~= nil
   W.helloAt = clock() + HELLO_AFTER
   if HPI.Ask then W.ask = HPI.Ask.New(askEnv) end
   if HPI.BNInit then pcall(HPI.BNInit) end
+
+  local hubAdapter = { send = function(target, text, done) return send(text, 'WHISPER:' .. target, done) end,
+    canSend = env.canSend, apply = apply, budget = W.st.budget, probeSent = probeSent,
+    probeRecv = probeRecv, fromHub = env.fromHub }
+  if HPI.HubInit then HPI.HubInit(hubAdapter) end
+  if HPI.HubClientInit then HPI.HubClientInit(hubAdapter) end
   HPI.SyncWake()
 end
 
@@ -442,6 +733,7 @@ end
 HPI.SyncIdle = idle
 local function run()
   local ok, err = pcall(tick)
+  if HPI.HubClientPing then pcall(HPI.HubClientPing) end
   if not ok and HPI.CaptureError then pcall(HPI.CaptureError, "sync", err) end
   if not ok and not W.tickError then
     W.tickError = true
@@ -463,6 +755,7 @@ end
 
 
 function HPI.SyncOnInspect(key)
+  if W.st and not W.applying and HPI.HubClientInspect then HPI.HubClientInspect(key) end
   if not W.st or W.applying or not on() or not share() or type(key) ~= "string" then return end
   local t = pendingTime(key)
   if not t then return end
@@ -479,6 +772,8 @@ function HPI.SyncOnInspect(key)
     W.pendingN = W.pendingN + 1
   end
   W.pending[key] = t
+  W.oldestPending = math.min(W.oldestPending or t, t)
+  probePending()
   W.nextPending = nil
   if W.slow then HPI.SyncWake() end
 end

@@ -221,7 +221,10 @@ end
 
 local function ownPoints()
   local _, _, card = ownSpec()
-  if card and num(card.points) then return HPI.Thousands and HPI.Thousands(card.points) or tostring(card.points), card.points end
+  if card and num(card.points) then
+    local score = HPI.CapScore(card.points)
+    return HPI.Thousands(score), score
+  end
   return nil
 end
 SU.OwnPoints = ownPoints
@@ -246,9 +249,9 @@ function HPI.SetupOwnSummary()
   out.label = spec and HPI.SpecLabel and HPI.SpecLabel(class, spec) or
     (class and HPI.Rules and HPI.Rules.CLASS_NAMES and HPI.Rules.CLASS_NAMES[class]) or nil
   if card and num(card.points) then
-    out.points = card.points
-    out.pointsText = HPI.Thousands and HPI.Thousands(card.points) or tostring(card.points)
-    out.pointsHex = (HPI.RatScoreHexFor and HPI.RatScoreHexFor(card.points, card.class, card.spec)) or
+    out.points = HPI.CapScore(card.points)
+    out.pointsText = HPI.Thousands(out.points)
+    out.pointsHex = (HPI.RatScoreHexFor and HPI.RatScoreHexFor(HPI.ScoreRaw(card), card.class, card.spec)) or
       (HPI.RatScoreHex and HPI.RatScoreHex(card.points)) or "ffffff"
   end
   if card and num(card.ilvl) then out.ilvl = card.ilvl end

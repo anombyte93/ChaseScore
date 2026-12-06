@@ -54,7 +54,8 @@ function HPI.HealerWhyEntries(st)
     return E
   end
   local isHealer = HPI.IsHealerSpec(class, spec)
-  E[#E + 1] = { kind = "head", text = "Healer", right = isHealer and ("healer number " .. th(s.number)) or nil }
+  local cs = isHealer and HPI.HealerScore(card, class, spec) or nil
+  E[#E + 1] = { kind = "head", text = "Healer", right = cs and ("CS " .. th(cs)) or nil }
   local right
   if isHealer and HPI.HealerRows then
     local okr, rows = pcall(HPI.HealerRows, HPI.db, { minLevel = 0, own = HPI.BoardOwnOpts and HPI.BoardOwnOpts() })
@@ -81,10 +82,9 @@ function HPI.HealerWhyEntries(st)
     end
     line("Set bonuses counted: " .. table.concat(bits, ", "), GREEN)
   end
-  if isHealer then
-    line(HPI.HEALER_FORMULA .. " = " .. th(s.hp) .. " + " .. th(round(s.mana / HPI.HEAL_PER_MANA)) .. " + " ..
-      th(round(s.mp5 * HPI.HEAL_PER_MP5)) .. ".", "c8c8c8")
-  else
+
+  line("Raw healing composite (not CS): " .. HPI.HEALER_FORMULA .. " = " .. th(s.number) .. ".", "c8c8c8")
+  if not isHealer then
     line("Not a healing spec (" .. (HPI.SpecLabel and HPI.SpecLabel(class, spec) or tostring(spec)) ..
       "): not on the Healers board.", GREY)
   end
@@ -127,7 +127,7 @@ function HPI.HealerCells(r)
     guild = r.guild or "",
     spec = ((HPI.SpecShort and HPI.SpecShort(r.class, r.spec)) or tostring(r.spec or "")) .. (r.guessed and "?" or ""),
     level = num(r.level) and tostring(r.level) or "",
-    number = num(r.number) and (about .. th(r.number)) or "-",
+    number = num(r.number) and (about .. th(HPI.CapScore(r.number))) or "-",
     hp = num(r.hp) and (about .. th(r.hp)) or "-",
     mana = num(r.mana) and ((r.about or r.baseAbout) and "~" or "") .. th(r.mana) or "-",
     mp5 = num(r.mp5) and mp5Text(r.mp5) or "-",
@@ -154,7 +154,7 @@ HV.COLS = {
   { key = "guild", x = 168, w = 96, justify = "LEFT", head = "Guild" },
   { key = "spec", x = 268, w = 74, justify = "LEFT", head = "Spec" },
   { key = "level", x = 344, w = 30, justify = "CENTER", head = "Level" },
-  { key = "number", x = 378, w = 62, justify = "RIGHT", head = "Healer" },
+  { key = "number", x = 378, w = 62, justify = "RIGHT", head = "CS" },
   { key = "hp", x = 446, w = 84, justify = "RIGHT", head = "Healing power" },
   { key = "mana", x = 536, w = 76, justify = "RIGHT", head = "Mana (gear)" },
   { key = "mp5", x = 618, w = 40, justify = "RIGHT", head = "mp5" },
@@ -162,7 +162,7 @@ HV.COLS = {
 }
 local HEAD_HELP = { rank = "Their place among the healers you have seen.", name = "Click a name for their card's Why tab.",
   guild = "Their guild.", spec = "Their healing spec (? = guessed: no talents read yet).", level = "Their level.",
-  number = HPI.HEALER_FORMULA .. ". Gear only.",
+  number = HPI.HEALER_CS_HOW .. ". Gear only.",
   hp = "Healing from their gear: items, enchants and set bonuses. Never buffs.",
   mana = "Base mana + Intellect from gear x 15 (classic - may differ) + mana on items. ~ = about.",
   mp5 = "Mana per 5 sec from their gear and set bonuses.", ilvl = "Their average item level." }
@@ -195,7 +195,7 @@ local function paint()
   end
   local m = H.meta
   hpage.footer:SetText(tostring(m.shown or 0) .. " healers shown" .. ((m.guessed or 0) > 0 and
-    (", " .. m.guessed .. " with a guessed spec (?)") or "") .. ". " .. HPI.HEALER_FORMULA .. ".")
+    (", " .. m.guessed .. " with a guessed spec (?)") or "") .. ". " .. HPI.HEALER_CS_HOW .. ".")
   if #H.rows == 0 then
     hpage.empty:SetText("Healers you look at show here: Holy and Discipline priests, Holy paladins, Restoration druids " ..
       "and shamans.")
@@ -219,7 +219,8 @@ local function rowTip(self)
   local r = rawget(self, "data")
   if type(r) ~= "table" then return {} end
   local out = { (r.about and "~" or "") .. "Healing power " .. th(r.hp) .. ", Mana " .. ((r.about or r.baseAbout) and "~" or "") ..
-    th(r.mana) .. " (gear), mp5 " .. mp5Text(r.mp5), "Healer number " .. th(r.number) }
+    th(r.mana) .. " (gear), mp5 " .. mp5Text(r.mp5), HPI.BRAND .. " " .. (num(r.number) and th(HPI.CapScore(r.number)) or "-") }
+  if num(r.scoreRaw) and r.scoreRaw > 1000 then out[#out + 1] = "raw CS " .. th(r.scoreRaw) end
   if r.guessed then out[#out + 1] = "Spec guessed: no talents read yet." end
   return out
 end
@@ -252,7 +253,7 @@ local function build(pg)
   hpage = pg
   pg.title = fs(pg, "GameFontNormal", "LEFT")
   pg.title:SetPoint("TOPLEFT", pg, "TOPLEFT", 12, -40)
-  pg.title:SetText("Healers, ranked by healer number (gear only)")
+  pg.title:SetText("Healers, ranked by " .. HPI.BRAND .. " with their spec's weights")
   pg.top = chip(pg, "Level 60", 62, 20, function() H.top = not H.top; H.offset = 0; buildRows() end)
   pg.top:SetPoint("TOPLEFT", pg, "TOPLEFT", 558, -37)
   hover(pg.top, "Level 60", { "Shows only level 60 healers." }, nil, { hint = "Click to turn it on or off", glow = false })

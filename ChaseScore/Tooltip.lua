@@ -67,7 +67,7 @@ end
 
 local function rankFor(card, guid, rec, key)
   if not (card and card.points and not card.partial and HPI.RankIn and HPI.RecIdx) then return nil end
-  local v = card.points
+  local v = HPI.ScoreRaw(card)
   if rec and HPI.RankValue then v = HPI.RankValue(rec, card) or v
   elseif not rec and HPI.RecIdx.spec then
     local b = HPI.RecIdx.spec[tostring(card.class) .. ":" .. tostring(card.spec)]
@@ -157,7 +157,7 @@ function HPI.IntelView(unit, id, p, key, shift)
   local card
   if p and hasItems(p) then card = HPI.CardFor(p, HPI.CardOpts()) end
   local guild = type(row.guild) == "string" and row.guild ~= "" and row.guild or nil
-  local v = { p = row, card = card, now = HPI.Now(), me = meInfo(),
+  local v = { p = row, card = card, now = HPI.Now(), me = meInfo(), key = key,
     live = { class = id.class, level = id.level, skull = id.skull, faction = id.faction, sex = id.sex } }
   if key and HPI.Outfits then v.outfits = HPI.Outfits(db, key) end
   if key and HPI.PvpGear then local ok, g = pcall(HPI.PvpGear, db, key); v.pvp = ok and g or nil end
@@ -171,7 +171,7 @@ function HPI.IntelView(unit, id, p, key, shift)
 
     local lvl = id.level or (p and p.level)
     if can and HPI.RecordCompare and type(card.points) == "number" and not card.partial and not card.guessed then
-      local okc, c = pcall(HPI.RecordCompare, "points", card.class, card.spec, card.points, lvl)
+      local okc, c = pcall(HPI.RecordCompare, "points", card.class, card.spec, HPI.ScoreRaw(card), lvl)
       if okc and type(c) == "table" then v.specAvg, v.specN, v.specBracket = c.avg, c.n, c.bracket end
     end
   end
@@ -275,7 +275,7 @@ function HPI.UnitLines(unit, maxReasons, kind)
     local card, cwhy = HPI.CardFor(p, HPI.CardOpts())
     local mine = HPI.OwnCard and HPI.OwnCard()
     local rank, n = rankFor(card, id.guid, p, id.key or (HPI.KeyForGUID and HPI.KeyForGUID(id.guid)))
-    local info = { rank = rank, n = n, own = mine, why = cwhy }
+    local info = { rank = rank, n = n, own = mine, why = cwhy, key = id.key }
     local lines = HPI.HeadLines(card, p, info)
     if shiftDown() then
       local own = res and HPI.OwnPoints and HPI.OwnPoints() or nil

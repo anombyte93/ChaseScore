@@ -132,7 +132,9 @@ function HPI.HealerLine(s)
 end
 
 
-HPI.HEALER_HOW_LINE = HPI.HEALER_FORMULA .. ", from gear only (never buffs)."
+HPI.HEALER_CS_HOW = "CS 1,000 = the spec's level-60 BiS kit (stat weights)."
+
+HPI.HEALER_HOW_LINE = "CS uses each spec's stat weights; healing power, mana and mp5 are gear-only details (never buffs)."
 
 
 
@@ -180,6 +182,24 @@ end
 
 
 
+function HPI.HealerScore(card, class, spec)
+  if type(card) ~= "table" or type(card.totals) ~= "table" then return nil end
+  local about = card.partial == true
+  if about and (type(card.need) ~= "table" or #card.need > (HPI.BOARD_ABOUT_MISSING or 3)) then return nil, true end
+  spec = spec or card.spec
+  if not HPI.IsHealerSpec(class, spec) then return nil, about end
+  if not about and spec == card.spec and num(card.points) then
+    local raw = HPI.ScoreRaw(card)
+    return HPI.CapScore(raw), false, raw
+  end
+  local w = HPI.WeightsFor and HPI.WeightsFor(class, spec)
+  if not w or not HPI.ScoreOf then return nil, about end
+  local score, raw = HPI.ScoreOf(class, spec, HPI.StatPointsRaw(card.totals, w))
+  return score, about, raw
+end
+
+
+
 
 
 
@@ -213,9 +233,10 @@ function HPI.HealerRows(db, opts)
     if search ~= "" and not (type(name) == "string" and name:lower():find(search, 1, true)) and
       not (guild and guild:lower():find(search, 1, true)) then return end
     if guessed then meta.guessed = meta.guessed + 1 end
+    local score, about, raw = HPI.HealerScore(card, class, spec)
     rows[#rows + 1] = { key = key, name = name, class = class, spec = spec, guessed = guessed, level = level,
-      ilvl = num(card.ilvl) and card.ilvl or nil, hp = s.hp, mana = s.mana, mp5 = s.mp5, number = s.number,
-      about = s.partial or nil, baseAbout = s.baseAbout or nil, self = isSelf or nil, guild = guild,
+      ilvl = num(card.ilvl) and card.ilvl or nil, hp = s.hp, mana = s.mana, mp5 = s.mp5, number = score, scoreRaw = raw,
+      about = about or nil, baseAbout = s.baseAbout or nil, self = isSelf or nil, guild = guild,
       t = num(card.t) and card.t or 0 }
   end
   for key, p in pairs(type(db.players) == "table" and db.players or {}) do
@@ -228,7 +249,11 @@ function HPI.HealerRows(db, opts)
     consider(own.key, rec, own.card, true)
   end
   table.sort(rows, function(a, b)
-    if a.number ~= b.number then return a.number > b.number end
+    if a.scoreRaw ~= b.scoreRaw then
+      if a.scoreRaw == nil then return false end
+      if b.scoreRaw == nil then return true end
+      return a.scoreRaw > b.scoreRaw
+    end
     if a.t ~= b.t then return a.t > b.t end
     local an, bn = a.name or "", b.name or ""
     if an ~= bn then return an < bn end

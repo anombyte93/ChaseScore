@@ -2,19 +2,31 @@
 
 ChaseScore shows a score for each player's gear, using the stat weights for their spec. It is a gear comparison, not a promise about how well someone plays.
 
-This is the newest build, ahead of CurseForge approval: 0.7.0-alpha3. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
+This is the newest build, ahead of CurseForge approval: 0.7.0-alpha4. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
 
-## What is new in alpha3
+## What is new in alpha4
+
+- Top-3 medals: gold, silver and bronze for the top three players you have seen in each spec's score and item level, and in each class's record stats. They show on the card, on the Players board and in the hover box.
+- Armory link: other players' cards and Looking for more rows have an Armory button that gives you a copyable link to their Blizzard armory page. Set your region (US, EU, KR or TW) in Settings, under Where it comes from.
+- Fairer scores: set bonuses, Expertise on gear and weapon skill now count. The score shown stops at 1,000 (the spec's best-in-slot kit); when gear beats that, the hover box also shows the raw number.
+- Snapshot progress on the card: a button for each spec you played plus your best snapshots, with an All / Best switch.
+- The Players board can show a player's numbers in another spec they were seen in, marked in silver.
+- Sync is more reliable: fewer gear reads are dropped while items load, and older reads still waiting catch up instead of starving behind new ones.
+- Your own spec: if ChaseScore shows the wrong spec for you, type `/cs spec` and the spec's name or short form (for a hunter: `bm`, `mm` or `sv`). It is used for your own card and score only and shows as "(set by you)". `/cs spec auto` goes back to your talents. Hunter specs are often guessed wrong at the moment; we are working on it.
+- Smaller saved file and quicker reloads: each time you log out or `/reload`, ChaseScore keeps full gear for the 1,200 players you saw most recently, plus 1,500 more by name only. The character you are playing, your guild, record holders and anyone you noted, rated or marked are always kept. If you changed Settings > Players kept, ChaseScore keeps at least that many players. The first time a trim removes anything, it says so in chat. Removed data does not come back; type `/cs keep <number>` (up to 20,000) before your first `/reload` on this version to keep more.
+- Looking for more has a ChaseScore button on the game's group finder and reads the group finder's own results.
+- Less stutter on big saves: the heaviest walks over stored players are spread across frames.
+
+## What was new in alpha3
 
 - Rate your group after a finished run: give the group and each member 1 to 5 stars, with optional notes. Use Later, Skip or Done, and reopen ratings from Runs.
 - The main window has one Feedback / Bug button. `/cs bug` and `/cs feedback` prepare a local report for you to copy to CurseForge comments. Nothing is sent automatically.
 - Nearby party and raid members are inspected automatically when you are out of combat.
-- Looking for more (`/cs lfm`) and the Collection Gear/List views remain included.
 
 ## Install
 
 1. Open this repository's Releases page.
-2. Download `ChaseScore-0.7.0-alpha3.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
+2. Download `ChaseScore-0.7.0-alpha4.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
 3. Unzip it. Inside is one folder named `ChaseScore`.
 4. Put that folder in `World of Warcraft/_forever_/Interface/AddOns/`.
 5. Restart the game, or type `/reload` if it is already running. Enable ChaseScore in the AddOns list.

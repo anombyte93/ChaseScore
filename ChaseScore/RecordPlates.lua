@@ -112,7 +112,8 @@ function HPI.PlateGuildBests(players, now)
   if fresh then return gbest.map end
   local byGuild = {}
   for key, p in pairs(players) do
-    if type(p) == "table" and type(p.guild) == "string" and p.guild ~= "" and usableCard(p.pts) then
+    if type(p) == "table" and type(p.guild) == "string" and p.guild ~= "" and usableCard(p.pts) and
+      (not HPI.RankEligible or HPI.RankEligible(p)) then
       local g = byGuild[p.guild]
       if not g then g = {}; byGuild[p.guild] = g end
       g[#g + 1] = { key = key, p = p, c = p.pts }
@@ -143,7 +144,7 @@ function HPI.PlateGuildBests(players, now)
       for _, m in ipairs(members) do
         local c = m.c
         local sk = tostring(c.class) .. ":" .. tostring(c.spec)
-        consider("points\0" .. sk, c.points, m)
+        consider("points\0" .. sk, HPI.ScoreRaw(c), m)
         consider("ilvl\0" .. sk, c.ilvl, m)
         consider("SPELL_POWER\0" .. tostring(c.class), c.totals.SPELL_POWER, m)
         consider("CRIT\0" .. tostring(c.class), c.totals.CRIT, m)
@@ -194,7 +195,7 @@ function HPI.PlateLineText(card, held, gheld)
   local ap = HPI.ApTotal and HPI.ApTotal(card.class, card.totals)
   if plainNum(ap) and ap >= 0.5 then parts[#parts + 1] = "AP " .. gold(HPI.Thousands(ap), held.AP_TOTAL, gheld.AP_TOTAL) end
   if plainNum(card.points) then
-    parts[#parts + 1] = gold(HPI.Thousands(card.points), held.points and held.points[sk], gheld.points and gheld.points[sk])
+    parts[#parts + 1] = gold(HPI.Thousands(HPI.CapScore(card.points)), held.points and held.points[sk], gheld.points and gheld.points[sk])
   end
   if not parts[1] then return nil end
   return table.concat(parts, "  ")
@@ -287,16 +288,18 @@ end
 function HPI.RatScoreOf(p)
   local c = type(p) == "table" and p.pts or nil
   if not usable(c) or not plainNum(c.points) then return nil end
-  return c.points
+  return HPI.CapScore(c.points)
 end
 
 local ratCache = setmetatable({}, { __mode = "k" })
 function HPI.PlateRatScore(p)
   local c = type(p) == "table" and p.pts or nil
   if not usable(c) or not plainNum(c.points) then return nil end
+  local v = HPI.CapScore(c.points)
+  if not v then return nil end
   local e = ratCache[c]
-  if e and e.v == c.points then return e end
-  e = { v = c.points, text = HPI.Thousands(c.points), hex = HPI.RatScoreHex(c.points) }
+  if e and e.v == v then return e end
+  e = { v = v, text = HPI.Thousands(v), hex = HPI.RatScoreHex(v) }
   ratCache[c] = e
   return e
 end
@@ -315,7 +318,7 @@ function HPI.TopAllowed(n, pct)
 end
 
 local function metricValue(p, c, m)
-  if m == "points" then return HPI.RankValue and HPI.RankValue(p, c) or c.points end
+  if m == "points" then return HPI.RankValue and HPI.RankValue(p, c) or HPI.ScoreRaw(c) end
   if m == "ilvl" then return (not c.ilvlPartial) and c.ilvl or nil end
   if m == "AP_TOTAL" then return HPI.ApTotal and HPI.ApTotal(c.class, c.totals) or nil end
   return c.totals[m]
@@ -339,7 +342,9 @@ local function specKeyOf(class, spec)
   return k
 end
 HPI.PLATE_STAND_MIN = 30
-function HPI.PlateStanding(players, now, pct, canCompute, sync)
+
+
+function HPI.PlateStanding(players, now, pct, canCompute, sync, slice)
   if type(players) ~= "table" then return {} end
   pct = pctOf(pct)
 
@@ -352,6 +357,9 @@ function HPI.PlateStanding(players, now, pct, canCompute, sync)
   local fresh = stand.map and stand.players == players and stand.gen == HPI.PLATE_CARDS_GEN and stand.pct == pct and
     softOk and not (plainNum(now) and plainNum(stand.t) and now - stand.t > HPI.PLATE_HOLDER_TTL)
   if fresh then return stand.map end
+  if slice and stand.map and stand.players == players and stand.pct == pct and HPI.StaggerOn and HPI.StaggerOn() then
+    return stand.map, HPI.PlateStandingSliced(players, pct)
+  end
 
 
 
@@ -364,13 +372,32 @@ function HPI.PlateStanding(players, now, pct, canCompute, sync)
       HPI.PerfAfter("RecordPlates", HPI.STAGGER_GAP, function()
         stand.pending = false
         if not (HPI.db and HPI.db.players == players) then return end
-        local old = stand.map
-        local ok, map = pcall(HPI.PlateStanding, players, HPI.Now(), pct, HPI.CanCompute and HPI.CanCompute(), true)
-        if ok and map ~= old and HPI.PlatesRefreshSoon then pcall(HPI.PlatesRefreshSoon, 0.3) end
+        HPI.PlateStandingSliced(players, pct)
       end)
     end
     return stand.map
   end
+  return HPI.PlateStandingBuild(players, now, pct)
+end
+
+
+
+local standJob
+function HPI.PlateStandingSliced(players, pct)
+  if standJob and not standJob.done then return standJob end
+  pct = pctOf(pct)
+  local old = stand.map
+  local h = HPI.SliceRun("RecordPlates", function(y) return HPI.PlateStandingBuild(players, HPI.Now(), pct, y) end,
+    function(map, job)
+      if standJob == job then standJob = nil end
+      if map and map ~= old and HPI.PlatesRefreshSoon then pcall(HPI.PlatesRefreshSoon, 0.3) end
+    end)
+  if not h.done then standJob = h end
+  return h
+end
+local standKeys = {}
+function HPI.PlateStandingBuild(players, now, pct, y)
+  if not y and standJob then standJob.cancelled = true; standJob = nil end
 
 
 
@@ -387,10 +414,15 @@ function HPI.PlateStanding(players, now, pct, canCompute, sync)
     g.n = 0
     for i = 1, nM do g.cnt[i] = 0 end
   end
-  for key, p in pairs(players) do
+  local keys, nk = HPI.KeysOf(players, not y and standKeys or nil)
+  for ki = 1, nk do
+    if y and ki % 32 == 0 then y() end
+    local key = keys[ki]
+    local p = players[key]
     local c = type(p) == "table" and p.pts or nil
 
-    if type(c) == "table" and c.v == CARD_V and c.wv == WV and not c.partial and type(c.totals) == "table" then
+    if type(c) == "table" and c.v == CARD_V and c.wv == WV and not c.partial and type(c.totals) == "table" and
+      (not HPI.RankEligible or HPI.RankEligible(p)) then
       local class = c.class
       if class then cClass[class] = (cClass[class] or 0) + 1 end
       if not c.guessed and c.spec then
@@ -410,7 +442,7 @@ function HPI.PlateStanding(players, now, pct, canCompute, sync)
         for i = 1, nM do
           local m = METRICS[i]
           local v
-          if m == "points" then v = RankValue and RankValue(p, c) or c.points
+          if m == "points" then v = RankValue and RankValue(p, c) or HPI.ScoreRaw(c)
           elseif m == "ilvl" then v = (not c.ilvlPartial) and c.ilvl or nil
           elseif m == "AP_TOTAL" then v = ApTotal and ApTotal(class, totals) or nil
           else v = totals[m] end
@@ -433,6 +465,7 @@ function HPI.PlateStanding(players, now, pct, canCompute, sync)
   end
   local sorted, rankOf = standSorted, standRankOf
   for _, g in pairs(groups) do
+    if y then y() end
     local rows = g.n
     for i = 1, rows > 0 and nM or 0 do
       local n = g.cnt[i]
@@ -477,7 +510,10 @@ function HPI.PlateStanding(players, now, pct, canCompute, sync)
       for i = 1, nM do g.vals[i][j] = nil end
     end
   end
+  local yn = 0
   for _, l in pairs(map) do
+    yn = yn + 1
+    if y and yn % 256 == 0 then y() end
     table.sort(l, function(a, b)
       if a.rank ~= b.rank then return a.rank < b.rank end
       return METRIC_ORDER[a.m] < METRIC_ORDER[b.m]
@@ -485,6 +521,8 @@ function HPI.PlateStanding(players, now, pct, canCompute, sync)
   end
   local ids = {}
   for idk, l in pairs(map) do
+    yn = yn + 1
+    if y and yn % 256 == 0 then y() end
     local f = {}
     for _, e in ipairs(l) do f[#f + 1] = e.m .. ":" .. e.rank .. ":" .. e.n end
     ids[#ids + 1] = idk .. "{" .. table.concat(f, ",") .. "}"

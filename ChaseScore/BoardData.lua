@@ -1,0 +1,1 @@
+-- ChaseScore board list: empty in the public addon.

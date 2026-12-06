@@ -65,8 +65,9 @@ local function levelOf(p, card)
   return num(l) and l or nil
 end
 local function valueOf(p, card)
-  local v = HPI.RankValue and HPI.RankValue(p, card) or card.points
-  return num(v) and v or card.points
+  local raw = HPI.ScoreRaw(card)
+  local v = HPI.RankValue and HPI.RankValue(p, card) or raw
+  return num(v) and v or raw
 end
 local function desc(a, b) return a > b end
 local function countAbove(arr, v)
@@ -80,13 +81,19 @@ end
 HPI.PctCountAbove = countAbove
 
 
-function HPI.PctBuild(players)
+
+local pctKeys = {}
+function HPI.PctBuild(players, y)
   local out = { spec = {}, guild = {}, ranked = {} }
   local byGuild = {}
   local maxLevel = HPI.MAX_LEVEL or 60
-  for _, p in pairs(type(players) == "table" and players or {}) do
+  players = type(players) == "table" and players or {}
+  local keys, nk = HPI.KeysOf(players, not y and pctKeys or nil)
+  for ki = 1, nk do
+    if y and ki % 32 == 0 then y() end
+    local p = players[keys[ki]]
     local card = type(p) == "table" and p.pts
-    if usable(card) and not card.guessed then
+    if usable(card) and not card.guessed and (not HPI.RankEligible or HPI.RankEligible(p)) then
       local v = valueOf(p, card)
       local lvl = levelOf(p, card)
       if lvl and lvl >= maxLevel then
@@ -102,8 +109,39 @@ function HPI.PctBuild(players)
       end
     end
   end
-  for _, a in pairs(out.spec) do table.sort(a, desc) end
+  if not y then for i = 1, nk do pctKeys[i] = nil end end
+
+  if HPI.BoardList then
+    local okL, list = pcall(HPI.BoardList)
+    for li, r in ipairs(okL and type(list) == "table" and list or {}) do
+      if y and li % 64 == 0 then y() end
+      local p = players[r.key]
+      local c = type(p) == "table" and p.pts or nil
+      local counted = usable(c) and not c.guessed and c.spec == r.spec
+      local v = not counted and HPI.BoardListPoints(r) or nil
+      if v then
+        if num(r.level) and r.level >= maxLevel then
+          local k = tostring(r.class) .. ":" .. tostring(r.spec)
+          local a = out.spec[k]
+          if not a then a = {}; out.spec[k] = a end
+          a[#a + 1] = v
+        end
+        if str(r.guild) and not usable(c) then
+          local g = byGuild[r.guild]
+          if not g then g = {}; byGuild[r.guild] = g end
+          g[#g + 1] = v
+        end
+      end
+    end
+  end
+  for _, a in pairs(out.spec) do
+    if y then y() end
+    table.sort(a, desc)
+  end
+  local yn = 0
   for name, vals in pairs(byGuild) do
+    yn = yn + 1
+    if y and yn % 64 == 0 then y() end
     table.sort(vals, desc)
     local n = math.min(#vals, HPI.GUILD_TOP)
     local sum = 0
@@ -136,27 +174,44 @@ function HPI.PctForget() IX.idx, IX.at = nil, nil end
 
 
 
-function HPI.PctIndex(force, sync)
+
+
+function HPI.PctSliced(db)
+  if IX.job and not IX.job.done then return IX.job end
+  local gen, at, old = HPI.RECORDS_GEN, HPI.Clock and HPI.Clock() or 0, IX.idx
+  local h = HPI.SliceRun("Percentile", function(y) return HPI.PctBuild(db.players, y) end, function(idx, job)
+    if IX.job == job then IX.job = nil end
+    if not idx or job.cancelled or HPI.db ~= db then return end
+    IX.idx, IX.at, IX.gen, IX.db = idx, at, gen, db
+
+    if IX.idx ~= old and HPI.PlatesRefreshSoon then pcall(HPI.PlatesRefreshSoon, 0.3) end
+  end)
+  if not h.done then IX.job = h end
+  return h
+end
+function HPI.PctIndex(force, sync, slice)
   local db = HPI.db
   if type(db) ~= "table" then return nil end
   local now = HPI.Clock and HPI.Clock() or 0
   local stale = force or not IX.idx or IX.db ~= db or IX.gen ~= HPI.RECORDS_GEN or not IX.at or
     now - IX.at >= HPI.PCT_REBUILD
   if stale and (IX.idx == nil or not HPI.CanCompute or HPI.CanCompute()) then
+    if slice and not force and IX.idx ~= nil and IX.db == db and HPI.StaggerOn and HPI.StaggerOn() then
+      return IX.idx, HPI.PctSliced(db)
+    end
     if not force and not sync and IX.idx ~= nil and IX.db == db and HPI.StaggerOn and HPI.StaggerOn() then
       if not IX.pending then
         IX.pending = true
         HPI.PerfAfter("Percentile", HPI.STAGGER_GAP, function()
           IX.pending = false
           if HPI.db ~= db then return end
-          local old = IX.idx
-          pcall(HPI.PctIndex, nil, true)
-
-          if IX.idx ~= old and HPI.PlatesRefreshSoon then pcall(HPI.PlatesRefreshSoon, 0.3) end
+          if HPI.CanCompute and not HPI.CanCompute() then return end
+          HPI.PctSliced(db)
         end)
       end
       return IX.idx
     end
+    if IX.job then IX.job.cancelled = true; IX.job = nil end
     local ok, idx = pcall(HPI.PctBuild, db.players)
     if ok and idx then IX.idx, IX.at, IX.gen, IX.db = idx, now, HPI.RECORDS_GEN, db end
   end
@@ -187,10 +242,11 @@ function HPI.SpecPercentile(id)
       local k = HPI.KeyForGUID(id)
       p = k and db.players[k]
     end
+    if HPI.RankEligible and not HPI.RankEligible(p) then return nil, { few = true, n = 0 } end
     card = type(p) == "table" and p.pts or nil
   end
   if not (type(card) == "table" and num(card.points) and not card.partial) then return nil, { few = true, n = 0 } end
-  local v = p and valueOf(p, card) or card.points
+  local v = valueOf(p, card)
   local pct, info = HPI.SpecPercentileOf(card.class, card.spec, v)
   info.points, info.class, info.spec = card.points, card.class, card.spec
   return pct, info

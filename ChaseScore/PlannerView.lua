@@ -115,7 +115,7 @@ local function paintNumbers()
     if d.partial then
       L[#L + 1] = hx(GOLD, brand .. ": ") .. hx(GREY, "... (an item is still loading)")
     elseif num(p.a) or num(p.b) then
-      L[#L + 1] = hx(GOLD, brand .. ": ") .. hx(hexA, num(p.a) and p.a or "?") .. " -> " .. hx(hexB, num(p.b) and p.b or "?") ..
+      L[#L + 1] = hx(GOLD, brand .. ": ") .. hx(hexA, num(p.a) and HPI.CapScore(p.a) or "?") .. " -> " .. hx(hexB, num(p.b) and HPI.CapScore(p.b) or "?") ..
         (num(p.d) and ("  " .. signed(p.d)) or "")
     else
       L[#L + 1] = hx(GOLD, brand .. ": ") .. hx(GREY, "no weights or BiS list for this spec; stats and item level only")

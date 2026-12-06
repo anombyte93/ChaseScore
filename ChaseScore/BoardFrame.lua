@@ -141,16 +141,25 @@ function HPI.BoardCells(row, tab, now, ilvlFirst)
   c.rank = r and tostring(r) or ""
   c.rankHex = (r == 1 and GOLD) or (r == 2 and SILVER) or (r == 3 and BRONZE) or GREY
   c.name = HPI.BoardColorName(row.name or "?", row.class)
+
+  if HPI.MedalsFor and row.key then
+    local okm, ml = pcall(HPI.MedalsFor, row, row.key, now)
+    if okm and type(ml) == "table" and ml[1] then c.medals = ml; c.name = HPI.MedalIcons(ml, 2, 12) .. " " .. c.name end
+  end
   c.spec = HPI.SpecShort(row.class, row.spec)
   c.specHex = row.guessed and GREY or WHITE
+
+  if row.otherSpec then c.specHex = SILVER end
   c.level = plainNum(row.level) and tostring(row.level) or "??"
   c.ilvl = plainNum(row.ilvl) and HPI.IlvlText(row.ilvl) or "-"
-  c.points = plainNum(row.points) and HPI.Thousands(row.points) or "-"
+  c.points = plainNum(row.points) and HPI.Thousands(HPI.CapScore(row.points)) or "-"
 
+  local rawScore = row.scoreRaw or row.points
+  if plainNum(rawScore) and rawScore > 1000 then c.rawScoreText = "raw CS " .. HPI.Thousands(rawScore) end
   c.pointsHex = WHITE
 
   if plainNum(row.points) and not row.guessed and HPI.RatScoreHexFor then
-    local okh, h = pcall(HPI.RatScoreHexFor, row.points, row.class, row.spec)
+    local okh, h = pcall(HPI.RatScoreHexFor, HPI.ScoreRaw(row), row.class, row.spec)
     if okh and type(h) == "string" then c.pointsHex = h end
   end
   if row.about and plainNum(row.points) then c.points, c.pointsHex = "~" .. c.points, SILVER end
@@ -529,7 +538,7 @@ local function buildList()
   end
   S.rows, S.meta = rows or {}, type(meta) == "table" and meta or { total = 0, shown = 0 }
   S.ownIdx = nil
-  for i, r in ipairs(S.rows) do if type(r) == "table" and r.self then S.ownIdx = i; break end end
+  for i, r in ipairs(S.rows) do if type(r) == "table" and r.self and not r.otherSpec then S.ownIdx = i; break end end
   local maxOff = math.max(0, #S.rows - visibleRows())
   if S.offset > maxOff then S.offset = maxOff end
   if S.offset < 0 then S.offset = 0 end
@@ -558,6 +567,7 @@ local function paintRow(f, row, now)
   f.shareText = c.shareText or false
   f.starsText = c.starsText or false
   f.seenTip, f.inspectedText, f.readingText = c.seenTip or false, c.inspectedText or false, c.readingText or false
+  f.rawScoreText = c.rawScoreText or false
   f.seenByTip = c.seenByTip or false
   f:Show()
 end
@@ -705,6 +715,18 @@ local function rowTooltip(f)
     if type(row.guild) == "string" then GameTooltip:AddLine("<" .. row.guild .. ">", 0.6, 0.85, 0.6) end
     local lvl = plainNum(row.level) and ("Level " .. row.level .. " ") or ""
     GameTooltip:AddLine(lvl .. HPI.SpecLabel(row.class, row.spec), 0.9, 0.9, 0.9)
+    if row.listed then
+      local okd, day = pcall(HPI.DayText, row.t)
+      local when = okd and type(day) == "string" and day ~= "?" and day or nil
+      GameTooltip:AddLine((row.listSrc == "wire" and "From a guild member's board" or "From your full board") ..
+        (when and (", read " .. when) or "") .. ". Their full card is on the site.", 0.75, 0.75, 0.8)
+    end
+    if row.otherSpec then
+      local okd, day = pcall(HPI.DayText, row.specT)
+      local when = okd and type(day) == "string" and day ~= "" and day ~= "?" and day or nil
+      GameTooltip:AddLine("Their numbers as " .. HPI.SpecLabel(row.class, row.spec) .. (when and (", read " .. when) or "") ..
+        "; they play another spec now", 0.75, 0.75, 0.8)
+    end
     local mv = tonumber(row.rkMove)
     if mv and mv ~= 0 then
       GameTooltip:AddLine("Rank " .. (mv > 0 and "up " or "down ") .. math.abs(mv) .. " since a week back",
@@ -723,6 +745,7 @@ local function rowTooltip(f)
     end
     if f.inspectedText then GameTooltip:AddLine(f.inspectedText, 0.8, 0.8, 0.82) end
     if f.readingText then GameTooltip:AddLine(f.readingText, 0.75, 0.75, 0.8) end
+    if f.rawScoreText then GameTooltip:AddLine(f.rawScoreText, 0.75, 0.75, 0.8) end
     if f.shareText then GameTooltip:AddLine(f.shareText, B.SHARED[1], B.SHARED[2], B.SHARED[3]) end
     GameTooltip:AddLine("Click to see their card", 0.55, 0.55, 0.58)
     GameTooltip:Show()
@@ -756,6 +779,7 @@ local function makeRow(parent, i, y)
   f.seenByTip = false
   f:SetScript("OnClick", function(self)
     local row = self.data
+    if type(row) == "table" and row.listed and not (HPI.db and HPI.db.players and HPI.db.players[row.key]) then return end
     if type(row) == "table" and row.key and HPI.SheetOpen then pcall(HPI.SheetOpen, row.key) end
   end)
   f:SetScript("OnEnter", rowTooltip)

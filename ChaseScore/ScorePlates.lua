@@ -333,7 +333,7 @@ end
 local function scoreHex(id, bandHex, card)
   local hf = rawget(HPI, "RatScoreHexFor")
   if type(hf) == "function" and type(card) == "table" then
-    local ok, v = pcall(hf, card.points, card.class, card.spec)
+    local ok, v = pcall(hf, HPI.ScoreRaw(card), card.class, card.spec)
     v = ok and hex6(v) or nil
     if v then return v end
   end

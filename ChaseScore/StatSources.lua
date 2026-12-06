@@ -623,6 +623,24 @@ function HPI.StatSourceModel(items, tok, opts)
     end
     for _, slot in ipairs(s.slots) do if rowBy[slot] and not rowBy[slot].setId then rowBy[slot].setId = s.id end end
   end
+
+
+  if tok == "points" and w and scale and HPI.ScoreExtras then
+    local okE, ex = pcall(HPI.ScoreExtras, items, class, opts.spec, w, reader, ec)
+    if okE and type(ex) == "table" then
+      for slot, v in pairs(ex.slots) do if rowBy[slot] then rowBy[slot].equip = rowBy[slot].equip + v * scale end end
+      for _, e in ipairs(res.sets) do
+        local v = (ex.sets[e.id] or 0) * scale
+        if v ~= 0 and #e.slots > 0 then
+          e.value = e.value + v
+          for _, slot in ipairs(e.slots) do
+            local r = rowBy[slot]
+            if r then r.set = r.set + v / #e.slots; r.setId = r.setId or e.id end
+          end
+        end
+      end
+    end
+  end
   for _, r in ipairs(res.rows) do
     if tok == "points" then
       r.base, r.suffix, r.ench = r.base * (scale or 0), r.suffix * (scale or 0), r.ench * (scale or 0)
@@ -689,7 +707,7 @@ end
 function HPI.BisBadge(t, points)
   if type(t) ~= "table" or not t.tier then return nil end
   if t.tier == "pure" then return "[Pure BiS]" end
-  return "[Near BiS " .. (HPI.Thousands and HPI.Thousands(points) or tostring(points)) .. "]"
+  return "[Near BiS " .. (HPI.Thousands and HPI.Thousands(HPI.CapScore(points)) or tostring(HPI.CapScore(points))) .. "]"
 end
 
 if type(HPI.Badges) == "function" and not HPI.pin21Badges then
@@ -886,7 +904,7 @@ local function resolve(id, tok)
   st.spec = st.card and st.card.spec or (HPI.SpecFor and HPI.SpecFor(st.rec))
   local best = HPI.BestInspect(st.rec, st.key, { class = st.class, spec = st.spec })
   st.items, st.util, st.from = best and best.items or st.rec.inspect.items, best and best.util or {}, best and best.from or {}
-  st.now = tok == "points" and (st.card and st.card.points) or (st.card and HPI.RecordStatValue(st.card, tok))
+  st.now = tok == "points" and HPI.ScoreRaw(st.card) or (st.card and HPI.RecordStatValue(st.card, tok))
 
   if tok ~= "points" then
     local R = HPI.RecordOf(st.class, tok, st.guid, st.key)
@@ -1026,6 +1044,7 @@ function HPI.StatSourceLines(st)
   local word = HPI.SrcWord(tok)
   local out = { rows = {}, sets = {}, util = {}, foot = {} }
   out.title = "Where " .. (st.own and "your" or ((st.name or "their") .. "'s")) .. " " .. word .. " comes from"
+  if tok == "points" then out.title = out.title .. " (raw CS contributions)" end
   if tok == "WEAPON_SKILL" and m.skill then out.title = out.title .. " (" .. m.skill .. ")" end
   local SN = HPI.Rules and HPI.Rules.SLOT_NAMES or {}
 
@@ -1096,19 +1115,25 @@ function HPI.StatSourceLines(st)
   end
   local total = m.total
   if tok == "points" then
-    out.foot[#out.foot + 1] = { text = "Total " .. HPI.Thousands(total) .. " = " .. HPI.BRAND .. " " ..
-      (num(st.now) and HPI.Thousands(st.now) or "?") .. "  (set bonuses are not in " .. HPI.BRAND .. ")", hex = "ffd100" }
+    out.foot[#out.foot + 1] = { text = "Total " .. HPI.Thousands(HPI.CapScore(total)) .. " = " .. HPI.BRAND .. " " ..
+      (num(st.now) and HPI.Thousands(HPI.CapScore(st.now)) or "?") .. "  (set bonuses are not in " .. HPI.BRAND .. ")", hex = "ffd100" }
+    if total > 1000 then
+      out.foot[#out.foot + 1] = { text = "raw CS " .. HPI.Thousands(total) .. " (uncapped contributions)", hex = "9d9d9d" }
+    end
   else
     out.foot[#out.foot + 1] = { text = "Total " .. valText(tok, total), hex = "ffffff" }
+  end
+  if tok == "WEAPON_SKILL" and HPI.WEAPON_SKILL_SOURCE then
+    out.foot[#out.foot + 1] = { text = "In " .. (HPI.BRAND or "ChaseScore") .. ": " .. HPI.WEAPON_SKILL_SOURCE, hex = "9d9d9d" }
   end
   if st.record then
     local same = math.abs(n0(st.record.v) - total) < 0.05 or (tok == "points")
     local when = st.record.t and HPI.AgeText and HPI.Now and (HPI.AgeText(HPI.Now() - st.record.t) .. " ago") or ""
-    out.foot[#out.foot + 1] = { text = "Record " .. (tok == "points" and HPI.Thousands(st.record.v) or valText(tok, st.record.v)) ..
+    out.foot[#out.foot + 1] = { text = "Record " .. (tok == "points" and HPI.Thousands(HPI.CapScore(st.record.v)) or valText(tok, st.record.v)) ..
       ", set " .. when .. (st.recItems and " with the gear shown" or "") .. (same and "  (matches)" or "  (does not match: see above)"),
       hex = same and "40c040" or "ff4040" }
     if st.recItems and num(st.now) and math.abs(st.now - n0(st.record.v)) > 0.05 then
-      out.foot[#out.foot + 1] = { text = "With what is worn now: " .. valText(tok, st.now), hex = "c8c8c8" }
+      out.foot[#out.foot + 1] = { text = "With what is worn now: " .. (tok == "points" and HPI.Thousands(HPI.CapScore(st.now)) or valText(tok, st.now)), hex = "c8c8c8" }
     end
   end
   return out

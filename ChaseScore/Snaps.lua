@@ -101,7 +101,7 @@ local function rankNow(rec, card, key, t)
   if card.guessed or not card.spec or not card.class then return nil end
   local rk, of, rki
   if HPI.RankIn and HPI.RecIdx and num(card.points) then
-    local v = HPI.RankValue and HPI.RankValue(rec, card) or card.points
+    local v = HPI.RankValue and HPI.RankValue(rec, card) or HPI.ScoreRaw(card)
     local id = HPI.RowId and HPI.RowId(rec, key) or rec.guid or key
     local ok, r, n = pcall(HPI.RankIn, HPI.RecIdx, card.class, card.spec, id, v, key)
     if ok and num(r) and num(n) then rk, of = r, n end
@@ -129,6 +129,7 @@ end
 
 
 function HPI.SnapOf(rec, card, key)
+  if HPI.RankEligible and not HPI.RankEligible(rec) then return nil end
   if type(rec) ~= "table" or type(rec.inspect) ~= "table" or type(card) ~= "table" or card.partial then return nil end
   local insp = rec.inspect
   if not num(insp.t) or insp.t <= 0 then return nil end
@@ -139,7 +140,7 @@ function HPI.SnapOf(rec, card, key)
   if type(tp) == "table" and num(tp[1]) and num(tp[2]) and num(tp[3]) then tal = tp[1] .. "/" .. tp[2] .. "/" .. tp[3] end
   local level = num(insp.level) and insp.level or (num(rec.level) and rec.level or nil)
   local snap = { t = insp.t, level = level, spec = card.spec, guessed = card.guessed == true,
-    ilvl = num(card.ilvl) and card.ilvl or nil, points = num(card.points) and card.points or nil, x = card.x, y = card.y,
+    ilvl = num(card.ilvl) and card.ilvl or nil, points = HPI.ScoreRaw(card), scoreRaw = HPI.ScoreRaw(card), x = card.x, y = card.y,
     gear = gear, tal = tal, src = (rec.src == "sync" or rec.src == "self") and rec.src or nil, wv = card.wv }
   if type(rec.guild) == "string" and rec.guild ~= "" then snap.guild = rec.guild end
   snap.rk, snap.of, snap.rki = rankNow(rec, card, key, insp.t)
@@ -183,7 +184,7 @@ local function entryOf(db, key, make)
 end
 
 local function same(a, b)
-  return a.points == b.points and a.ilvl == b.ilvl and a.gear == b.gear and a.spec == b.spec and a.wv == b.wv and
+  return HPI.ScoreRaw(a) == HPI.ScoreRaw(b) and a.ilvl == b.ilvl and a.gear == b.gear and a.spec == b.spec and a.wv == b.wv and
     a.x == b.x and a.y == b.y and a.level == b.level and a.tal == b.tal and a.guessed == b.guessed and a.guild == b.guild
 end
 
@@ -191,6 +192,42 @@ local function cap(marks, max)
   max = max or HPI.SNAP_MAX
   while #marks > max and #marks > 1 do table.remove(marks, 2) end
 end
+
+
+
+
+
+
+function HPI.SnapBest(marks)
+  local best, out = {}, {}
+  if type(marks) ~= "table" then return out end
+  for i, m in ipairs(marks) do
+    if type(m) == "table" then
+      local sp = tostring(m.spec or "?") .. (m.guessed and "~" or "")
+      local pts, il = tonumber(m.points), tonumber(m.ilvl)
+      local b = best[sp]
+      if not b then
+        out[i] = true
+        best[sp] = { pts = pts, il = il }
+      else
+        if (pts and (not b.pts or pts > b.pts)) or (il and (not b.il or il > b.il)) then out[i] = true end
+        if pts and (not b.pts or pts > b.pts) then b.pts = pts end
+        if il and (not b.il or il > b.il) then b.il = il end
+      end
+    end
+  end
+  return out
+end
+
+
+local function capOwn(marks, max)
+  while #marks > max and #marks > 1 do
+    local b, drop = HPI.SnapBest(marks), nil
+    for i = 2, #marks - 1 do if not b[i] then drop = i; break end end
+    table.remove(marks, drop or 2)
+  end
+end
+local function capFor(own, marks, max) if own then capOwn(marks, max) else cap(marks, max) end end
 
 
 local function nodesOnce(marks, i, snap)
@@ -206,7 +243,17 @@ end
 
 
 
+local mergeOne
+local function keepSpec(e, snap) end
 function HPI.SnapMerge(db, key, snap)
+  local res = mergeOne(db, key, snap)
+  if res then
+    local e = entryOf(db, key, false)
+    if e then keepSpec(e, snap) end
+  end
+  return res
+end
+mergeOne = function(db, key, snap)
   if type(key) ~= "string" or key == "" or not validSnap(snap) then return nil end
   local e = entryOf(db, key, true)
   if not e then return nil end
@@ -225,7 +272,7 @@ function HPI.SnapMerge(db, key, snap)
     if not last or snap.t - last.t >= gap then
       nodesOnce(marks, #marks + 1, snap)
       marks[#marks + 1] = snap
-      cap(marks, max)
+      capFor(own, marks, max)
       return "mark"
     end
     return "cur"
@@ -250,8 +297,39 @@ function HPI.SnapMerge(db, key, snap)
   if lower and snap.t - lower.t < gap then return nil end
   if upper and upper.t - snap.t < gap then return nil end
   table.insert(marks, i, snap)
-  cap(marks, max)
+  capFor(own, marks, max)
   return "old"
+end
+
+
+
+
+
+
+
+local SPEC_FIELDS = { "t", "level", "ilvl", "points", "scoreRaw", "x", "y", "wv", "rk", "of", "guild" }
+local function specCopy(snap)
+  local c = {}
+  for _, f in ipairs(SPEC_FIELDS) do c[f] = snap[f] end
+  return c
+end
+keepSpec = function(e, snap)
+  if type(e) ~= "table" or not validSnap(snap) or type(snap.spec) ~= "string" or snap.spec == "" or snap.guessed then return end
+  if type(e.specs) ~= "table" then e.specs = {} end
+  local old = e.specs[snap.spec]
+  if type(old) ~= "table" or not num(old.t) or snap.t >= old.t then e.specs[snap.spec] = specCopy(snap) end
+end
+HPI.SnapKeepSpec = keepSpec
+
+
+function HPI.SnapSpecs(e)
+  if type(e) ~= "table" then return nil end
+  if type(e.specs) ~= "table" then
+    e.specs = {}
+    for _, m in ipairs(type(e.marks) == "table" and e.marks or {}) do keepSpec(e, m) end
+    keepSpec(e, e.cur)
+  end
+  return e.specs
 end
 
 
@@ -292,8 +370,8 @@ function HPI.SnapDiff(from, to, noChanged)
   if not validSnap(from) or not validSnap(to) then return nil end
   local out = { from = from, to = to, days = math.floor((to.t - from.t) / 86400 + 1e-9) }
   if num(from.ilvl) and num(to.ilvl) then out.dIlvl = round1(to.ilvl - from.ilvl) end
-  if from.spec and from.spec == to.spec and num(from.points) and num(to.points) and from.wv == to.wv then
-    out.dPoints = to.points - from.points
+  if from.spec and from.spec == to.spec and num(HPI.ScoreRaw(from)) and num(HPI.ScoreRaw(to)) and from.wv == to.wv then
+    out.dPoints = HPI.ScoreRaw(to) - HPI.ScoreRaw(from)
   end
   if num(from.x) and num(to.x) then out.dX = to.x - from.x end
   if not noChanged then out.changed = changedSlots(from.gear, to.gear) end

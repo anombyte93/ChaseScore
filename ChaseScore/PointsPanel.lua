@@ -118,8 +118,16 @@ function HPI.OwnCard(force)
     local name = row and row.tree_order and main and row.tree_order[main]
     if name then r.verdict.spec, r.verdict.specGuessed = name, false end
   end
+
+  local okch, chosen = pcall(function() return HPI.OwnSpecChosen and HPI.OwnSpecChosen(rec.class) end)
+  chosen = okch and type(chosen) == "string" and chosen or nil
+  if chosen then
+    if type(r.verdict) ~= "table" then r.verdict = {} end
+    r.verdict.spec, r.verdict.specGuessed = chosen, false
+  end
   local okc, card = pcall(HPI.BuildCard, r, HPI.ReadRawStats, HPI.EnchantCounted())
   if okc and card then
+    card.specSet = chosen and true or nil
     pcall(HPI.OwnLogNote, card, insp)
     cardCache = card
   end
@@ -145,8 +153,9 @@ end
 function HPI.OwnLogNote(card, insp)
   local db = HPI.db
   if type(db) ~= "table" or type(card) ~= "table" or type(card.points) ~= "number" then return end
+  local raw = HPI.ScoreRaw(card)
   local worn = wornKeys(insp)
-  if ownLast and ownLast.points == card.points and ownLast.spec == card.spec then ownLast.worn = worn; return end
+  if ownLast and ownLast.points == raw and ownLast.spec == card.spec then ownLast.worn = worn; return end
   local changed = {}
   if ownLast then
     for slot, k in pairs(worn) do if ownLast.worn[slot] ~= k then changed[#changed + 1] = tostring(slot) .. "=" .. k end end
@@ -156,11 +165,11 @@ function HPI.OwnLogNote(card, insp)
   local log = db.ownLog
   if type(log) ~= "table" then log = {}; db.ownLog = log end
   log[#log + 1] = { t = (type(time) == "function" and time()) or 0, from = ownLast and ownLast.points or nil,
-    to = card.points, spec = card.spec, ilvl = type(card.ilvl) == "number" and math.floor(card.ilvl * 10 + 0.5) / 10 or nil,
+    to = raw, spec = card.spec, ilvl = type(card.ilvl) == "number" and math.floor(card.ilvl * 10 + 0.5) / 10 or nil,
     partial = card.partial and true or nil, mounted = HPI.Safe and HPI.Safe(IsMounted) == true or nil,
     slots = changed[1] and table.concat(changed, " ") or nil }
   while #log > HPI.OWNLOG_MAX do table.remove(log, 1) end
-  ownLast = { points = card.points, spec = card.spec, worn = worn }
+  ownLast = { points = raw, spec = card.spec, worn = worn }
 end
 
 
@@ -217,7 +226,7 @@ function HPI.InspectPanelModel(p, key, guid, now)
     title = hexText(m.rsHex or WHITE, HPI.BRAND .. " " .. HPI.Thousands(m.rs))
     if m.ilvlText then title = title .. hexText(DIM, "  " .. DOT .. " ilvl ") .. hexText(m.ilvlHex or WHITE, m.ilvlText) end
     if type(own) == "table" and num(own.points) and own.points > 0 and own.class == c.class and own.spec == c.spec then
-      title = title .. hexText("a0a0a0", "  (yours " .. HPI.Thousands(own.points) .. ")")
+      title = title .. hexText("a0a0a0", "  (yours " .. HPI.Thousands(HPI.CapScore(own.points)) .. ")")
     end
   elseif c and c.partial then title = hexText(GREY, HPI.BRAND .. ": still reading their gear")
   else title = hexText(GREY, HPI.BRAND .. " not known yet") end
@@ -417,6 +426,8 @@ local function talentsChanged()
     if HPI.UpdateBadge then pcall(HPI.UpdateBadge) end
   end)
 end
+
+function HPI.OwnRefresh() talentsChanged() end
 local TALENT_EVENTS = { "PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_ENTERING_WORLD" }
 
 local ev = CreateFrame("Frame")

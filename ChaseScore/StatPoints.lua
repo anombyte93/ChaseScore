@@ -4,7 +4,28 @@
 
 local ADDON, HPI = ...
 
-HPI.CARD_V = 4
+HPI.CARD_V = 5
+
+
+HPI.CARD_V = 6
+
+
+HPI.EXPERTISE_RATING_PER_PCT = 10
+
+
+
+
+
+HPI.CARD_V = 8
+HPI.WEAPON_SKILL_STEPS = { WARRIOR = {
+  Fury = { mh = { 5.59, 2.76, 1.47 }, oh = { 3.91, 1.90, 0.19 } },
+  Arms = { mh = { 5.34, 2.97, 0.54 } },
+  Protection = { mh = { 1.10, 0.68, 0.68 } },
+} }
+HPI.WEAPON_SKILL_SOURCE = "wowsims Forever Pre-BiS, boss, per-step (points 1-5, 6-10, 11-15; none past +15)"
+
+local SKILL_KIND = { [0] = "axes", [1] = "two-handed axes", [4] = "maces", [5] = "two-handed maces", [6] = "polearms",
+  [7] = "swords", [8] = "two-handed swords", [13] = "fist weapons", [15] = "daggers" }
 
 
 
@@ -258,11 +279,13 @@ function HPI.BisRaw(class, spec)
 end
 
 
+
 function HPI.ScoreOf(class, spec, raw)
   if type(raw) ~= "number" then return nil end
   local bis = HPI.BisRaw(class, spec)
   if not bis then return nil end
-  return round(raw / bis * 1000)
+  local score = round(raw / bis * 1000)
+  return HPI.CapScore(score), score
 end
 
 
@@ -282,7 +305,103 @@ function HPI.PctText(x)
   return s .. "%"
 end
 
+
+
+
+
+
+
+
+local NONE = {}
+local function onceReader(reader)
+  if type(reader) ~= "function" then return reader end
+  local got = {}
+  return function(link, ...)
+    if type(link) ~= "string" or select("#", ...) > 0 then return reader(link, ...) end
+    local v = got[link]
+    if v == nil then
+      v = reader(link)
+      got[link] = v == nil and NONE or v
+    elseif v == NONE then v = nil end
+    return v
+  end
+end
+HPI.OnceReader = onceReader
+
+
+function HPI.WeaponSkillValue(n, steps)
+  if type(n) ~= "number" or n <= 0 or type(steps) ~= "table" then return 0 end
+  local v = 0
+  for p = 1, math.min(math.floor(n), 15) do v = v + (steps[math.floor((p - 1) / 5) + 1] or 0) end
+  return v
+end
+
+
+
+
+
+function HPI.ScoreExtras(items, class, spec, w, reader, enchCounted)
+  local out = { total = 0, sets = {}, slots = {} }
+  if type(items) ~= "table" or type(w) ~= "table" then return out end
+  local function addSlot(slot, v) if v ~= 0 then out.slots[slot] = (out.slots[slot] or 0) + v; out.total = out.total + v end end
+  local function addSet(id, v) if v ~= 0 then out.sets[id] = (out.sets[id] or 0) + v; out.total = out.total + v end end
+
+  local kinds = {}
+  local function kindAdd(kind, n, slot, setId)
+    if type(kind) ~= "string" or type(n) ~= "number" or n <= 0 then return end
+    local k = kind:lower()
+    local e = kinds[k]
+    if not e then e = { n = 0, slots = {}, sets = {} }; kinds[k] = e end
+    e.n = e.n + n
+    if slot then e.slots[slot] = (e.slots[slot] or 0) + n end
+    if setId then e.sets[setId] = (e.sets[setId] or 0) + n end
+  end
+
+  local okS, sets = pcall(HPI.SetsWorn or function() return {} end, items)
+  for _, set in ipairs(okS and type(sets) == "table" and sets or {}) do
+    addSet(set.id, HPI.StatPointsRaw(type(set.st) == "table" and set.st or {}, w))
+    for _, b in ipairs(set.active or {}) do
+      local ws = type(b.st) == "table" and b.st.WEAPON_SKILL
+      local kind = type(b.t) == "string" and b.t:match("Increased ([%a%- ]-) %+%d+")
+      if ws and kind then kindAdd(kind, ws, nil, set.id) end
+    end
+  end
+  for slot, it in pairs(items) do
+    if type(it) == "table" then
+      local id = tonumber(it.id) or -1
+
+      local pct = HPI.EQUIP_EXPERTISE and HPI.EQUIP_EXPERTISE[id]
+      if type(pct) == "number" and pct > 0 and w.EXPERTISE then
+        local okI, st = pcall(HPI.ItemStatsFor, it, slot, reader, enchCounted)
+        if not (okI and type(st) == "table" and type(st.EXPERTISE) == "number" and st.EXPERTISE > 0) then
+          addSlot(slot, pct * HPI.EXPERTISE_RATING_PER_PCT * w.EXPERTISE)
+        end
+      end
+      for _, k in ipairs((HPI.EQUIP_SKILL or {})[id] or {}) do kindAdd(k[1], k[2], slot, nil) end
+    end
+  end
+
+  local st = HPI.WEAPON_SKILL_STEPS and HPI.WEAPON_SKILL_STEPS[class] and HPI.WEAPON_SKILL_STEPS[class][spec]
+  if type(st) == "table" and next(kinds) then
+    local CW = HPI.Rules and HPI.Rules.CLASS_WEAPON or 2
+    for slot, steps in pairs({ [16] = st.mh, [17] = st.oh }) do
+      local it = items[slot]
+      local kind = type(it) == "table" and it.cls == CW and SKILL_KIND[it.sub or -1]
+      local e = kind and kinds[kind]
+      if e and type(steps) == "table" then
+        local v = HPI.WeaponSkillValue(e.n, steps)
+        if v ~= 0 then
+          for s, n in pairs(e.slots) do addSlot(s, v * n / e.n) end
+          for sid, n in pairs(e.sets) do addSet(sid, v * n / e.n) end
+        end
+      end
+    end
+  end
+  return out
+end
+
 function HPI.BuildCard(rec, reader, enchCounted)
+  reader = onceReader(reader)
   local insp = rec and rec.inspect
   local class = rec and rec.class
   local spec, guessed = HPI.SpecFor(rec)
@@ -311,16 +430,19 @@ function HPI.BuildCard(rec, reader, enchCounted)
   end
 
 
-  local points, raw, bis
+  local points, raw, bis, scoreRaw
   if not tot.partial and w then
-    local sum = HPI.StatPointsRaw(tot.t, w)
+
+
+    local ex = HPI.ScoreExtras(type(insp) == "table" and insp.items, class, spec, w, reader, enchCounted)
+    local sum = HPI.StatPointsRaw(tot.t, w) + ex.total
     local b = HPI.BisRaw(class, spec)
     raw, bis = round(sum), b and round(b) or nil
-    points = b and round(sum / b * 1000) or nil
+    points, scoreRaw = HPI.ScoreOf(class, spec, sum)
   end
   return { v = HPI.CARD_V, wv = HPI.WEIGHTS_VERSION, ev = HPI.ENCHANT_DATA_VERSION, ec = enchCounted == true,
     t = type(insp) == "table" and insp.t or nil, class = class, spec = spec, guessed = guessed, words = words,
-    points = points, raw = raw, bis = bis, partial = tot.partial, ilvl = ilvl, ilvlPartial = ilvlPartial, x = x, y = y,
+    points = points, scoreRaw = scoreRaw, raw = raw, bis = bis, partial = tot.partial, ilvl = ilvl, ilvlPartial = ilvlPartial, x = x, y = y,
     eb = eb, ed = ed, totals = tot.t, need = tot.need, onUse = tot.onUse,
     extra = next(tot.extra or {}) ~= nil and tot.extra or nil,
     sx = HPI.CardStatExtras and HPI.CardStatExtras(insp, enchCounted) or nil,

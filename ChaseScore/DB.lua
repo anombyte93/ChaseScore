@@ -14,6 +14,7 @@ HPI.DEFAULTS = {
     tooltipMode = "short",
     sync = true, syncShare = true,
     ratePopup = true,
+    hubServe = false, hubUse = true, hubTrusted = {}, hubDailyQuota = 300,
     recordPopup = true,
 
     syncFriends = true, vetAsk = true, vetAnswer = true, vetOffer = true,
@@ -26,6 +27,7 @@ HPI.DEFAULTS = {
     platePct = 1,
 
     syncRecords = "popup", syncRecordsMine = true,
+    region = "us",
   },
   board = {},
   flags = { talents = "auto", honor = "auto", recentAllies = "auto", achievements = "off" },
@@ -51,10 +53,11 @@ HPI.SETTING_SPEC = {
   platePct = { kind = "num", min = 1, max = 10, step = 1 },
   syncRecords = { kind = "choice", values = { "off", "line", "popup", "sound" } }, syncRecordsMine = { kind = "bool" },
 
+  region = { kind = "choice", values = { "us", "eu", "kr", "tw" } },
 }
 HPI.SETTING_ORDER = { "tooltip", "badge", "autoInspectTarget", "autoInspectMouseover", "autoInspectGroup",
   "backgroundScan", "scanInRestArea", "pvpCeiling", "cdOn", "cdFriendly", "plates", "plateRank", "recordSound", "recordPopup", "ratePopup", "sync", "syncShare", "syncFriends", "vetAsk", "vetAnswer", "vetOffer", "minGap", "freshFor", "seenGap",
-  "maxPlayers", "badgeX", "badgeY", "cdSize", "platesY", "plateStats", "platePct", "syncRecords", "syncRecordsMine" }
+  "maxPlayers", "badgeX", "badgeY", "cdSize", "platesY", "plateStats", "platePct", "syncRecords", "syncRecordsMine", "region" }
 HPI.FLAG_NAMES = { "talents", "honor", "recentAllies", "achievements" }
 HPI.PROBE_NAMES = { "talentsOnInspect", "honorWithoutTab", "enemyInspect", "levelSecretOnPlate", "recentAlliesBeforeTab",
   "dropAtGap", "cdCastSpellId", "cdLossSpellId",
@@ -95,6 +98,7 @@ function HPI.InitDB()
   end
   if type(db.probes) ~= "table" then db.probes = {} end
   if type(db.players) ~= "table" then db.players = {} end
+  if HPI.SaveExpand then HPI.SaveExpand(db) end
   if type(db.errors) ~= "table" then db.errors = {} end
   while #db.errors > 10 do table.remove(db.errors, 1) end
   if type(db.feedback) ~= "table" then db.feedback = {} end

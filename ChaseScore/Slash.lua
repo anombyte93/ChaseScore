@@ -126,7 +126,7 @@ local HELP = {
 local function snapLine(s)
   local bits = {}
   if type(s.ilvl) == "number" then bits[#bits + 1] = "item level " .. recIlvlText(s.ilvl) end
-  if type(s.points) == "number" then bits[#bits + 1] = HPI.BRAND .. " " .. HPI.Thousands(s.points) end
+  if type(s.points) == "number" then bits[#bits + 1] = HPI.BRAND .. " " .. HPI.Thousands(HPI.CapScore(HPI.ScoreRaw(s))) end
   if type(s.x) == "number" and type(s.y) == "number" and s.y > 0 then bits[#bits + 1] = "Enchanted " .. s.x .. " of " .. s.y end
   if #bits == 0 then bits[1] = "no numbers" end
   return table.concat(bits, ", ")
@@ -183,7 +183,7 @@ local function cmdRecords(rest)
   end
   if arg1 == "test" then
     if HPI.db.settings.recordSound == false then say("Record sound is off: /pi records sound on"); return end
-    say("Test: New Prot Warrior record: " .. HPI.BRAND .. " 1,301, was 1,284")
+    say("Test: New Prot Warrior record: " .. HPI.BRAND .. " 1,000, was 1,000")
     if HPI.PlayRecordSound then HPI.PlayRecordSound() end
     return
   end
@@ -214,7 +214,7 @@ local function cmdRecords(rest)
       if type(e) == "table" and (e.points or e.ilvl) then
         local bits = {}
         if type(e.points) == "table" then
-          bits[#bits + 1] = HPI.BRAND .. " " .. HPI.Thousands(e.points.v) .. (e.points.name and (", " .. e.points.name) or "") ..
+          bits[#bits + 1] = HPI.BRAND .. " " .. HPI.Thousands(HPI.CapScore(e.points.v)) .. (e.points.name and (", " .. e.points.name) or "") ..
             (type(e.points.t) == "number" and (", " .. HPI.AgoWords(now - e.points.t)) or "")
         end
         if type(e.ilvl) == "table" then
@@ -286,7 +286,7 @@ local BOARD_TABS = { players = true, guilds = true, records = true, vet = true, 
 
 local BUILTIN = { help = true, inspect = true, note = true, rate = true, seen = true, scan = true, set = true,
   flags = true, flag = true, probe = true, cd = true, plates = true, tooltip = true, score = true, records = true,
-  me = true, card = true, board = true, sheet = true, snaps = true, vet = true, stars = true, sync = true,
+  me = true, card = true, board = true, sheet = true, snaps = true, vet = true, stars = true, sync = true, hub = true,
   weights = true, queue = true, forget = true, wipe = true }
 local ADDED, ADDED_ORDER = {}, {}
 function HPI.SlashAdd(word, fn, helpLine)
@@ -458,6 +458,8 @@ function HPI.Slash(msg)
     if HPI.VetSlash then HPI.VetSlash(rest) else say("The Vet tab is not loaded") end
   elseif cmd == "stars" then
     if HPI.RateShow then HPI.RateShow(true) else say("The stars are not loaded") end
+  elseif cmd == "hub" then
+    if HPI.HubSlash then HPI.HubSlash(rest) end
   elseif cmd == "sync" then
     if HPI.SyncSlash then HPI.SyncSlash(rest) else say("Sharing is not loaded") end
   elseif cmd == "me" then

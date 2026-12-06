@@ -89,6 +89,23 @@ local function pick(card, cur, wv, insp)
   return nil
 end
 
+
+
+
+local function specRow(r, sp, sn, wv)
+  local x = {}
+  for k, v in pairs(r) do x[k] = v end
+  x.spec, x.guessed, x.about, x.reading, x.ilvlAbout = sp, false, nil, nil, nil
+  x.dPoints, x.dIlvl, x.days, x.rkMove = nil, nil, nil, nil
+  x.ilvl = num(sn.ilvl) and sn.ilvl or nil
+  local raw = (wv == nil or sn.wv == nil or sn.wv == wv) and HPI.ScoreRaw(sn) or nil
+  x.scoreRaw, x.points = raw, raw and HPI.CapScore(raw) or nil
+  x.x, x.y, x.t, x.specT = sn.x, sn.y, sn.t, sn.t
+  if num(sn.level) then x.level = sn.level end
+  x.otherSpec = true
+  return x
+end
+
 local function progressed(r)
   return (r.dPoints and r.dPoints > 0) or (r.dIlvl and r.dIlvl > 0) or false
 end
@@ -123,7 +140,9 @@ function HPI.BoardRows(db, opts)
 
   local guildOpt = type(opts.guild) == "string" and opts.guild ~= "" and opts.guild or nil
   local lastSeen = HPI.LastSeen
+  local have = {}
   local function consider(key, who, class, level, card, rel, src, sharer, isSelf, guild)
+    if HPI.RankEligible and not HPI.RankEligible(who) then return end
     local e = by[key]
 
     local cur = type(e) == "table" and (e.cur or (type(e.marks) == "table" and e.marks[#e.marks])) or nil
@@ -134,10 +153,18 @@ function HPI.BoardRows(db, opts)
     local name = HPI.FullName(who, sep) or who.name
     local pts = ptsOk and num(from.points) and from.points or nil
     if about then pts = ptsOk and aboutPoints(from) or nil end
+    local rawScore = pts and (about and pts or HPI.ScoreRaw(from)) or nil
+    pts = HPI.CapScore(rawScore)
     local r = { key = key, name = name, class = class, spec = from.spec, guessed = from.guessed == true,
       level = num(level) and level or (num(from.level) and from.level or nil), ilvl = num(from.ilvl) and from.ilvl or nil,
-      points = pts, x = from.x, y = from.y, t = t, src = src, by = sharer,
+      points = pts, scoreRaw = rawScore, x = from.x, y = from.y, t = t, src = src, by = sharer,
       self = isSelf or nil, guild = type(guild) == "string" and guild ~= "" and guild or nil }
+
+    have[key .. "|" .. tostring(r.spec)] = true
+    if e and HPI.SnapSpecs then
+      local okS, sp = pcall(HPI.SnapSpecs, e)
+      for s in pairs(okS and type(sp) == "table" and sp or {}) do have[key .. "|" .. tostring(s)] = true end
+    end
     if about then
       r.about = true
       r.reading = type(from.need) == "table" and #from.need or nil
@@ -166,6 +193,19 @@ function HPI.BoardRows(db, opts)
       not (r.guild and r.guild:lower():find(search, 1, true)) then return end
     if class then meta.classes[class] = (meta.classes[class] or 0) + 1 end
     if opts.class and class ~= opts.class then return end
+
+    if (tab == "points" or tab == "ilvl") and e and HPI.SnapSpecs then
+      local ok, specs = pcall(HPI.SnapSpecs, e)
+      for sp, sn in pairs(ok and type(specs) == "table" and specs or {}) do
+        if sp ~= r.spec and type(sn) == "table" and num(sn.t) and not (opts.spec and sp ~= opts.spec) then
+          local x = specRow(r, sp, sn, wv)
+          if (tab == "points" and x.points) or (tab == "ilvl" and x.ilvl) then
+            meta.otherSpecs = (meta.otherSpecs or 0) + 1
+            rows[#rows + 1] = x
+          end
+        end
+      end
+    end
     if opts.spec and r.spec ~= opts.spec then return end
     if r.about then meta.about = meta.about + 1 end
     rows[#rows + 1] = r
@@ -180,6 +220,37 @@ function HPI.BoardRows(db, opts)
     local rec = type(own.rec) == "table" and own.rec or {}
     local card = type(own.card) == "table" and own.card or nil
     consider(ownKey, rec, (card and card.class) or rec.class, rec.level, card, nil, nil, nil, true, own.guild or rec.guild)
+  end
+
+
+
+  if (tab == "points" or tab == "ilvl") and HPI.BoardList then
+    local okL, list = pcall(HPI.BoardList)
+    local ownGuild = own and (own.guild or (type(own.rec) == "table" and own.rec.guild)) or nil
+    for _, lr in ipairs(okL and type(list) == "table" and list or {}) do
+      local k = lr.key
+      if not have[k .. "|" .. lr.spec] and not ownSet[k:lower()] then
+        local pts = HPI.BoardListPoints(lr)
+        local name = HPI.FullName({ name = lr.name, sur = lr.sur }, sep) or lr.name or k
+        local r = { key = k, name = name, class = lr.class, spec = lr.spec, guessed = false, level = lr.level, ilvl = lr.ilvl,
+          points = pts and HPI.CapScore(pts) or nil, scoreRaw = pts, t = lr.t, guild = lr.guild, listed = true,
+          listSrc = lr.src }
+        local ok = (tab == "points" and r.points) or (tab == "ilvl" and r.ilvl)
+        if ok then
+          meta.total = meta.total + 1
+          if minLevel > 0 and num(r.level) and r.level < minLevel then meta.lowHidden = meta.lowHidden + 1; ok = false end
+        end
+        if ok and opts.guildOnly and not (ownGuild and r.guild == ownGuild) then ok = false end
+        if ok and opts.topLevelOnly and not (r.level and r.level >= maxLevel) then ok = false end
+        if ok and guildOpt and r.guild ~= guildOpt then ok = false end
+        if ok and search ~= "" and not (name:lower():find(search, 1, true)) and
+          not (r.guild and r.guild:lower():find(search, 1, true)) then ok = false end
+        if ok then meta.classes[r.class] = (meta.classes[r.class] or 0) + 1 end
+        if ok and opts.class and r.class ~= opts.class then ok = false end
+        if ok and opts.spec and r.spec ~= opts.spec then ok = false end
+        if ok then meta.listed = (meta.listed or 0) + 1; rows[#rows + 1] = r end
+      end
+    end
   end
 
   local byPoints = prog and opts.class ~= nil
@@ -203,7 +274,7 @@ function HPI.BoardRows(db, opts)
 
   elseif tab == "points" then
     cmp = function(a, b)
-      local pa, pb = a.points, b.points
+      local pa, pb = a.scoreRaw, b.scoreRaw
       if pa ~= pb then
         if pa == nil then return false end
         if pb == nil then return true end
@@ -240,7 +311,7 @@ function HPI.BoardRows(db, opts)
   table.sort(rows, cmp)
   for i, r in ipairs(rows) do
     r.rank = i
-    if r.self then meta.ownRank = i end
+    if r.self and not r.otherSpec then meta.ownRank = i end
   end
   meta.shown = #rows
   return rows, meta
@@ -293,6 +364,7 @@ local function aggregate(db, opts)
   local sep = HPI.NameSep and HPI.NameSep() or " "
   local agg = {}
   local function member(key, who, class, level, card, guild, isSelf)
+    if HPI.RankEligible and not HPI.RankEligible(who) then return end
     if type(guild) ~= "string" or guild == "" then return end
     if opts.topLevelOnly and not (num(level) and level >= maxLevel) then return end
     local a = agg[guild]
@@ -329,7 +401,7 @@ local function aggregate(db, opts)
           byIlvl = true }
       end
     end
-    local pts = ptsOk and num(from.points) and from.points or nil
+    local pts = ptsOk and num(from.points) and HPI.ScoreRaw(from) or nil
     if about then pts = ptsOk and aboutPoints(from) or nil end
     if pts then
       a.sP, a.nP = a.sP + pts, a.nP + 1
@@ -378,8 +450,10 @@ local function aggregate(db, opts)
 
     local avgI, nI = topMean(a.lI, HPI.GUILD_ILVL_TOP)
     local avgP, nP = topMean(a.lP, HPI.GUILD_TOP)
+    local best = a.best or a.bestI
+    if a.best then a.best.scoreRaw, a.best.points = a.best.points, HPI.CapScore(a.best.points) end
     local r = { guild = a.guild, seen = a.seen, geared = a.geared, classes = a.classes, roles = a.roles,
-      best = a.best or a.bestI, own = a.own, avgIlvl = avgI, avgPoints = avgP, pointsAbout = a.aboutP or nil,
+      best = best, own = a.own, avgIlvl = avgI, avgPoints = avgP and math.min(1000, avgP), avgScoreRaw = avgP, pointsAbout = a.aboutP or nil,
       ilvlN = nI, pointsN = nP, ilvlShort = nI > 0 and nI < HPI.GUILD_ILVL_TOP or nil,
       pointsShort = nP > 0 and nP < HPI.GUILD_TOP or nil,
       maxIlvl = a.mI, size = a.size, faction = a.faction }
@@ -403,10 +477,10 @@ function HPI.GuildHistNote(db, guild, avgIlvl, geared, now)
 end
 
 local GSORT = {
-  ilvl = function(r) return r.avgIlvl end, points = function(r) return r.avgPoints end,
+  ilvl = function(r) return r.avgIlvl end, points = function(r) return r.avgScoreRaw or r.avgPoints end,
   seen = function(r) return r.seen end, geared = function(r) return r.geared end,
   week = function(r) return r.week and r.week.dIlvl end, all = function(r) return r.all and r.all.dIlvl end,
-  best = function(r) return r.best and r.best.points end,
+  best = function(r) return r.best and (r.best.scoreRaw or r.best.points) end,
 }
 
 function HPI.GuildRows(db, opts)
@@ -556,7 +630,8 @@ function HPI.RecordRows(db, opts)
     local class, spec = k:match("^([^:]+):(.+)$")
     if type(e) == "table" and class then
       local hp, hi = holder(e.points, class, spec), holder(e.ilvl, class, spec)
-      if hp and (not bestP or hp.v > bestP.v) then bestP = hp end
+      if hp then hp.scoreRaw, hp.v = hp.v, HPI.CapScore(hp.v) end
+      if hp and (not bestP or hp.scoreRaw > bestP.scoreRaw) then bestP = hp end
       if hi and (not bestI or hi.v > bestI.v) then bestI = hi end
       if (hp or hi) and (not opts.class or opts.class == class) then
         local known
@@ -645,7 +720,7 @@ function HPI.RecordRows(db, opts)
       elseif e.kind == "stat" then what = specLabel(e.class, nil) .. " " .. (STAT_WORD[e.stat] or tostring(e.stat)) end
       if what then
         local fmt = (e.kind == "ilvl") and function(v) return (string.format("%.1f", v):gsub("%.0$", "")) end or
-          (HPI.Thousands or tostring)
+          (e.kind == "points" and function(v) return HPI.Thousands(HPI.CapScore(v)) end) or (HPI.Thousands or tostring)
         local s = e.name .. " took " .. what .. ", " .. fmt(e.new)
         if num(e.old) then
           s = s .. " (was " .. fmt(e.old) .. ((type(e.prevName) == "string" and e.prevName ~= "") and (", " .. e.prevName) or "") .. ")"

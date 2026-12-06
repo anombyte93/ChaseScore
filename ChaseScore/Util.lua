@@ -2,11 +2,29 @@
 local ADDON, HPI = ...
 _G.ChaseScore = HPI
 HPI.ADDON = ADDON
-HPI.VERSION = "0.7.0-alpha3"
+HPI.VERSION = "0.7.0-alpha4"
 HPI.PUBLIC = true
 HPI.ISSUES_URL = nil
 HPI.FEEDBACK_URL = "https://www.curseforge.com/wow/addons/chasescore"
+
 HPI.INTERFACE = 16001
+
+
+
+function HPI.ScoreRaw(card)
+  if type(card) ~= "table" then return nil end
+  local v = card.scoreRaw
+  if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then v = card.points end
+  if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then return nil end
+  return v
+end
+
+
+
+function HPI.CapScore(v)
+  if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then return nil end
+  return math.min(1000, math.floor(v + 0.5))
+end
 
 
 function HPI.IsSecret(v)
@@ -204,7 +222,17 @@ function HPI.Stagger(module, steps, first)
       local f = steps[i]
       if not f then return end
       local t0 = clk and clk()
-      pcall(f)
+      local ok, job = pcall(f)
+
+
+      if ok and type(job) == "table" and job.sliceJob and not job.done and steps[i + 1] then
+        local until_ = HPI.Clock and (HPI.Clock() + HPI.SLICE_WAIT_MAX) or nil
+        local function poll()
+          if job.done or not until_ or not HPI.Clock or HPI.Clock() >= until_ then return run() end
+          return HPI.PerfAfter(module, HPI.STAGGER_GAP, poll)
+        end
+        return HPI.PerfAfter(module, HPI.STAGGER_GAP, poll)
+      end
       if steps[i + 1] and (not clk or clk() - t0 >= HPI.STAGGER_MS) then
         return HPI.PerfAfter(module, HPI.STAGGER_GAP, run)
       end
@@ -212,6 +240,59 @@ function HPI.Stagger(module, steps, first)
   end
   if first then HPI.PerfAfter(module, HPI.STAGGER_GAP, run) else run() end
   return true
+end
+
+
+
+
+
+
+
+HPI.SLICE_MS, HPI.SLICE_WAIT_MAX = 4, 5
+function HPI.KeysOf(t, buf)
+  buf = buf or {}
+  local n = 0
+  for k in pairs(t) do n = n + 1; buf[n] = k end
+  for i = #buf, n + 1, -1 do buf[i] = nil end
+  return buf, n
+end
+function HPI.SliceRun(module, job, done)
+  local h = { sliceJob = true, done = false }
+  local function finish(ok, res)
+    if h.done then return end
+    h.done = true
+    if done then pcall(done, ok and res or nil, h) end
+  end
+  if not HPI.StaggerOn() or not (coroutine and coroutine.create) then
+    local ok, res = pcall(job, nil)
+    finish(ok, res)
+    return h
+  end
+  local function now() return type(debugprofilestop) == "function" and debugprofilestop() or 0 end
+  local t0 = 0
+  local function y() if now() - t0 >= HPI.SLICE_MS then coroutine.yield() end end
+  local co = coroutine.create(job)
+  local slice = HPI.PerfFn(module, function()
+    t0 = now()
+    local ok, res = coroutine.resume(co, y)
+    if not ok then
+      if HPI.CaptureError then pcall(HPI.CaptureError, module, res) end
+      return finish(false, res)
+    end
+    if coroutine.status(co) == "dead" then return finish(true, res) end
+    return "again"
+  end)
+  local step
+  step = function()
+    if h.done then return end
+    if HPI.OFF or h.cancelled then return finish(false, "stopped") end
+    if HPI.CanCompute and not HPI.CanCompute() then return C_Timer.After(0.5, step) end
+    local ok, r = pcall(slice)
+    if not ok then return finish(false, r) end
+    if r == "again" then C_Timer.After(HPI.STAGGER_GAP, step) end
+  end
+  C_Timer.After(HPI.STAGGER_GAP, step)
+  return h
 end
 
 

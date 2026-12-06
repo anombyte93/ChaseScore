@@ -108,7 +108,7 @@ HPI.SETTINGS_GROUPS = {
     { key = "syncRecords" }, { key = "syncRecordsMine" } } },
 
   { id = "sources", head = "Where it comes from", col = 1, items = { { key = "bestGear" }, { key = "srcOverlay" },
-    { key = "srcSets" }, { key = "srcPopout" }, { key = "srcTipSets" } } },
+    { key = "srcSets" }, { key = "srcPopout" }, { key = "srcTipSets" }, { key = "region" } } },
   { id = "runs", head = "Runs", col = 1, items = { { key = "ratePopup" } } },
   { id = "plates", head = "Nameplates", col = 2, items = { { key = "plates" }, { key = "platesY" }, { key = "plateStats" },
     { key = "platePct" }, { key = "plateRank" } } },
@@ -235,6 +235,9 @@ local HELP = {
     nil, nil, "Auto: on while the game gives it. On: always try. Off: never." },
 }
 
+HELP.region = { "Region", "The Blizzard region you play in. The Armory link on other players' cards uses it.", nil, nil,
+  "US (the default) covers the Americas and Oceania. EU, KR and TW are the others." }
+
 HELP.syncRecords = { "Records from others' sync", "What you get when a record falls in a player another " .. HPI.BRAND ..
   " user's addon sent you.", nil, nil, "Off: nothing. Line: a chat line. + Pop-up: the chat line and a pop-up. + Sound: " ..
   "the chat line, a pop-up and the sound. At most one a minute. The sound and pop-up switches above still turn those off." }
@@ -244,10 +247,12 @@ HELP.syncRecordsMine = { "Records my other characters find",
   "Your characters: " .. table.concat(HPI.MY_CHARS or {}, ", ") .. "." }
 local WORDS = {
   syncRecords = { { "off", "Off" }, { "line", "Line" }, { "popup", "+ Pop-up" }, { "sound", "+ Sound" } },
+  region = { { "us", "US" }, { "eu", "EU" }, { "kr", "KR" }, { "tw", "TW" } },
   plateStats = { { "records", "Top players" }, { "off", "Off" } },
   tooltipMode = { { "short", "Short" }, { "full", "Full" } },
   portraitPos = { { "auto", "Auto" }, { "above", "Over" }, { "beside", "Beside" }, { "below", "Under" } },
   flag = { { "auto", "Auto" }, { "on", "On" }, { "off", "Off" } },
+  boardShare = { { "auto", "Auto" }, { "on", "On" }, { "off", "Off" } },
 }
 
 
@@ -662,6 +667,7 @@ function HPI.OpenCard(key)
   if not HPI.db or not HPI.WindowShow then return end
   HPI.cardKey = key or HPI.cardKey
   local k = HPI.cardKey
+  if k and HPI.HubAsk then HPI.HubAsk(k, true) end
   if k and HPI.SheetOpen then
     local p = HPI.db.players[k]
     local gear = type(p) == "table" and type(p.inspect) == "table" and type(p.inspect.items) == "table" and

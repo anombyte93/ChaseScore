@@ -134,7 +134,7 @@ local function targetLine()
   if pts and (num(pts.ilvl) or num(pts.points)) then
     local bits = {}
     if num(pts.ilvl) then bits[#bits + 1] = "Item level " .. HPI.IlvlText(pts.ilvl) end
-    if num(pts.points) then bits[#bits + 1] = HPI.BRAND .. " " .. HPI.Thousands(pts.points) end
+    if num(pts.points) then bits[#bits + 1] = HPI.BRAND .. " " .. HPI.Thousands(HPI.CapScore(pts.points)) end
     return table.concat(bits, "  "), nil
   end
   return false
@@ -496,7 +496,7 @@ local function buildPlayers(parent)
     sp:SetText(hex(r[3], HPI.ClassHex and HPI.ClassHex(r[4]) or "ffffff"))
     local n = fs(m, "GameFontHighlight", "RIGHT")
     n:SetPoint("TOPRIGHT", m, "TOPLEFT", 324, y - 3)
-    n:SetText(hex(HPI.Thousands(r[5]), HPI.RatScoreHex and HPI.RatScoreHex(r[5]) or "ffffff"))
+    n:SetText(hex(HPI.Thousands(HPI.CapScore(r[5])), HPI.RatScoreHex and HPI.RatScoreHex(r[5]) or "ffffff"))
     m.rows[i] = { bg, rk, sp, n }
   end
   m:SetSize(IV.W, 90)
@@ -534,8 +534,8 @@ local function buildRecords(parent)
   m.crown:SetPoint("TOPLEFT", m, "TOPLEFT", 0, -1)
   m.line = fs(m, "GameFontHighlightLarge", "LEFT")
   m.line:SetPoint("TOPLEFT", m, "TOPLEFT", 22, 0)
-  m.line:SetText(hex("#1 Holy Paladin", GOLD) .. "  " .. hex("1,301", HPI.RatScoreHex and HPI.RatScoreHex(1301) or "ff8000") ..
-    "  " .. hex("was 1,250", GREY))
+  m.line:SetText(hex("#1 Holy Paladin", GOLD) .. "  " .. hex("1,000", HPI.RatScoreHex and HPI.RatScoreHex(1301) or "ff8000") ..
+    "  " .. hex("was 1,000", GREY))
   m:SetSize(IV.W, 22)
   return m
 end

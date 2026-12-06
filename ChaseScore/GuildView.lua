@@ -75,11 +75,11 @@ function HPI.GuildBoardHex(all)
   for _, r in ipairs(type(all) == "table" and all or {}) do
     if type(r) == "table" and r.rank and type(r.avgPoints) == "number" then list[#list + 1] = r end
   end
-  table.sort(list, function(a, b) return a.avgPoints > b.avgPoints end)
+  table.sort(list, function(a, b) return (a.avgScoreRaw or a.avgPoints) > (b.avgScoreRaw or b.avgPoints) end)
   local n, out = #list, {}
   for i, r in ipairs(list) do
     local above = i - 1
-    while above > 0 and list[above].avgPoints == r.avgPoints do above = above - 1 end
+    while above > 0 and (list[above].avgScoreRaw or list[above].avgPoints) == (r.avgScoreRaw or r.avgPoints) do above = above - 1 end
     local pct = HPI.PercentileOf and HPI.PercentileOf(above + 1, n)
     if pct and HPI.PercentileColor then out[r.guild] = HPI.PercentileColor(pct) end
   end
@@ -94,7 +94,7 @@ function HPI.GuildCells(r)
   c.seen = tostring(r.seen or 0)
   c.geared = tostring(r.geared or 0)
   c.ilvl = plainNum(r.avgIlvl) and ilvlText(r.avgIlvl) or "-"
-  c.points = plainNum(r.avgPoints) and ((r.pointsAbout and "~" or "") .. thousands(r.avgPoints)) or "-"
+  c.points = plainNum(r.avgPoints) and ((r.pointsAbout and "~" or "") .. thousands(HPI.CapScore(r.avgPoints))) or "-"
 
   if r.ilvlShort and c.ilvl ~= "-" then c.ilvl = c.ilvl .. "*" end
   if r.pointsShort and c.points ~= "-" then c.points = c.points .. "*" end
@@ -136,7 +136,7 @@ local function guildLines(f)
   if type(r) ~= "table" then return {} end
   local out = { { r.seen .. " seen, " .. r.geared .. " with gear", 0.9, 0.9, 0.9 } }
   if plainNum(r.avgIlvl) then out[#out + 1] = "Item level " .. ilvlText(r.avgIlvl) .. ", " .. HPI.BRAND .. " " ..
-    (plainNum(r.avgPoints) and ((r.pointsAbout and "about " or "") .. thousands(r.avgPoints)) or "-") .. " on average" end
+    (plainNum(r.avgPoints) and ((r.pointsAbout and "about " or "") .. thousands(HPI.CapScore(r.avgPoints))) or "-") .. " on average" end
   for _, l in ipairs(HPI.GuildShortLines(r)) do out[#out + 1] = { l, 0.6, 0.6, 0.62 } end
   local mix = {}
   for _, cls in ipairs(B.CLASSES) do
@@ -179,7 +179,8 @@ local function recordOf(h, kind)
 end
 local function fmtKind(kind, v)
   if kind == "ilvl" then return ilvlText(v) end
-  if kind == "stat" or kind == "points" then return thousands(v) end
+  if kind == "points" then return thousands(HPI.CapScore(v)) end
+  if kind == "stat" then return thousands(v) end
   return valueTextFwd(kind, v)
 end
 
@@ -199,7 +200,7 @@ function HPI.RecordTip(h, kind, label)
   out[#out + 1] = { lvl .. (HPI.SpecLabel and HPI.SpecLabel(class, spec) or tostring(class)), 0.9, 0.9, 0.9 }
   if pts and (plainNum(pts.points) or plainNum(pts.ilvl)) then
     local bits = {}
-    if plainNum(pts.points) then bits[#bits + 1] = HPI.BRAND .. " " .. thousands(pts.points) end
+    if plainNum(pts.points) then bits[#bits + 1] = HPI.BRAND .. " " .. thousands(HPI.CapScore(HPI.ScoreRaw(pts))) end
     if plainNum(pts.ilvl) then bits[#bits + 1] = "Item level " .. ilvlText(pts.ilvl) end
     out[#out + 1] = { table.concat(bits, "   "), 1, 1, 1 }
   end
@@ -532,7 +533,7 @@ function HPI.GuildStripText(r, ranked)
   local bits = { r.seen .. " seen", r.geared .. " with gear" }
   if plainNum(r.avgIlvl) then bits[#bits + 1] = "item level " .. ilvlText(r.avgIlvl) .. " average" ..
     (plainNum(r.maxIlvl) and (", highest " .. ilvlText(r.maxIlvl)) or "") end
-  if plainNum(r.avgPoints) then bits[#bits + 1] = HPI.BRAND .. " " .. thousands(r.avgPoints) .. " average" end
+  if plainNum(r.avgPoints) then bits[#bits + 1] = HPI.BRAND .. " " .. thousands(HPI.CapScore(r.avgPoints)) .. " average" end
   if r.rank then bits[#bits + 1] = HPI.Ordinal(r.rank) .. " of " .. tostring(ranked or "?") .. " guilds"
   else bits[#bits + 1] = "no place yet (3 players with gear needed)" end
   out.line1 = table.concat(bits, ". ") .. "."
@@ -702,7 +703,7 @@ local function paintRecords()
     if s then
       f.spec:SetText(s.label)
       f.pName.text:SetText(holderText(s.points)); f.pName.key = s.points and s.points.key or false
-      f.pVal:SetText(s.points and hex(thousands(s.points.v), WHITE) or "")
+      f.pVal:SetText(s.points and hex(thousands(HPI.CapScore(s.points.v)), WHITE) or "")
       f.iName.text:SetText(holderText(s.ilvl)); f.iName.key = s.ilvl and s.ilvl.key or false
       f.iVal:SetText(s.ilvl and hex(ilvlText(s.ilvl.v), WHITE) or "")
       f.known:SetText(plainNum(s.known) and hex(s.known, GREY) or "")

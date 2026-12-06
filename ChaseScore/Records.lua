@@ -155,6 +155,7 @@ end
 
 
 function HPI.RankIn(idx, class, spec, guid, points, alt)
+  if HPI.RankIdEligible and (not HPI.RankIdEligible(guid) or not HPI.RankIdEligible(alt)) then return nil end
   if not plainNum(points) then return nil end
   local b = idx and bucket(idx, class, spec, false)
   if not b then return 1, 1 end
@@ -173,19 +174,21 @@ function HPI.ClassCount(idx, class) return idx and idx.classN[class] or 0 end
 
 
 function HPI.BestUpdate(rec, card)
+  if HPI.RankEligible and not HPI.RankEligible(rec) then return nil end
   if type(rec) ~= "table" or type(card) ~= "table" or card.partial or card.guessed or not card.spec then return nil end
   if type(rec.best) ~= "table" then rec.best = {} end
   local b = rec.best[card.spec]
   if type(b) ~= "table" then b = {}; rec.best[card.spec] = b end
   if b.wv ~= card.wv then b.points, b.wv = nil, card.wv end
-  if plainNum(card.points) and (not b.points or card.points > b.points) then b.points, b.t = card.points, card.t end
+  local raw = HPI.ScoreRaw(card)
+  if plainNum(raw) and (not b.points or raw > b.points) then b.points, b.t = raw, card.t end
   if plainNum(card.ilvl) and not card.ilvlPartial and (not b.ilvl or card.ilvl > b.ilvl) then b.ilvl = card.ilvl end
   return b
 end
 
 
 function HPI.RankValue(rec, card)
-  local p = card and card.points
+  local p = HPI.ScoreRaw(card)
   local b = type(rec) == "table" and type(rec.best) == "table" and card and rec.best[card.spec]
   if type(b) == "table" and b.wv == card.wv and plainNum(b.points) and (not p or b.points > p) then return b.points end
   return p
@@ -243,7 +246,10 @@ function HPI.RecordsRevalue(db, cards, now)
   local r = type(db) == "table" and db.records
   if type(r) ~= "table" or not r.resv or type(cards) ~= "table" then return 0 end
   local list = {}
-  for _, h in pairs(cards) do if type(h) == "table" and type(h.card) == "table" then list[#list + 1] = h end end
+  for _, h in pairs(cards) do
+    if type(h) == "table" and type(h.card) == "table" and
+      (not HPI.RankIdEligible or HPI.RankIdEligible(h.key)) then list[#list + 1] = h end
+  end
   local function cardOf(R) return R and ((R.guid and cards[R.guid]) or (R.key and cards[R.key])) or nil end
   local n = 0
   local function redo(R, get, keep)
@@ -279,7 +285,7 @@ function HPI.RecordsRevalue(db, cards, now)
       if type(e.points) == "table" then
         e.points = redo(e.points, function(card)
           if card.partial or card.guessed or specKey(card.class, card.spec) ~= k then return nil end
-          return card.points
+          return HPI.ScoreRaw(card)
         end)
       end
     end
@@ -304,7 +310,8 @@ function HPI.RecordsFill(db, cards, now, skipGuid)
   local seen, n = {}, 0
   for _, h in pairs(cards) do
     local c = type(h) == "table" and h.card
-    if type(c) == "table" and not c.partial and c.class and not seen[h] and (skipGuid == nil or h.guid ~= skipGuid) then
+    if type(c) == "table" and not c.partial and c.class and not seen[h] and (skipGuid == nil or h.guid ~= skipGuid) and
+      (not HPI.RankIdEligible or HPI.RankIdEligible(h.key)) then
       seen[h] = true
       if type(r.class[c.class]) ~= "table" then r.class[c.class] = {} end
       local cr = r.class[c.class]
@@ -339,16 +346,18 @@ end
 
 function HPI.RecordCheck(records, card, holder, now)
   local broken = {}
+  if HPI.RankIdEligible and not HPI.RankIdEligible(holder and holder.key) then return broken end
   if type(records) ~= "table" or type(card) ~= "table" or card.partial or type(holder) ~= "table" then return broken end
   if not card.guessed and card.spec then
     local k = specKey(card.class, card.spec)
     local e = records.spec[k]
     if type(e) ~= "table" then e = {}; records.spec[k] = e end
-    if plainNum(card.points) and (not e.points or card.points > e.points.v) then
-      broken[#broken + 1] = { kind = "points", old = e.points and e.points.v, new = card.points,
+    local raw = HPI.ScoreRaw(card)
+    if plainNum(raw) and (not e.points or raw > e.points.v) then
+      broken[#broken + 1] = { kind = "points", old = e.points and e.points.v, new = raw,
         oldGuid = e.points and e.points.guid }
-      logBreak(records, "points", card, nil, e.points, holder, card.points, now)
-      e.points = holderRow(holder, card.points, now, card, e.points)
+      logBreak(records, "points", card, nil, e.points, holder, raw, now)
+      e.points = holderRow(holder, raw, now, card, e.points)
     end
     if plainNum(card.ilvl) and not card.ilvlPartial and (not e.ilvl or card.ilvl > e.ilvl.v + 1e-9) then
       broken[#broken + 1] = { kind = "ilvl", old = e.ilvl and e.ilvl.v, new = card.ilvl, oldGuid = e.ilvl and e.ilvl.guid }
@@ -395,8 +404,8 @@ function HPI.RecordLine(broken, card, holder)
   end
   local s
   if first.kind == "points" then
-    s = head(HPI.SpecLabel(card.class, card.spec)) .. HPI.BRAND .. " " .. HPI.Thousands(first.new) ..
-      (first.old and (", was " .. HPI.Thousands(first.old)) or "") ..
+    s = head(HPI.SpecLabel(card.class, card.spec)) .. HPI.BRAND .. " " .. HPI.Thousands(HPI.CapScore(first.new)) ..
+      (first.old and (", was " .. HPI.Thousands(HPI.CapScore(first.old))) or "") ..
       (HPI.WeightsCardMark and HPI.WeightsCardMark(card) or "")
   elseif first.kind == "ilvl" then
     s = head(HPI.SpecLabel(card.class, card.spec)) .. "item level " .. ilvlText(first.new) ..
@@ -449,6 +458,7 @@ end
 
 
 function HPI.CardIntoRecords(rec, card, idx, records, now, key, holderExtra)
+  if HPI.RankEligible and not HPI.RankEligible(rec) then return nil end
   if type(card) ~= "table" or card.partial then return nil end
   local id = HPI.RowId(rec, key)
   if idx and key and id ~= key then HPI.IndexDrop(idx, key) end
@@ -487,6 +497,8 @@ function HPI.SeedStep(state, opts)
       else
         state.done = true
         records.seeded = true
+
+        if HPI.BoardListIntoIndex and opts.idx then pcall(HPI.BoardListIntoIndex, opts.idx) end
         break
       end
     else

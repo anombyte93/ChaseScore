@@ -476,13 +476,15 @@ function HPI.WhyEntries(st)
   local guessed = st.nums and st.nums.guessed
   line(ilvlLine and ilvlLine.text or "Item level not known yet", ilvlLine and ilvlLine.hex or GREY,
     enchLine and enchLine.text or nil, enchLine and enchLine.hex or GREY)
-  local pts = type(card) == "table" and card.points or (st.nums and st.nums.points)
+  local pts = HPI.CapScore(type(card) == "table" and card.points or (st.nums and st.nums.points))
   if num(pts) then
     local word, range = bandOf(pts)
     local right = specLabel .. (guessed and " (spec guessed)" or "")
     if num(st.rk) and num(st.of) then
       right = right .. (st.of <= 1 and ", first one seen" or (", " .. HPI.Ordinal(st.rk) .. " of " .. st.of .. " seen"))
     end
+    local rawScore = type(card) == "table" and (card.scoreRaw or card.points) or (st.nums and st.nums.scoreRaw)
+    if num(rawScore) and rawScore > 1000 then line("raw CS " .. HPI.Thousands(rawScore), GREY) end
     line(HPI.BRAND .. " " .. HPI.Thousands(pts) .. (HPI.WeightsCardMark and HPI.WeightsCardMark(card) or "") ..
       "  (" .. word .. " band, " .. range .. ")",
       HPI.RatScoreHex and HPI.RatScoreHex(pts) or WHITE, right, GREY)

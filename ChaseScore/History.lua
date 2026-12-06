@@ -42,7 +42,8 @@ function HPI.SnapHistory(db, key)
   for _, s in ipairs(snaps) do
     if num(s.points) then
       local gap = lastP ~= nil and (lastP.spec ~= s.spec or lastP.wv ~= s.wv)
-      h.points[#h.points + 1] = { s.t, s.points, gap = gap or nil, spec = s.spec }
+      local raw = HPI.ScoreRaw(s)
+      h.points[#h.points + 1] = { s.t, HPI.CapScore(raw), gap = gap or nil, spec = s.spec, raw = raw }
       if gap and lastP.spec ~= s.spec then h.breaks[#h.breaks + 1] = { t = s.t, from = lastP.spec, to = s.spec } end
       lastP = s
     end
@@ -206,7 +207,8 @@ local function buildIlvl(db)
     local cur = type(e) == "table" and (e.cur or (type(e.marks) == "table" and e.marks[#e.marks])) or nil
     local p = players[key]
     local class = (type(p) == "table" and p.class) or (key == ownKey and ownClass) or nil
-    if type(cur) == "table" and num(cur.ilvl) and cur.spec and class and not cur.guessed then
+    if type(cur) == "table" and num(cur.ilvl) and cur.spec and class and not cur.guessed and
+      (not HPI.RankEligible or HPI.RankEligible(p)) then
       local k = class .. ":" .. cur.spec
       local a = spec[k]
       if not a then a = {}; spec[k] = a end
@@ -223,6 +225,7 @@ HPI.IlvlRankState = ilvlCache
 
 
 function HPI.IlvlRankIn(db, class, spec, ilvl, key, guid)
+  if HPI.RankEligible and not HPI.RankEligible(db and db.players and db.players[key]) then return nil end
   if not (num(ilvl) and class and spec) then return nil end
   if ilvlCache.db ~= db or clock() - ilvlCache.at >= HPI.ILVL_RANK_EVERY then buildIlvl(db) end
   local k = class .. ":" .. spec

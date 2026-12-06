@@ -550,7 +550,7 @@ function HPI.CheckOwnRecord()
   if not card.guessed and card.points then
     local b = HPI.RecIdx.spec[tostring(card.class) .. ":" .. tostring(card.spec)]
     local old = b and b.by[me]
-    HPI.IndexPut(HPI.RecIdx, card.class, card.spec, me, math.max(old or 0, card.points))
+    HPI.IndexPut(HPI.RecIdx, card.class, card.spec, me, math.max(old or 0, HPI.ScoreRaw(card)))
   end
   HPI.IndexClassPut(HPI.RecIdx, card.class, me)
   local name = HPI.OwnFullName() or HPI.Plain(HPI.Safe(UnitName, "player"), "string")
@@ -706,12 +706,12 @@ function HPI:OnInspectData(key)
   if not (HPI.StaggerOn and HPI.StaggerOn()) or (HPI.Light and HPI.Light()) then return showInspect(key) end
   local soft = false
   HPI.Stagger("Core:show", {
-    function() if HPI.PctIndex then HPI.PctIndex(nil, true) end end,
+    function() if HPI.PctIndex then return select(2, HPI.PctIndex(nil, true, true)) end end,
     function()
       if HPI.PlateCardsChangedSoft then HPI.PlateCardsChangedSoft(); soft = true end
       local st = HPI.db and HPI.db.settings
       if not (st and HPI.PlateStanding) or st.plateStats == "off" or (HPI.CityPaused and HPI.CityPaused()) then return end
-      HPI.PlateStanding(HPI.db.players, HPI.Now(), st.platePct, HPI.CanCompute and HPI.CanCompute(), true)
+      return select(2, HPI.PlateStanding(HPI.db.players, HPI.Now(), st.platePct, HPI.CanCompute and HPI.CanCompute(), true, true))
     end,
     function() if HPI.TitlesSync then HPI.TitlesSync(HPI.db, HPI.Now()) end end,
     function() showInspect(key, soft) end,
@@ -745,6 +745,7 @@ function handlers.PLAYER_LOGIN()
   hook("VetInit")
 
   hook("RunsStart")
+  hook("FCStart")
   HPI.After(15, probeWhenCalm)
   HPI.After(10, HPI.StartSeed)
   if HPI.NameFinderStart then pcall(HPI.NameFinderStart) end

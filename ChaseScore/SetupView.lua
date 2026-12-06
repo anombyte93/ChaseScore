@@ -352,7 +352,7 @@ local function paintBoard(b)
     if e then
       local ch = HPI.BoardClassHex and HPI.BoardClassHex(e.class) or (HPI.ClassHex and HPI.ClassHex(e.class)) or WHITE
       r.name:SetText(hex(k .. "    ", GREY) .. hex(e.name or "?", ch) .. (e.low and hex("  under 10", GREY) or ""))
-      local pts = num(e.points) and hex(HPI.Thousands and HPI.Thousands(e.points) or e.points,
+      local pts = num(e.points) and hex(HPI.Thousands and HPI.Thousands(HPI.CapScore(e.points)) or HPI.CapScore(e.points),
         HPI.RatScoreHex and HPI.RatScoreHex(e.points) or WHITE) or hex("-", GREY)
       r.pts:SetText(hex(tostring(e.level or "?") .. "      ", WHITE) .. pts)
       if e.low then b.lowShown = b.lowShown + 1 end

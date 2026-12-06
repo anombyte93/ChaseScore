@@ -28,7 +28,7 @@ HPI.ROLEVIEW_COLS = {
     { key = "name", x = 34, w = 124, justify = "LEFT", head = "Name" },
     { key = "spec", x = 162, w = 64, justify = "LEFT", head = "Spec" },
     { key = "level", x = 228, w = 34, justify = "CENTER", head = "Level" },
-    { key = "number", x = 264, w = 54, justify = "RIGHT", head = "Healer" },
+    { key = "number", x = 264, w = 54, justify = "RIGHT", head = "CS" },
     { key = "hp", x = 322, w = 80, justify = "RIGHT", head = "Healing power" },
     { key = "mana", x = 406, w = 72, justify = "RIGHT", head = "Mana (gear)" },
     { key = "mp5", x = 482, w = 34, justify = "RIGHT", head = "mp5" },
@@ -50,7 +50,7 @@ HPI.ROLEVIEW_CELL_KEYS = { "rank", "name", "guild", "spec", "level", "score", "n
 HPI.ROLEVIEW_TITLE = {
   tank = "Tanks, ranked by " .. HPI.BRAND .. " with tank weights",
   dps = "Damage dealers, ranked by " .. HPI.BRAND .. " with their spec's weights",
-  heal = "Healers, ranked by healer number (gear only)",
+  heal = "Healers, ranked by " .. HPI.BRAND .. " with their spec's weights",
 }
 HPI.ROLEVIEW_HOW = {
   tank = "Tank weights: Prot Warrior wowsims Forever; Prot Paladin and Feral bear the published Forever scales.",
@@ -78,7 +78,7 @@ function HPI.RoleCells(row, role, now)
   c.spec, h.spec = spec, WHITE
   c.level, h.level = num(row.level) and tostring(row.level) or "??", WHITE
   local about = row.about and "~" or ""
-  local sc = num(row.score) and (about .. th(row.score)) or "-"
+  local sc = num(row.score) and (about .. th(HPI.CapScore(row.score))) or "-"
   c.score, h.score = sc, row.about and SILVER or GOLD
   c.number, h.number = sc, GOLD
   if role == "heal" then
@@ -109,7 +109,7 @@ function HPI.RoleTipLines(row, role)
   if row.unknown then
     local as = role == "tank" and "with their class's tank weights" or role == "dps" and
       ("as " .. (HPI.SpecLabel and HPI.SpecLabel(row.class, row.spec) or "their best damage spec") ..
-        ", the damage spec their gear scores best in") or "by the healer number of their gear"
+        ", the damage spec their gear scores best in") or "with their class's healing spec weights"
     out[#out + 1] = "Spec not known (no talents read, no guess): shown under every role their class can do, scored " .. as ..
       ", with no place number."
   elseif row.either then
@@ -124,13 +124,15 @@ function HPI.RoleTipLines(row, role)
       local ok, line = pcall(HPI.HealerLine, s)
       if ok and line then out[#out + 1] = line end
     end
-    out[#out + 1] = "Healer number " .. (num(row.score) and th(row.score) or "-")
+    if num(row.score) then out[#out + 1] = HPI.BRAND .. " " .. th(HPI.CapScore(row.score)) end
   elseif num(row.score) then
     out[#out + 1] = (role == "tank" and "Tank " or "") .. HPI.BRAND .. " " .. (row.about and "~" or "") ..
-      th(row.score) .. (row.about and " (about: some items still loading)" or "")
+      th(HPI.CapScore(row.score)) .. (row.about and " (about: some items still loading)" or "")
   else
     out[#out + 1] = HPI.BRAND .. " after their gear loads."
   end
+  local raw = row.scoreRaw or row.score
+  if num(raw) and raw > 1000 then out[#out + 1] = "raw CS " .. th(raw) .. " (display capped at 1,000)" end
   return out
 end
 
@@ -140,7 +142,7 @@ function HPI.RoleFooter(role, meta)
   local t = tostring(meta.shown or 0) .. " " .. (HPI.ROLE_PLURAL[role] or "players")
   if (meta.guessed or 0) > 0 then t = t .. ", " .. meta.guessed .. " guessed (?)" end
   if (meta.unknown or 0) > 0 then t = t .. ", " .. meta.unknown .. " no spec (grey)" end
-  local how = role == "heal" and HPI.HEALER_FORMULA or HPI.ROLEVIEW_FOOT[role]
+  local how = role == "heal" and HPI.HEALER_CS_HOW or HPI.ROLEVIEW_FOOT[role]
   return t .. ". " .. (how or "")
 end
 HPI.ROLEVIEW_FOOT = {
@@ -470,13 +472,13 @@ local function build(pg)
   local help = { rank = "Their place on this board.", name = "Click a name for their card.", guild = "Their guild.",
     spec = "Their spec (? = guessed: no talents read yet; Bear? = a Feral druid, bear or cat not known).",
     level = "Their level.", score = "Tank: " .. HPI.ROLEVIEW_HOW.tank .. " Damage: " .. HPI.ROLEVIEW_HOW.dps,
-    number = (HPI.HEALER_FORMULA or "Healer number") .. ". Gear only.",
+    number = (HPI.HEALER_CS_HOW or "ChaseScore") .. ". Gear only.",
     hp = "Healing from their gear: items, enchants and set bonuses. Never buffs.",
     mana = "Base mana + Intellect from gear x 15 (classic - may differ) + mana on items. ~ = about.",
     mp5 = "Mana per 5 sec from their gear and set bonuses.", ilvl = "Their average item level.",
     seen = "Where and when they were last seen." }
   local TITLE = { rank = "Place", name = "Name", guild = "Guild", spec = "Spec", level = "Level",
-    score = HPI.BRAND, number = "Healer number", hp = "Healing power", mana = "Mana (gear)", mp5 = "mp5",
+    score = HPI.BRAND, number = "ChaseScore", hp = "Healing power", mana = "Mana (gear)", mp5 = "mp5",
     ilvl = "Item level", seen = "Last seen" }
   for _, key in ipairs(HPI.ROLEVIEW_CELL_KEYS) do
     local h = CreateFrame("Button", nil, pg)

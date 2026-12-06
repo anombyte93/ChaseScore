@@ -19,7 +19,7 @@ local BG_FAST, BG_KEEP, FAST_GAP, RATE_WINDOW = 1.0, 3, 1.5, 300
 HPI.INSPECT_TIERS = { "60 new", "60 stale", "new", "stale", "60 fresh", "fresh" }
 
 local Q = { list = {}, inflight = nil, gap = 2.0, lastNotify = -1e9, timeouts = 0, failed = {}, lastDrop = nil,
-  sessions = {}, lastBg = -1e9, mo = nil, gen = 0, done = {}, seen = nil, seenAt = nil, waste = 0 }
+  sessions = {}, lastBg = -1e9, mo = nil, gen = 0, done = {}, seen = nil, seenAt = nil, waste = 0, group = {} }
 HPI.Q = Q
 
 local TOKENS = { "target", "mouseover", "focus" }
@@ -178,7 +178,12 @@ local function canInspect(unit)
   return can
 end
 
+
+
+
+
 local function inRange(unit)
+  if HPI.Safe(InCombatLockdown) ~= false then return true end
   local ok, r = pcall(CheckInteractDistance, unit, 1)
   if not ok or HPI.IsSecret(r) then return true end
   return r == true or r == 1
@@ -306,11 +311,44 @@ local function doRead(s, final)
 
 
     local want = s.class and HPI.TalentLayoutWanted and HPI.TalentLayoutWanted(HPI.db, s.class) or false
-    local t, layout = HPI.ReadTalents(want)
+    local t, layout = HPI.ReadTalents(want, s.class)
     if t then s.talents = t end
     if layout and s.class and HPI.TalentLayoutPut then HPI.TalentLayoutPut(HPI.db, s.class, layout) end
   end
   if final then readHonor(s, unit); pcall(readGuild, s, unit) end
+end
+
+
+
+local GROUP_COUNTS = { "passes", "read", "far", "cannot", "failed", "busy", "fresh" }
+local COUNT_MAX = 2147483647
+local function groupProbe(wall)
+  local db = HPI.db
+  if not db then return nil end
+  if type(db.probes) ~= "table" then db.probes = {} end
+  local prev = db.probes.grp
+  local last = type(prev) == "table" and HPI.Plain(prev.last, "number")
+  local keep = last and last == last and last < math.huge and math.floor(last / 86400) == math.floor(wall / 86400)
+  local p = { last = wall }
+  for _, k in ipairs(GROUP_COUNTS) do
+    local n = keep and HPI.Plain(prev[k], "number") or 0
+    p[k] = n and n == n and n >= 0 and math.min(COUNT_MAX, math.floor(n)) or 0
+  end
+  db.probes.grp = p
+  return p
+end
+local function groupCount(p, reason)
+  if p and p[reason] ~= nil then p[reason] = math.min(COUNT_MAX, p[reason] + 1) end
+end
+local function groupRead(guid, wall)
+  local found = false
+  for _, r in pairs(Q.group) do
+    if r.guid == guid then
+      r.reason, r.at, r.gate, r.retryAt, r.waiting, r.inspecting = "read", wall, nil, nil, nil, nil
+      found = true
+    end
+  end
+  if found then groupCount(groupProbe(wall), "read") end
 end
 
 local function finish(s)
@@ -352,7 +390,9 @@ local function finish(s)
     if s.honor then HPI.Probe("honorWithoutTab", s.honorTabClosed == true) else HPI.Probe("honorWithoutTab", false) end
   end
   p.inspect = insp
+  p.provenance, p.hops, insp.provenance, p.originProvenance = 'inspected', 0, 'inspected', 'inspected'
   p.src, p.by = nil, nil
+  groupRead(s.guid, insp.t)
   if s.guildSize then p.guildSize = s.guildSize end
   if s.guildFaction then p.guildFaction = s.guildFaction end
   if s.class and not p.class then p.class = s.class end
@@ -475,55 +515,125 @@ function HPI.InspectGroupSweep(force)
   if not HPI.db then return end
   local raid = HPI.Safe(IsInRaid) == true
   if not settings().autoInspectGroup or not (raid or HPI.Safe(IsInGroup) == true) then
-    Q.groupNeeded = 0
+    Q.groupNeeded, Q.group, Q.lastGroupDiag = 0, {}, nil
     return
   end
   local now = clock()
   if not force and Q.lastGroup and now - Q.lastGroup < GROUP_EVERY then return end
-  if inCombat() or HPI.InspectFrameShown() or HPI.Safe(UnitIsDeadOrGhost, "player") == true or
-    HPI.Safe(UnitOnTaxi, "player") == true then
+  local gate
+  if inCombat() then gate = "combat"
+  elseif HPI.InspectFrameShown() then gate = "inspect window"
+  elseif HPI.Safe(UnitIsDeadOrGhost, "player") == true then gate = "dead"
+  elseif HPI.Safe(UnitOnTaxi, "player") == true then gate = "taxi" end
+  if gate then
     Q.groupNeeded = math.max(Q.groupNeeded or 0, 1)
-    return
+
+    if not force and Q.lastGroupDiag and now - Q.lastGroupDiag < GROUP_EVERY then return end
+  else
+    Q.lastGroup = now
   end
-  Q.lastGroup = now
-  local out, needed = {}, 0
+  Q.lastGroupDiag = now
+  local out, needed, reasons = {}, 0, {}
   local players, wall, me = HPI.db.players, HPI.Now(), HPI.PlayerGUID()
+  local probe = groupProbe(wall)
+  groupCount(probe, "passes")
   local minFresh = HPI.InspectFreshMin and HPI.InspectFreshMin() or tonumber(settings().inspectFreshMin) or 300
+  local function fresh(r, p, it)
+
+    r.reason, r.at = p and p.src == nil and HPI.sessionStart and it and it >= HPI.sessionStart and "read" or "fresh", it
+  end
   for i = 1, raid and 40 or 4 do
     local tok = (raid and "raid" or "party") .. i
     local guid = HPI.Plain(HPI.Safe(UnitGUID, tok), "string")
     if guid and guid ~= me then
-      local key = HPI.KeyForGUID(guid)
-      local p = key and players[key]
-      local tier, it = HPI.InspectTier(p, p and p.level, wall)
-      if tier <= 4 then needed = needed + 1 end
-      if tier <= 4 or not it or wall - it >= minFresh then
-        local level = HPI.Plain(HPI.Safe(UnitLevel, tok), "number")
-        local f = Q.failed[guid]
-        if level and level > 0 and not (f and now - f < FAIL_HOLD) and
-          not (Q.inflight and Q.inflight.guid == guid) and inRange(tok) and canInspect(tok) then
-          tier, it = HPI.InspectTier(p, level, wall)
-          if tier <= 4 or not it or wall - it >= minFresh then
-            out[#out + 1] = { tok = tok, tier = tier, it = it or -1 }
+      local r = { guid = guid }
+      reasons[tok] = r
+      if gate then r.reason, r.gate = "busy", gate
+      else
+        local key = HPI.KeyForGUID(guid)
+        local p = key and players[key]
+        local tier, it = HPI.InspectTier(p, p and p.level, wall)
+        if tier <= 4 then needed = needed + 1 end
+        if tier <= 4 or not it or wall - it >= minFresh then
+          local level = HPI.Plain(HPI.Safe(UnitLevel, tok), "number")
+          local f = Q.failed[guid]
+          if not level or level <= 0 then r.reason = "no data"
+          elseif f and now - f < FAIL_HOLD then r.reason, r.retryAt = "failed", f + FAIL_HOLD
+          elseif Q.inflight and Q.inflight.guid == guid then r.reason, r.inspecting = "queued", true
+          elseif not inRange(tok) then r.reason = "far"
+          elseif not canInspect(tok) then r.reason = "cannot"
+          else
+            tier, it = HPI.InspectTier(p, level, wall)
+            if tier <= 4 or not it or wall - it >= minFresh then
+              r.reason, r.waiting = "queued", not HPI.IsQueued(guid)
+              out[#out + 1] = { tok = tok, guid = guid, tier = tier, it = it or -1, row = r }
+            else fresh(r, p, it) end
           end
-        end
+        else fresh(r, p, it) end
       end
+
+      if r.reason ~= "read" then groupCount(probe, r.reason) end
     elseif not guid and HPI.Safe(UnitExists, tok) == true then
-      needed = needed + 1
+      reasons[tok] = { reason = gate and "busy" or "no data", gate = gate }
+      if gate then groupCount(probe, "busy") else needed = needed + 1 end
     end
   end
+  Q.group = reasons
+  if gate then return end
   Q.groupNeeded = needed
   table.sort(out, function(a, b) if a.tier ~= b.tier then return a.tier < b.tier end return a.it < b.it end)
   local queued = 0
   for _, e in ipairs(Q.list) do if e.prio == 3 then queued = queued + 1 end end
   for _, c in ipairs(out) do
     if queued >= GROUP_KEEP then break end
-    local ok = HPI.Enqueue(c.tok, 3, true)
+    local ok, why = HPI.Enqueue(c.tok, 3, true)
     if ok then
+      c.row.waiting = not HPI.IsQueued(c.guid)
       queued = 0
       for _, e in ipairs(Q.list) do if e.prio == 3 then queued = queued + 1 end end
+    elseif why == "inspected recently" then
+      local key = HPI.KeyForGUID(c.guid)
+      local p = key and players[key]
+      fresh(c.row, p, p and p.inspect and p.inspect.t)
+    elseif why ~= "already inspecting" then
+      c.row.reason = "no data"
     end
   end
+end
+
+
+function HPI.GroupInspectLine(unit)
+  local guid = HPI.Plain(HPI.Safe(UnitGUID, unit), "string")
+  local r = Q.group[unit]
+  if r and r.guid ~= guid then r = nil end
+  if not r and guid then
+    for _, row in pairs(Q.group) do if row.guid == guid then r = row; break end end
+  end
+  if not r then return nil end
+  local reason, words = r.reason
+  if reason == "read" or reason == "fresh" then
+    local age = math.max(0, HPI.Now() - (r.at or HPI.Now()))
+    words = age < 60 and "read just now" or ("read " .. math.floor(age / 60) .. " min ago")
+  elseif reason == "far" then words = "too far to inspect"
+  elseif reason == "cannot" then words = "cannot inspect"
+  elseif reason == "failed" then words = "retry in " .. math.max(0, math.ceil((r.retryAt or clock()) - clock())) .. " s"
+  elseif reason == "busy" then words = "waiting: " .. r.gate
+  elseif reason == "queued" then
+    words = r.inspecting and "inspecting now" or (r.waiting and "waiting for inspect" or "queued for inspect")
+  else words = "no inspect data" end
+  return (HPI.BRAND or "ChaseScore") .. ": " .. words
+end
+function HPI.GroupInspectSummary()
+  local counts, parts = {}, {}
+  for _, r in pairs(Q.group) do
+    local reason = r.reason == "queued" and r.waiting and "waiting" or r.reason
+    counts[reason] = (counts[reason] or 0) + 1
+  end
+  for _, pair in ipairs({ { "read", "read" }, { "fresh", "fresh" }, { "far", "too far" }, { "cannot", "cannot" },
+    { "failed", "failed" }, { "queued", "queued" }, { "waiting", "waiting" }, { "busy", "busy" }, { "no data", "no data" } }) do
+    if counts[pair[1]] then parts[#parts + 1] = counts[pair[1]] .. " " .. pair[2] end
+  end
+  if #parts > 0 then return "Group: " .. table.concat(parts, ", ") end
 end
 
 function HPI.OnGroupRoster()

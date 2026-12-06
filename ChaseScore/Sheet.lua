@@ -174,10 +174,51 @@ function HPI.SheetLevelList(db, key, n)
 end
 
 
-function HPI.SheetSnapButtons(list)
-  local out = { { label = "Now", index = 0 } }
+local SPEC_SHORT = { Protection = "Prot", Retribution = "Ret", Restoration = "Resto", ["Beast Mastery"] = "BM",
+  BeastMastery = "BM", Marksmanship = "MM", Survival = "Surv", Assassination = "Assa", Subtlety = "Sub", Combat = "Combat",
+  Elemental = "Ele", Enhancement = "Enh", Affliction = "Aff", Demonology = "Demo", Destruction = "Destro",
+  Discipline = "Disc", Shadow = "Shadow", Balance = "Bal", Feral = "Feral", Arcane = "Arc", Frost = "Frost", Fire = "Fire",
+  Holy = "Holy", Arms = "Arms", Fury = "Fury" }
+function HPI.SheetSpecShort(spec)
+  if type(spec) ~= "string" or spec == "" then return "?" end
+  return SPEC_SHORT[spec] or spec:sub(1, 5)
+end
+
+function HPI.SheetSnapsAll() return type(HPI.db) == "table" and HPI.db.snapsAll == true end
+function HPI.SheetSetSnapsAll(on) if type(HPI.db) == "table" then HPI.db.snapsAll = on and true or nil end end
+
+
+
+
+function HPI.SheetSnapButtons(list, opts)
   local marks = type(list) == "table" and type(list.marks) == "table" and list.marks or {}
   local cur = type(list) == "table" and type(list.cur) == "table" and list.cur or nil
+  if type(opts) == "table" and opts.own and not opts.all and HPI.SnapBest then
+    local nowSpec = cur and cur.spec or nil
+    local out = { { label = "Now", index = 0, title = "Gear now" .. (nowSpec and (", " .. tostring(nowSpec)) or "") } }
+    local used, specSeen = {}, {}
+    if nowSpec then specSeen[nowSpec] = true end
+    for i = #marks, 1, -1 do
+      local m = marks[i]
+      if type(m) == "table" and type(m.spec) == "string" and not m.guessed and not specSeen[m.spec] and
+        not (cur and (m == cur or m.t == cur.t)) and #out < SH.SNAP_MAX then
+        specSeen[m.spec] = true
+        used[i] = true
+        out[#out + 1] = { label = HPI.SheetSpecShort(m.spec), index = i, snap = m,
+          title = "Your " .. m.spec .. " gear, " .. snapLabel(m.t) }
+      end
+    end
+    local best = HPI.SnapBest(marks)
+    for i = #marks, 1, -1 do
+      local m = marks[i]
+      if best[i] and not used[i] and type(m) == "table" and not (cur and (m == cur or m.t == cur.t)) and #out < SH.SNAP_MAX then
+        out[#out + 1] = { label = snapLabel(m.t), index = i, snap = m,
+          title = "Best yet on " .. snapLabel(m.t) .. (m.spec and (", " .. tostring(m.spec)) or "") }
+      end
+    end
+    return out
+  end
+  local out = { { label = "Now", index = 0 } }
   for i = #marks, 1, -1 do
     local m = marks[i]
     if type(m) == "table" and not (cur and (m == cur or m.t == cur.t)) and #out < SH.SNAP_MAX then
@@ -251,11 +292,11 @@ function HPI.SheetStatList(nums, base, rank, class, spec)
   local gen = {}
   gen.ilvl = { value = plainNum(nums.ilvl) and ((nums.ilvlPartial and "~" or "") .. HPI.IlvlText(nums.ilvl)) or "-",
     delta = d(base and base.ilvl, nums.ilvl, HPI.IlvlText, 0.05) }
-  gen.points = { value = plainNum(nums.points) and HPI.Thousands(nums.points) or dash,
-    delta = d(base and base.points, nums.points, HPI.Thousands) }
+  gen.points = { value = plainNum(nums.points) and HPI.Thousands(HPI.CapScore(nums.points)) or dash,
+    delta = d(base and HPI.ScoreRaw(base), HPI.ScoreRaw(nums), HPI.Thousands) }
 
   if plainNum(nums.points) and not nums.guessed and HPI.RatScoreHexFor then
-    local okh, h, pct = pcall(HPI.RatScoreHexFor, nums.points, class, spec or nums.spec)
+    local okh, h, pct = pcall(HPI.RatScoreHexFor, HPI.ScoreRaw(nums), class, spec or nums.spec)
     if okh and type(h) == "string" and pct then gen.points.vhex = h end
   end
   gen.rank = { value = "", delta = "" }
@@ -304,9 +345,9 @@ local totalsCache = {}
 
 local function cardNums(card)
   if type(card) ~= "table" then return nil end
-  return { ilvl = card.ilvl, ilvlPartial = card.ilvlPartial, points = card.points, x = card.x, y = card.y,
-    raw = card.raw, bis = card.bis,
-    spec = card.spec, guessed = card.guessed,
+  return { ilvl = card.ilvl, ilvlPartial = card.ilvlPartial, points = HPI.CapScore(card.points), x = card.x, y = card.y,
+    raw = card.raw, bis = card.bis, scoreRaw = card.scoreRaw or card.points,
+    spec = card.spec, guessed = card.guessed, set = card.specSet,
     totals = (not card.partial) and (HPI.ShowTotals and HPI.ShowTotals(card) or card.totals) or nil }
 end
 
@@ -328,7 +369,8 @@ local function snapTotals(key, class, snap, items)
 end
 
 local function snapNums(key, class, snap, items)
-  return { ilvl = snap.ilvl, points = snap.points, x = snap.x, y = snap.y, spec = snap.spec, guessed = snap.guessed,
+  return { ilvl = snap.ilvl, points = HPI.CapScore(snap.points), scoreRaw = snap.scoreRaw or snap.points,
+    x = snap.x, y = snap.y, spec = snap.spec, guessed = snap.guessed,
     totals = snapTotals(key, class, snap, items) }
 end
 
@@ -497,7 +539,7 @@ local function nowState(key)
   st.nums.reading = st.reading and not HPI.SheetReadFailed(key) or nil
   if not st.nums.spec then st.nums.spec, st.nums.guessed = HPI.SpecFor(st.p or { class = st.class }) end
   if not st.nums.guessed and plainNum(st.nums.points) then
-    local v = st.p and st.card and HPI.RankValue and HPI.RankValue(st.p, st.card) or st.nums.points
+    local v = st.p and st.card and HPI.RankValue and HPI.RankValue(st.p, st.card) or HPI.ScoreRaw(st.nums)
     st.rank, st.rk, st.of, st.rankLabel = rankWords(st.class, st.nums.spec, st.guid, v, not st.own and key or nil)
   end
   return st
@@ -808,6 +850,29 @@ local function create(win)
   f.rankIlvl = fs(f, "GameFontDisableSmall", "LEFT")
   f.rankIlvl:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -45)
 
+  f.medalBox = CreateFrame("Frame", nil, f)
+  f.medalBox:SetSize(64, 16)
+  f.medalBox:SetPoint("LEFT", f.rankMove, "RIGHT", 8, 0)
+  f.medalText = fs(f.medalBox, "GameFontHighlight", "LEFT")
+  f.medalText:SetPoint("LEFT", f.medalBox, "LEFT", 0, 0)
+  if HPI.Hoverable then HPI.Hoverable(f.medalBox, "Medals", function()
+    local out = {}
+    for _, e in ipairs(view.medals or {}) do out[#out + 1] = HPI.MedalText(e) end
+    out[#out + 1] = "Places 1 to 3 among the players you've seen, with at least " .. (HPI.REC_MIN_SEEN or 5) .. " in the group."
+    return out
+  end, nil, { hint = false, anchor = "ANCHOR_BOTTOMRIGHT" }) end
+  f.medalBox:Hide()
+
+  f.simBox = CreateFrame("Frame", nil, f)
+  f.simBox:SetSize(200, 14)
+  f.simBox:SetPoint("LEFT", f.rankIlvl, "RIGHT", 12, 0)
+  f.simText = fs(f.simBox, "GameFontHighlightSmall", "LEFT")
+  f.simText:SetPoint("LEFT", f.simBox, "LEFT", 0, 0)
+  if HPI.Hoverable then HPI.Hoverable(f.simBox, "Simulator check", function()
+    return view.sim and view.sim.tip or {}
+  end, nil, { hint = false, anchor = "ANCHOR_BOTTOMRIGHT" }) end
+  f.simBox:Hide()
+
   f.title = fs(f, "GameFontNormalLarge", "CENTER")
   f.title:SetPoint("TOP", f, "TOP", 40, -6)
   f.guild = fs(f, "GameFontHighlightSmall", "CENTER")
@@ -973,10 +1038,30 @@ local function create(win)
     b:SetSize(SH.OUTFIT_W, 20)
     f.outfitButtons[i] = b
   end
+
+  f.snapAll = snapButton(body, 1)
+  f.snapAll:SetSize(44, 20)
+  f.snapAll:ClearAllPoints()
+  f.snapAll:SetPoint("TOPLEFT", body, "TOPLEFT", SH.W - SH.LEFT_X - 44, SH.SNAP_Y)
+  f.snapAll:SetScript("OnClick", function()
+    HPI.SheetSetSnapsAll(not HPI.SheetSnapsAll())
+    if view.key then HPI.SheetOpen(view.key, 0, true) end
+  end)
+  f.snapAll:Hide()
   f.snapNote = fs(body, "GameFontDisableSmall", "LEFT")
   f.snapNote:SetPoint("LEFT", f.snapButtons[1], "RIGHT", 10, 0)
   f.snapNote:SetText("A snapshot is kept each week.")
   f.snapNote:Hide()
+
+
+  if HPI.UIChip then
+    f.armory = HPI.UIChip(body, "Armory", 56, 20, function() if HPI.ArmoryShow then HPI.ArmoryShow(view.name) end end)
+    f.armory:ClearAllPoints()
+    f.armory:SetPoint("TOPLEFT", body, "TOPLEFT", SH.W - SH.LEFT_X - 56, SH.SNAP_Y)
+    if HPI.Hoverable then HPI.Hoverable(f.armory, "Armory", { "This player's page on Blizzard's armory, to copy." }, nil,
+      { hint = false, anchor = "ANCHOR_TOP" }) end
+    f.armory:Hide()
+  end
   f:SetScript("OnHide", function() if GameTooltip then pcall(GameTooltip.Hide, GameTooltip) end end)
   f:Hide()
 end
@@ -1169,6 +1254,8 @@ function HPI.SheetRowTip(key, label, nums, class, spec)
     if plainNum(nums.raw) and plainNum(nums.bis) then
       lines[#lines + 1] = "Raw points " .. HPI.Thousands(nums.raw) .. ", the kit's " .. HPI.Thousands(nums.bis) .. "."
     end
+    local rawScore = nums.scoreRaw or nums.points
+    if plainNum(rawScore) and rawScore > 1000 then lines[#lines + 1] = "raw CS " .. HPI.Thousands(rawScore) end
     if nums.reading then lines[#lines + 1] = "Their gear is still loading." end
     return HPI.BRAND, lines
   elseif key == "ilvl" then return label, { "The average item level of what they wear." }
@@ -1237,6 +1324,19 @@ local function paintBadge(st)
     b = HPI.RankBadge and HPI.RankBadge(st.rk, st.of, st.rankLabel or HPI.SpecLabel(st.class, st.nums.spec), rki, move)
   end
   view.badge = b or false
+
+  view.medals = HPI.MedalsFor and HPI.MedalsFor(st.p or (HPI.OwnRecord and st.own and HPI.OwnRecord()) or nil, st.key) or {}
+
+  local simSpec = (type(st.p) == "table" and type(st.p.pts) == "table" and st.p.pts.spec) or (st.nums and st.nums.spec)
+  view.sim = HPI.SimView and HPI.SimView(st.class, simSpec, st.key) or nil
+  if f.simBox then
+    if view.sim then f.simText:SetText("|cff" .. view.sim.hex .. view.sim.text .. "|r"); f.simBox:Show()
+    else f.simText:SetText(""); f.simBox:Hide() end
+  end
+  if f.medalBox then
+    if view.medals[1] then f.medalText:SetText(HPI.MedalIcons(view.medals, 3, 16)); f.medalBox:Show()
+    else f.medalText:SetText(""); f.medalBox:Hide() end
+  end
   if b then
     f.rankMain:SetText(hex(b.main, GOLD))
     f.rankTop:SetText(hex(b.top, WHITE))
@@ -1537,7 +1637,7 @@ end
 
 local function render(st, pickIndex)
   view.id = view.id + 1
-  local buttons = HPI.SheetSnapButtons(st.list)
+  local buttons = HPI.SheetSnapButtons(st.list, st.own and { own = true, all = HPI.SheetSnapsAll() } or nil)
   local outfits = outfitsOf(st.key, type(st.cur) == "table" and st.cur.gear or nil)
   local maxSnaps = SH.SNAP_MAX - (#outfits > 0 and SH.OUTFIT_MAX or 0)
   while #buttons > maxSnaps do table.remove(buttons) end
@@ -1564,7 +1664,7 @@ local function render(st, pickIndex)
     ("<" .. st.guild .. ">")) or "")
   local lvl = plainNum(st.level) and ("Level " .. st.level .. " ") or ""
   sheet.sub:SetText(lvl .. HPI.ClassText(st.class))
-  sheet.spec:SetText(spec and (spec .. ((nums.guessed and ", guessed") or "")) or "")
+  sheet.spec:SetText(spec and (spec .. ((nums.set and " (set by you)") or (nums.guessed and ", guessed") or "")) or "")
   local now = HPI.Now()
   local when = ""
   if pick.outfit then when = (pick.outfit.kind or "Gear") .. " outfit"
@@ -1641,7 +1741,7 @@ local function render(st, pickIndex)
       else t, stored = d.snap and d.snap.t, d.snap and d.snap.level end
       local lv, how, dt = HPI.SheetLevelOf(HPI.db, st.key, t, stored)
       b.label:SetText(d.label .. HPI.SheetLevelTag(lv))
-      b.hoverTitle = d.index == 0 and "Gear now" or ("Gear on " .. tostring(d.label))
+      b.hoverTitle = d.title or (d.index == 0 and "Gear now" or ("Gear on " .. tostring(d.label)))
       b.tip = { b.hoverTitle, HPI.SheetLevelTip(lv, how, t, dt) }
       local on = d.index == pick.index
       if on then b.active:Show() else b.active:Hide() end
@@ -1668,8 +1768,23 @@ local function render(st, pickIndex)
       b:Show()
     else b:Hide() end
   end
+  if sheet.snapAll then
+    if st.own then
+      local all = HPI.SheetSnapsAll()
+      sheet.snapAll.index = nil
+      sheet.snapAll.label:SetText(all and "Best" or "All")
+      sheet.snapAll.tip = all and { "Best only", "Show Now, your newest gear in each other spec, and the days your gear was a new best in its spec." }
+        or { "All days", "Show every day's snapshot (one is kept each day you play)." }
+      sheet.snapAll:Show()
+    else sheet.snapAll:Hide() end
+  end
+  view.name = st.name
+  if sheet.armory then
+    if not st.own and HPI.ArmoryURL and HPI.ArmoryURL(st.name) then sheet.armory:Show() else sheet.armory:Hide() end
+  end
   if #buttons <= 1 and #outfits == 0 then
-    sheet.snapNote:SetText(st.own and "A snapshot is kept each day you play." or "A snapshot is kept each week.")
+    sheet.snapNote:SetText(st.own and (HPI.SheetSnapsAll() and "A snapshot is kept each day you play." or
+      "Your best gear in each spec shows here.") or "A snapshot is kept each week.")
     sheet.snapNote:Show()
   else sheet.snapNote:Hide() end
   paintStrips(st, drop)
@@ -1683,6 +1798,7 @@ end
 
 function HPI.SheetOpen(key, snapIndex, keepPlace, inner, passing)
   if not HPI.db or type(key) ~= "string" then return false end
+  if not refreshing and HPI.HubAsk then HPI.HubAsk(key, true) end
   local st = nowState(key)
   if not st then return false end
   local win = HPI.WindowEnsure and HPI.WindowEnsure()
@@ -1712,6 +1828,8 @@ function HPI.SheetOpen(key, snapIndex, keepPlace, inner, passing)
 end
 
 
+
+function HPI.SheetShownName() return sheet and sheet.IsShown and sheet:IsShown() and view.name or nil end
 function HPI.SheetFold()
   if sheet then sheet:Hide() end
   if HPI.WindowLayout then HPI.WindowLayout() end

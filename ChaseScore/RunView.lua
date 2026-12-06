@@ -355,10 +355,22 @@ local function paintList(pg, runs)
   end
 end
 
+
+local function perfCell(fc, key, role)
+  if not fc or not HPI.FCScore or type(key) ~= "string" then return "" end
+  local ok, sc = pcall(HPI.FCScore, HPI.db, key, role)
+  if not ok or type(sc) ~= "table" then return "" end
+  for _, r in ipairs(sc.wings or {}) do
+    if r.w == fc.w then return HPI.FCColoured(r.pct) .. " " .. HPI.FCColoured(r.ipct) end
+  end
+  return ""
+end
+
 local function paintRun(pg, run)
   local P = HPI.RunsPage(HPI.db, run, S.pull)
   pg.title:SetText(P.title or "")
-  pg.sub:SetText(P.sub or "")
+  local fc = HPI.FCForRun and HPI.FCForRun(HPI.db, run.id) or nil
+  pg.sub:SetText((P.sub or "") .. (fc and ("  |cff9fd0ffFull clear: " .. (HPI.FCWingName(fc.w) or fc.w) .. "|r") or ""))
   HPI.UIPicked(pg.whole, S.pull == nil)
   local n = #P.pulls
   HPI.UIShowIf(pg.prevPull, n > 0 and S.pull ~= nil)

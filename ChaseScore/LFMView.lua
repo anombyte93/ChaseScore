@@ -33,7 +33,7 @@ function V.RowText(r)
   local summary = "Not seen"
   if r.seen then
     local pct = type(c.x) == "number" and type(c.y) == "number" and c.y > 0 and math.floor(c.x*100/c.y) or nil
-    summary = "Seen | ChaseScore " .. tostring(c.points or "?") .. " | ilvl " ..
+    summary = "Seen | ChaseScore " .. tostring(HPI.CapScore(HPI.ScoreRaw(c)) or "?") .. " | ilvl " ..
       (type(c.ilvl) == "number" and string.format("%.1f", c.ilvl) or "?") .. " | enchanted " ..
       (pct and (pct .. "%") or "?") .. " | " .. tostring(c.spec or "spec unknown") .. " | " .. age(r.lastSeen) ..
       (r.shared and " | shared" or "") .. (c.partial and " | partial read" or "")
@@ -54,9 +54,58 @@ V.events = events
 pcall(events.RegisterEvent, events, "GROUP_ROSTER_UPDATE")
 pcall(events.RegisterEvent, events, "ADDON_LOADED")
 pcall(events.RegisterEvent, events, "PLAYER_LOGIN")
+
+
+
+
+local function findBack(frame, depth)
+  if depth > 3 or type(frame) ~= "table" or type(frame.GetChildren) ~= "function" then return nil end
+  local kids = { pcall(frame.GetChildren, frame) }
+  if not kids[1] then return nil end
+  for i = 2, #kids do
+    local k = kids[i]
+    local ok, t = pcall(function() return k.GetText and k:GetText() end)
+    if ok and t == (BACK or "Back") and k ~= V.parentButton then return k end
+  end
+  for i = 2, #kids do local b = findBack(kids[i], depth + 1); if b then return b end end
+end
+function V.PlaceParentButton()
+  local b, p = V.parentButton, LFGParentFrame
+  if not b or not p then return end
+  local back = findBack(p, 1)
+  pcall(b.ClearAllPoints, b)
+  if back then pcall(b.SetPoint, b, "LEFT", back, "RIGHT", 8, 0)
+  else pcall(b.SetPoint, b, "BOTTOM", p, "BOTTOM", 0, 30) end
+  V.parentAnchor = back and "back" or "bottom"
+end
+V.ACTIVITY_PICKER = false
+
+V.BUTTON_TIP = { "ChaseScore: Looking For More",
+  "It fills when the group finder is open: the groups it lists are screened here against your filters." }
+local function buttonTip(b)
+  if not b or type(b.SetScript) ~= "function" then return end
+  b:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:ClearLines()
+    GameTooltip:AddLine(V.BUTTON_TIP[1], 1, 0.82, 0)
+    GameTooltip:AddLine(V.BUTTON_TIP[2], 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+end
 local function attach()
-  if V.browseButton or not LFGBrowseFrame then return end
-  V.browseButton = button(LFGBrowseFrame, "ChaseScore", 12, -6, 110, function() M.Open() end)
+  if not V.browseButton and LFGBrowseFrame then
+    V.browseButton = button(LFGBrowseFrame, "ChaseScore", 12, -6, 110, function() M.Open() end)
+    buttonTip(V.browseButton)
+  end
+  if not V.parentButton and LFGParentFrame and type(LFGParentFrame) == "table" then
+    V.parentButton = button(LFGParentFrame, "ChaseScore", 0, 0, 110, function() M.Open() end)
+    buttonTip(V.parentButton)
+    V.PlaceParentButton()
+    if type(LFGParentFrame.HookScript) == "function" then
+      pcall(LFGParentFrame.HookScript, LFGParentFrame, "OnShow", function() V.PlaceParentButton() end)
+    end
+  end
 end
 local function tip(row)
   if not GameTooltip or not row.data then return end
@@ -134,6 +183,9 @@ local function build()
   label(f, "ChaseScore - Looking for more", 16,-12,600,true)
   button(f,"Close",914,-8,70,function() M.Close() end)
   V.activityButton = button(f,"Activity",16,-38,420,function() shown(V.activityMenu,not V.activityMenu:IsShown()); activityPaint() end)
+
+
+  if not V.ACTIVITY_PICKER then V.activityButton:Hide() end
   button(f,"Refresh",448,-38,100,function() M.Refresh() end)
   V.status = label(f,"",560,-43,416)
   label(f,"Filters (0 = off; no roles/classes selected = all). Changes save immediately; Enter applies a number.",16,-70,950)
@@ -161,9 +213,11 @@ local function build()
     local r = CreateFrame("Button",nil,f)
     r:SetSize(964,41); r:SetPoint("TOPLEFT",f,"TOPLEFT",16,y)
     local bg = r:CreateTexture(nil,"BACKGROUND"); bg:SetAllPoints(r); bg:SetColorTexture(1,1,1,i%2==0 and 0.035 or 0.015)
-    r.summary = label(r,"",4,-3,850)
+    r.summary = label(r,"",4,-3,780)
     r.summary:SetHeight(15); r.summary:SetWordWrap(false)
-    r.detail = label(r,"",4,-20,850); r.detail:SetHeight(15); r.detail:SetWordWrap(false)
+    r.detail = label(r,"",4,-20,780); r.detail:SetHeight(15); r.detail:SetWordWrap(false)
+
+    r.armory = button(r,"Armory",790,-9,74,function() if r.data and HPI.ArmoryShow then HPI.ArmoryShow(r.data.name) end end)
     r.invite = button(r,"Invite",870,-9,86,function() if r.data then M.Invite(r.data.name) end end)
     r:SetScript("OnEnter",tip); r:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     V.rows[i] = r
@@ -220,6 +274,7 @@ function V.Paint()
   V.resultCount:SetText(#rows .. " listings")
   for i,r in ipairs(V.rows) do
     local data=rows[V.offset+i]; r.data=data; shown(r,data~=nil)
+      if r.armory then shown(r.armory, data~=nil and HPI.ArmoryURL~=nil and HPI.ArmoryURL(data.name)~=nil) end
     if data then
       local h=data.verdict=="pass" and "40c040" or data.verdict=="fail" and "ff6060" or GREY
       r.summary:SetText(colour(V.RowText(data),h))
@@ -252,8 +307,17 @@ function V.Show()
   for _,event in ipairs(SEARCH_EVENTS) do pcall(events.RegisterEvent,events,event) end
   f:Show(); V.Paint(); attach()
 end
-events:SetScript("OnEvent",function(_,event)
-  if event=="ADDON_LOADED" or event=="PLAYER_LOGIN" then attach() else M.Event(event) end
+pcall(events.RegisterEvent, events, "ADDON_ACTION_BLOCKED")
+pcall(events.RegisterEvent, events, "ADDON_ACTION_FORBIDDEN")
+events:SetScript("OnEvent",function(_,event,a1)
+  if event=="ADDON_LOADED" or event=="PLAYER_LOGIN" then attach()
+  elseif event=="ADDON_ACTION_BLOCKED" or event=="ADDON_ACTION_FORBIDDEN" then
+    if a1=="ChaseScore" and M.ProbeBlocked then M.ProbeBlocked() end
+  else M.Event(event) end
 end)
 attach()
-if HPI.SlashAdd then HPI.SlashAdd("lfm",function() M.Open() end,"/cs lfm - Looking for more: list, seen players, filters and screening") end
+
+
+if HPI.SlashAdd then HPI.SlashAdd("lfm",function(rest)
+  if type(rest) == "string" and rest:lower():match("^%s*probe%s*$") then M.Probe() else M.Open() end
+end,"/cs lfm - Looking for more: list, seen players, filters and screening") end

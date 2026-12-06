@@ -37,7 +37,9 @@ function HPI.ToastInit() return make() ~= nil end
 
 function HPI.Toast(text)
   if type(text) ~= "string" or text == "" then return false end
-  if HPI.Light and HPI.Light() then return false end
+
+
+  if HPI.Light and HPI.Light() and not (HPI.LightPopups and HPI.LightPopups()) then return false end
   local f = make()
   if not f then return false end
   local font, size, flags = fontOf()

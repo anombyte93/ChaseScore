@@ -391,17 +391,32 @@ function HPI.GearSeenModel(key, opts)
         partial = partial or wearPartial
       end
 
-      S.up = {}
+      S.up, S.gains = {}, {}
       if w and S.best then
+        local joined = is2H(wi[16]) or is2H(S.best[16])
+        local function value(it, slot)
+          if not it then return 0 end
+          local ok, st = pcall(HPI.ItemStatsFor, it, slot, reader, ec)
+          return ok and type(st) == "table" and HPI.StatPointsRaw(st, w) or nil
+        end
+        local bis = HPI.BisRaw and HPI.BisRaw(rec.class, sp)
         for slot, b in pairs(S.best) do
-          local cur = wi[slot]
-          if not cur or tonumber(cur.id) ~= tonumber(b.id) or n0(cur.ench) ~= n0(b.ench) then
-            local okb, sb = pcall(HPI.ItemStatsFor, b, slot, reader, ec)
-            local okc, sc = pcall(HPI.ItemStatsFor, cur, slot, reader, ec)
-            local readable = okb and type(sb) == "table" and (not cur or (okc and type(sc) == "table"))
-            local gain = readable and (HPI.StatPointsRaw(sb, w) - (cur and HPI.StatPointsRaw(sc, w) or 0)) or 0
-            local bis = HPI.BisRaw and HPI.BisRaw(rec.class, sp)
-            if gain > 1e-6 then S.up[#S.up + 1] = { slot = slot, from = cur, to = b, gain = bis and gain / bis * 1000 or gain } end
+          if not (joined and slot == 17) then
+            local cur = wi[slot]
+            local changed = not cur or tonumber(cur.id) ~= tonumber(b.id) or n0(cur.ench) ~= n0(b.ench)
+            if changed or (joined and slot == 16) then
+              local bv, cv = value(b, slot), value(cur, slot)
+              if joined and slot == 16 then
+                local bo, co = value(S.best[17], 17), value(wi[17], 17)
+                bv = bv and bo and bv + bo or nil
+                cv = cv and co and cv + co or nil
+              end
+              if bv and cv then
+                local gain = (bv - cv) * (bis and 1000 / bis or 1)
+                S.gains[slot] = gain
+                if gain > 1e-6 then S.up[#S.up + 1] = { slot = slot, from = cur, to = b, gain = gain } end
+              end
+            end
           end
         end
         table.sort(S.up, function(a, b) return a.gain > b.gain end)
@@ -536,7 +551,8 @@ function HPI.GearSeenLines(m, tab)
 
   local function rs(v)
     if not v then return "?" end
-    local t = HPI.Thousands(v)
+    local pts = HPI.CapScore(v)
+    local t = HPI.Thousands(pts)
     if HPI.RatScoreHexFor then
       local ok, h, pct = pcall(HPI.RatScoreHexFor, v, m.class, tab)
       if ok and type(h) == "string" and pct then return "|cff" .. h:sub(-6) .. t .. "|r" end
@@ -565,12 +581,13 @@ function HPI.GearSeenLines(m, tab)
     "", "", hx(GOLD, "Gain") } }
   local gain = {}
   for _, u in ipairs(S.up or {}) do gain[u.slot] = u.gain end
+  for slot, v in pairs(S.gains or {}) do gain[slot] = v end
   for _, slot in ipairs(HPI.Rules.READ_SLOTS) do
     local a, b = S.wear and S.wear[slot], S.best and S.best[slot]
     if a or b then
       local same = a and b and tonumber(a.id) == tonumber(b.id)
       L[#L + 1] = { kind = "row", cells = { SN[slot] or tostring(slot), S.wear and itemName(a) or hx(GREY, "-"),
-        same and hx(GREY, "same") or itemName(b), "", "", gain[slot] and hx(GREEN, "+" .. math.floor(gain[slot] + 0.5)) or "" },
+        same and hx(GREY, "same") or itemName(b), "", "", gain[slot] and hx(gain[slot] < 0 and RED or GREEN, string.format("%+d", math.floor(gain[slot] + 0.5))) or "" },
         links = { [2] = S.wear and linkOf(a) or nil, [3] = not same and linkOf(b) or nil } }
     end
   end
@@ -822,6 +839,7 @@ gearPaint = function(p)
   end
   for _, rows in pairs(bySlot) do table.sort(rows, function(a, b) return n0(a.t) > n0(b.t) end) end
   for _, u in ipairs(S and S.up or {}) do gain[u.slot] = u.gain end
+  for slot, v in pairs(S and S.gains or {}) do gain[slot] = v end
   for slot, b in pairs(p.gearSlots) do
     local info = (HPI.SHEET or {}).SLOTS or {}
     local name = info[slot] and info[slot][3] or tostring(slot)
@@ -842,9 +860,11 @@ gearPaint = function(p)
     elseif S then
       local best = S.best and S.best[slot]
       if best and (not it or tonumber(it.id) ~= tonumber(best.id) or n0(it.ench) ~= n0(best.ench)) then
-        local extra = "Best owned" .. (gain[slot] and (" ^ +" .. math.floor(gain[slot] + 0.5) .. " " .. HPI.BRAND) or "")
+        local g = gain[slot]
+        local text = g and string.format("%+d", math.floor(g + 0.5)) or nil
+        local extra = "Best owned" .. (text and (": " .. text .. " " .. HPI.BRAND) or "")
         setIcon(b.best, best, metaFor(m, best), nil, extra, p)
-        b.label:SetText(hx(GREEN, "^" .. (gain[slot] and (" +" .. math.floor(gain[slot] + 0.5)) or " best")))
+        b.label:SetText(hx(g and g < 0 and RED or GREEN, text or "best"))
       end
 
     end

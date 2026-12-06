@@ -27,6 +27,7 @@
 
 
 
+
 local ADDON, HPI = ...
 
 local badge
@@ -73,7 +74,7 @@ HPI.PORTRAIT_WORDS = {
   badgeIlvl = { "Item level when I hover the number", "Hovering the number also shows their average item level.",
     "\"Item level 59.6\" under the " .. HPI.BRAND .. ".", "The hover leaves item level out." },
   portraitRank = { "Rank art round the portrait", "Dresses the portrait by their place in their class and spec.",
-    "First: a gold dragon. Top 1%: a pink dragon. Top 5%: orange. Then a thin ring in their colour: purple, blue, " ..
+    "First: a white platinum dragon. Top 1%: a pink dragon. Top 5%: orange. Then a thin ring in their colour: purple, blue, " ..
       "green. The bottom quarter: nothing.",
     "The portrait stays as the game draws it." },
   portraitTitles = { "Record badges", "Small round badges over the portrait, one per record they hold.",
@@ -160,8 +161,11 @@ function HPI.PortraitRingTier(rank, n, guid)
   return bandOf(p)[3]
 end
 
-HPI.PORTRAIT_TIER_TINT = { gold = { 1, 0.86, 0.45 }, pink = { 0.95, 0.5, 0.75 }, orange = { 1, 0.6, 0.2 } }
-HPI.PORTRAIT_TIER_HEX = { gold = "ffd36a", pink = "e268a8", orange = "ff8000", purple = "a335ee", blue = "0070ff",
+
+
+
+HPI.PORTRAIT_TIER_TINT = { gold = { 0.95, 0.97, 1 }, pink = { 0.95, 0.5, 0.75 }, orange = { 1, 0.6, 0.2 } }
+HPI.PORTRAIT_TIER_HEX = { gold = "e8ecf2", pink = "e268a8", orange = "ff8000", purple = "a335ee", blue = "0070ff",
   green = "1eff00" }
 
 
@@ -170,6 +174,14 @@ HPI.PORTRAIT_RING = "Interface\\AddOns\\ChaseScore\\Media\\PIN20Ring"
 
 
 local ilv = { gen = -1, players = nil, t = nil, by = nil }
+
+
+local function sortDesc(a)
+  table.sort(a)
+  local i, j = 1, #a
+  while i < j do a[i], a[j] = a[j], a[i]; i, j = i + 1, j - 1 end
+end
+HPI.SortNumbersDesc = sortDesc
 local function countAbove(arr, v)
   local lo, hi = 1, #arr + 1
   while lo < hi do
@@ -196,7 +208,7 @@ function HPI.PortraitIlvlRank(class, spec, ilvl, canCompute, now)
         a[#a + 1] = c.ilvl
       end
     end
-    for _, a in pairs(by) do table.sort(a, function(x, y) return x > y end) end
+    for _, a in pairs(by) do sortDesc(a) end
     ilv.by, ilv.players, ilv.gen, ilv.t = by, players, HPI.PLATE_CARDS_GEN or 0, now
   end
   local arr = ilv.by and ilv.by[class .. ":" .. spec]
@@ -362,6 +374,7 @@ end
 local KIND_ORDER = { points = 1, ilvl = 2, stat = 3 }
 local function currentTitles(records, key, guid)
   local out = {}
+  if HPI.RankIdEligible and (not HPI.RankIdEligible(key) or not HPI.RankIdEligible(guid)) then return out end
   if type(records) ~= "table" then return out end
   local MIN = HPI.REC_MIN_SEEN or 5
   local idx = HPI.RecIdx
@@ -560,13 +573,13 @@ local function valuesFor(kind, class, x, lo, hi)
       local v
       if kind == "stat" then v = statOf(c, x)
       elseif not c.guessed and c.spec == x then
-        if kind == "points" then v = HPI.RankValue and HPI.RankValue(p, c) or c.points
+        if kind == "points" then v = HPI.RankValue and HPI.RankValue(p, c) or HPI.ScoreRaw(c)
         elseif not c.ilvlPartial then v = c.ilvl end
       end
       if num(v) and v > 0 then vals[#vals + 1] = v end
     end
   end
-  table.sort(vals, function(a, b) return a > b end)
+  sortDesc(vals)
   cmpCache.by[k] = vals
   return vals
 end
@@ -592,6 +605,7 @@ end
 local PCT_STAT = { CRIT = true, HIT = true }
 local function valueText(kind, x, v)
   if not num(v) then return "?" end
+  if kind == "points" then v = HPI.CapScore(v) end
   if kind == "ilvl" then return HPI.IlvlText and HPI.IlvlText(v) or string.format("%.1f", v) end
   if kind == "stat" and PCT_STAT[x] then return HPI.PctText and HPI.PctText(v) or (tostring(v) .. "%") end
   return HPI.Thousands and HPI.Thousands(v) or tostring(v)
@@ -663,13 +677,13 @@ function HPI.PortraitModel(p, key, guid, opts)
     card = ok and c or nil
   end
   if type(card) == "table" and num(card.points) and not card.partial then
-    m.known, m.rs, m.card = true, card.points, card
+    m.known, m.rs, m.card = true, HPI.CapScore(card.points), card
     m.class, m.spec = card.class, card.spec
     if not card.guessed and HPI.RankForCard then
       local ok, r, n = pcall(HPI.RankForCard, card, guid, (not opts.self) and p or nil, key)
       if ok and num(r) and num(n) then m.rank, m.n = r, n end
     end
-    m.rsHex = HPI.PortraitPctHex(m.rank, m.n, card.points, guid) or "ffffff"
+    m.rsHex = HPI.PortraitPctHex(m.rank, m.n, HPI.ScoreRaw(card), guid) or "ffffff"
     if num(card.ilvl) then
       m.ilvl = card.ilvl
       m.ilvlText = (card.ilvlPartial and "~" or "") .. (HPI.IlvlText and HPI.IlvlText(card.ilvl) or tostring(card.ilvl))
@@ -742,12 +756,12 @@ end
 
 function HPI.PortraitRankCompareRow(m)
   if type(m) ~= "table" or not m.known or not m.card or m.card.guessed then return nil end
-  local c = HPI.RecordCompare("points", m.class, m.spec, m.rs, m.level)
+  local c = HPI.RecordCompare("points", m.class, m.spec, HPI.ScoreRaw(m.card), m.level)
   if not c then return nil end
   local who = inBracket(c, specWord(m.class, m.spec))
   if c.few then return { text = "Few " .. who .. "s seen yet (" .. c.n .. ")", hex = DIM } end
-  return { text = "Average " .. who .. " " .. HPI.Thousands(c.avg) .. ", median " ..
-    HPI.Thousands(c.median) .. " (" .. signedPct(c.pct) .. ")", hex = "d9d9d9" }
+  return { text = "Average " .. who .. " " .. HPI.Thousands(HPI.CapScore(c.avg)) .. ", median " ..
+    HPI.Thousands(HPI.CapScore(c.median)) .. " (" .. signedPct(c.pct) .. ")", hex = "d9d9d9" }
 end
 
 
@@ -843,6 +857,26 @@ local function portraitRadius(portrait)
   return 32
 end
 
+
+
+
+
+
+
+
+
+
+local function hoverLines(self)
+  if type(self.lines) ~= "table" and type(self.linesFrom) == "table" then
+    local src = self.linesFrom
+    self.linesFrom = nil
+    local ok, lines = pcall(src[1], src[2], src[3])
+    self.lines = ok and type(lines) == "table" and lines or nil
+  end
+  return type(self.lines) == "table" and self.lines or nil
+end
+HPI.PortraitHoverLines = hoverLines
+
 local function makeBadgeButton(parent)
   local s = HPI.BADGE_SIZE
   local b = CreateFrame("Button", nil, parent)
@@ -869,7 +903,7 @@ local function makeBadgeButton(parent)
   b.label:SetPoint("CENTER", b, "CENTER", 0, 0)
   b.label:Hide()
   b:SetScript("OnEnter", function(self)
-    if not self.lines or not GameTooltip then return end
+    if not hoverLines(self) or not GameTooltip then return end
     pcall(GameTooltip.SetOwner, GameTooltip, self, "ANCHOR_RIGHT")
     pcall(GameTooltip.ClearLines, GameTooltip)
     for _, l in ipairs(self.lines) do
@@ -918,7 +952,7 @@ local function paintBadge(b, d)
   if d.crown and not d.former then b.crown:Show() else b.crown:Hide() end
   b.icon:Show()
   b.label:Hide()
-  b.lines = HPI.BadgeLines(d)
+  b.lines, b.linesFrom = nil, { HPI.BadgeLines, d }
 end
 
 local function deco(which)
@@ -974,7 +1008,7 @@ local function paintArt(which, d, frame, portrait, m, st)
     d.mirror = which == "player"
     if d.mirror then d.dragon:SetTexCoord(1, 0, 0, 1) else d.dragon:SetTexCoord(0, 1, 0, 1) end
     local tint = HPI.PORTRAIT_TIER_TINT[tier]
-    pcall(d.dragon.SetDesaturated, d.dragon, tier ~= "gold")
+    pcall(d.dragon.SetDesaturated, d.dragon, true)
     pcall(d.dragon.SetVertexColor, d.dragon, tint[1], tint[2], tint[3], 1)
     d.dragon:Show()
   else
@@ -1029,6 +1063,7 @@ local function paintBadges(which, d, frame, portrait, m, st)
     pcall(mb.ring.SetVertexColor, mb.ring, 0.8, 0.8, 0.85)
     mb.label:SetText("+" .. rest)
     mb.label:Show()
+    mb.linesFrom = nil
     mb.lines = {}
     for i = #lay.badges + 1, #list do
       local bd = list[i]
@@ -1057,7 +1092,7 @@ local function makeNumber(parent)
 
 
     if self.isSelf ~= true and HPI.ShowInfo then pcall(HPI.ShowInfo, self, "target", 3, "badge"); return end
-    if not self.lines or not GameTooltip then return end
+    if not hoverLines(self) or not GameTooltip then return end
     pcall(GameTooltip.SetOwner, GameTooltip, self, "ANCHOR_RIGHT")
     pcall(GameTooltip.ClearLines, GameTooltip)
     for _, l in ipairs(self.lines) do
@@ -1084,7 +1119,7 @@ local function paintNumber(nb, which, frame, portrait, m, st)
   nb.letter:SetText(m.numText)
   local r, g, b = HPI.RGB(m.numHex or GREY)
   nb.letter:SetTextColor(r, g, b)
-  nb.lines = HPI.PortraitNumberLines(m, st)
+  nb.lines, nb.linesFrom = nil, { HPI.PortraitNumberLines, m, st }
   local lay = HPI.PortraitLayout("above", 0, portraitRadius(portrait), which == "player", st.badgeX or 0, st.badgeY or 0)
   nb:ClearAllPoints()
   nb:SetPoint("CENTER", portrait, "CENTER", lay.number.x, lay.number.y)
@@ -1135,6 +1170,7 @@ function HPI.CreateBadge()
   cdAnchor:SetSize(20, 20)
   badge = makeNumber(UIParent)
   HPI.AnchorBadge()
+  if HPI.PortraitFadeHooks then pcall(HPI.PortraitFadeHooks) end
   evFrame = CreateFrame("Frame")
   HPI.PerfFrame(evFrame, "TargetBadge")
   evFrame:SetScript("OnEvent", function(_, event)
@@ -1157,6 +1193,56 @@ local function ownModel()
   return HPI.PortraitModel(nil, key, HPI.PlayerGUID and HPI.PlayerGUID() or nil, { card = card, self = true })
 end
 
+
+
+
+
+local fadeHooked, fadeLast = {}, {}
+local function fadeHost(which)
+  local f = rawget(_G, which == "player" and "PlayerFrame" or "TargetFrame")
+  return type(f) == "table" and f or nil
+end
+local function hostAlpha(which)
+  local f = fadeHost(which)
+  if not f or type(f.GetAlpha) ~= "function" then return 1 end
+  local ok, a = pcall(f.GetAlpha, f)
+  a = ok and HPI.Plain(a, "number") or nil
+  if not a then return 1 end
+  return math.max(0, math.min(1, a))
+end
+function HPI.PortraitFollowAlpha(which, fromHook)
+  local a = hostAlpha(which)
+
+  if fromHook and fadeLast[which] == a then return a end
+  fadeLast[which] = a
+  local d = decos[which]
+  local set = function(p) if type(p) == "table" and p.SetAlpha then pcall(p.SetAlpha, p, a) end end
+  if d then
+    for _, b in ipairs(d.badges) do set(b) end
+    set(d.more); set(d.number)
+  end
+  if which == "target" then
+    set(badge)
+    local row = HPI.CdTargetRow and HPI.CdTargetRow() or nil
+    set(type(row) == "table" and row.frame or nil)
+  end
+  return a
+end
+local function hookFade(which)
+  if fadeHooked[which] then return end
+  local f = fadeHost(which)
+  if not f or type(f.SetAlpha) ~= "function" or type(hooksecurefunc) ~= "function" then return end
+  if pcall(hooksecurefunc, f, "SetAlpha", function() pcall(HPI.PortraitFollowAlpha, which, true) end) then
+    fadeHooked[which] = true
+  end
+end
+
+
+function HPI.PortraitFadeHooks()
+  hookFade("player"); hookFade("target")
+  pcall(HPI.PortraitFollowAlpha, "player"); pcall(HPI.PortraitFollowAlpha, "target")
+end
+
 local function dress(which, frame, portraitName, m, nb, guid, key, isSelf)
   local st = settings()
   local portrait = portraitOf(frame, portraitName)
@@ -1165,6 +1251,8 @@ local function dress(which, frame, portraitName, m, nb, guid, key, isSelf)
   paintArt(which, d, frame, portrait, m, st)
   paintBadges(which, d, frame, portrait, m, st)
   if nb then paintNumber(nb, which, frame, portrait, m, st) end
+  hookFade(which)
+  pcall(HPI.PortraitFollowAlpha, which)
 end
 
 function HPI.UpdateSelfCrest()

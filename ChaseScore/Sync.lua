@@ -38,6 +38,10 @@
 
 
 
+
+
+
+
 local ADDON, HPI = ...
 
 local S = {}
@@ -48,7 +52,11 @@ S.MAX_MSG, S.CHUNK, S.MAX_CHUNKS = 255, 238, 16
 S.SEND_EVERY, S.BURST, S.PER_MIN, S.QUEUE_CAP = 1.2, 4, 30, 600
 S.CHUNK_TTL, S.MAX_ASM, S.MAX_ASM_SENDER = 30, 64, 4
 S.FUTURE, S.OLDEST, S.FRESH_DAYS = 600, 90 * 86400, 30 * 86400
-S.APPLY_PER_SEC, S.APPLY_CAP, S.LOAD_TRIES, S.LOAD_GAP = 5, 300, 6, 2
+S.APPLY_PER_SEC, S.APPLY_CAP, S.LOAD_TRIES, S.LOAD_GAP = 5, 300, 12, 2
+
+
+
+S.LOAD_GAP_MAX = 30
 
 
 S.APPLY_PER_TICK = 1
@@ -131,7 +139,8 @@ S.TalText = talText
 
 
 function S.EncodeRow(r)
-  return table.concat({ r.self and "s" or "", tostring(r.key or ""), tostring(r.class or ""), tostring(r.race or ""),
+  local flags = S.ProvenanceFlags and S.ProvenanceFlags(r) or (r.self and "s" or "")
+  return table.concat({ flags, tostring(r.key or ""), tostring(r.class or ""), tostring(r.race or ""),
     r.sex and tostring(r.sex) or "", tostring(r.level or ""), tostring(r.t or ""), talText(r.tal), tostring(r.gear or "") },
     "|")
 end
@@ -142,7 +151,11 @@ function S.DecodeRow(payload, now, decode)
   local f = split(payload, "|")
   if #f ~= 9 then return nil, "fields" end
   local flags, key, class, race, sex, level, t, tal, gear = f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9]
-  if flags ~= "" and flags ~= "s" then return nil, "flags" end
+  local provenance, hops, originProvenance
+  if flags ~= "" and flags ~= "s" then
+    if S.ReadProvenance then provenance, hops, originProvenance = S.ReadProvenance(flags) end
+    if not provenance then return nil, "flags" end
+  end
   if not S.ValidKey(key) then return nil, "key" end
   if not S.CLASSES[class] then return nil, "class" end
   if race ~= "" and not (string.match(race, "^%a+$") and #race <= 20) then return nil, "race" end
@@ -175,6 +188,7 @@ function S.DecodeRow(payload, now, decode)
   end
   if n < 1 or n > 19 then return nil, "gear" end
   return { self = flags == "s", key = key, class = class, race = race ~= "" and race or nil,
+    provenance = provenance, hops = hops, originProvenance = originProvenance,
     sex = sex ~= "" and tonumber(sex) or nil, level = lv, t = tm, tal = talents, gear = gear, slots = slots }
 end
 
@@ -184,9 +198,16 @@ function S.RowOf(key, p, gearCode)
   local ok, gear = pcall(gearCode, p.inspect)
   if not ok or type(gear) ~= "string" or gear == "" then return nil end
   local level = p.inspect.level or p.level
+  local hops = p.hops
+  if p.provenance and p.src ~= nil then
+    hops = (hops or 0) + 1
+    if hops > 2 or (p.provenance == 'reported' and hops > 1) then return nil end
+  end
   return { self = false, key = key, class = p.class, race = p.race, sex = (p.sex == 2 or p.sex == 3) and p.sex or nil,
     level = level, t = math.floor(p.inspect.t), tal = p.inspect.talents, gear = gear,
-    guild = S.ValidGuild(p.guild) and p.guild or nil, seen = S.SeenOf(p) }
+    guild = S.ValidGuild(p.guild) and p.guild or nil, seen = S.SeenOf(p),
+    provenance = p.src ~= nil and p.provenance or nil, hops = hops,
+    originProvenance = p.originProvenance }
 end
 
 
@@ -363,6 +384,13 @@ end
 function S.BudgetTake(b, now)
   b.tokens = b.tokens - 1
   b.times[#b.times + 1] = now
+  if b.persist and b.epochNow then
+    local epoch, keep = b.epochNow(), {}
+    for _, t in ipairs(b.persist.times or {}) do if epoch - t < 61 then keep[#keep + 1] = t end end
+    keep[#keep + 1] = epoch
+    while #keep > S.PER_MIN do table.remove(keep, 1) end
+    b.persist.times = keep
+  end
 end
 
 
@@ -378,6 +406,9 @@ function S.New(env)
 end
 
 local function clock(st) return st.env.clock() end
+local function received(st, channel, kind, reason)
+  if st.env.probeRecv then st.env.probeRecv(channel, kind, reason) end
+end
 
 local function newId(st)
   st.nextId = (st.nextId + 1) % 46656
@@ -394,21 +425,26 @@ local function rowDiscarded(st, item)
   if item.row and st.env.rowDiscarded then pcall(st.env.rowDiscarded, item.key, item.t, item.channel) end
 end
 local function dropOldest(st)
-  local at = 1
+  local at
 
   for i, it in ipairs(st.q) do
-    if it.i == 1 and not it.live then at = i; break end
+    if it.i == 1 and not it.sending then
+      at = at or i
+      if not it.live then at = i; break end
+    end
   end
+  if not at then return false end
   local item = table.remove(st.q, at)
   if item then
     st.qn = st.qn - (#item.msgs - item.i + 1)
     st.stats.dropped = st.stats.dropped + 1
     rowDiscarded(st, item)
   end
+  return true
 end
 
 local function frontAt(st, live)
-  local at = st.q[1] and st.q[1].i > 1 and 2 or 1
+  local at = st.q[1] and (st.q[1].i > 1 or st.q[1].sending) and 2 or 1
   if live then
     while st.q[at] and not st.q[at].row do at = at + 1 end
   end
@@ -418,7 +454,7 @@ local function enqueue(st, item, front)
 
   if front then table.insert(st.q, frontAt(st, item.live), item) else st.q[#st.q + 1] = item end
   st.qn = st.qn + #item.msgs
-  while st.qn > S.QUEUE_CAP and #st.q > 1 do dropOldest(st) end
+  while st.qn > S.QUEUE_CAP and #st.q > 1 do if not dropOldest(st) then break end end
 end
 
 
@@ -428,6 +464,7 @@ local function bnOpen(st, ch)
   return friendsOn(st) and e ~= nil and e.heard ~= nil
 end
 local function routeOpen(st, ch)
+  if st.env.routeOpen and st.env.routeOpen(ch) then return true end
   if S.CHANNELS[ch] then return true end
   return S.IsBN(ch) and bnOpen(st, ch)
 end
@@ -472,6 +509,11 @@ end
 function S.QueueRow(st, row, channel, noSeen, live)
   if not routeOpen(st, channel) then return false end
 
+  if channel == "GUILD" and st.env.guildDead and st.env.guildDead() and not (st.env.guildTry and st.env.guildTry()) then
+    if st.env.probeGuildSkip then st.env.probeGuildSkip() end
+    return false
+  end
+
 
   for i = #st.q, 1, -1 do
     local it = st.q[i]
@@ -479,13 +521,13 @@ function S.QueueRow(st, row, channel, noSeen, live)
       if it.t >= row.t then
         if live then
           it.live = true
-          if it.i == 1 then
+          if it.i == 1 and not it.sending then
             table.remove(st.q, i)
             table.insert(st.q, frontAt(st, true), it)
           end
         end
         return true
-      elseif it.i == 1 then
+      elseif it.i == 1 and not it.sending then
         table.remove(st.q, i)
         st.qn = st.qn - #it.msgs
         rowDiscarded(st, it)
@@ -496,7 +538,10 @@ function S.QueueRow(st, row, channel, noSeen, live)
   local id = newId(st)
   local msgs = S.Chunks(id, payload)
   if not msgs then return false end
-  if S.ValidGuild(row.guild) then msgs[#msgs + 1] = S.GuildMsg(id, row.guild) end
+
+
+  local whisper = type(channel) == "string" and channel:sub(1, 8) == "WHISPER:"
+  if S.ValidGuild(row.guild) and not whisper then msgs[#msgs + 1] = S.GuildMsg(id, row.guild) end
   local z = nil
   if z then table.insert(msgs, 1, z) end
   local y = z and S.LayerMsg(id, row.seen)
@@ -523,16 +568,17 @@ function S.SendHello(st, rows, newest, channels)
 end
 
 
-function S.Push(st, row, live, sent)
+function S.Push(st, row, live, sent, noSeen)
   local env = st.env
   if not env.on() then return 0 end
   local n = 0
   local function queue(ch)
     if live and S.RouteReadyAt(st, ch) > clock(st) then return end
-    if not (sent and sent[ch] and sent[ch] >= row.t) and S.QueueRow(st, row, ch, false, live) then n = n + 1 end
+    if not (sent and sent[ch] and sent[ch] >= row.t) and S.QueueRow(st, row, ch, noSeen, live) then n = n + 1 end
   end
   for _, ch in ipairs(env.channels()) do queue(ch) end
   for _, ch in ipairs(S.BNHeard(st)) do queue(ch) end
+  for _, ch in ipairs(env.ownRoutes and env.ownRoutes() or {}) do queue(ch) end
   return n
 end
 
@@ -561,7 +607,7 @@ local function suppress(st, row, channel)
   end
   for i = #st.q, 1, -1 do
     local it = st.q[i]
-    if it.row and it.channel == channel and it.key == row.key and it.t <= row.t and it.i == 1 then
+    if it.row and it.channel == channel and it.key == row.key and it.t <= row.t and it.i == 1 and not it.sending then
       table.remove(st.q, i)
       st.qn = st.qn - #it.msgs
       rowDiscarded(st, it)
@@ -569,12 +615,16 @@ local function suppress(st, row, channel)
   end
 end
 
-local function queueApply(st, row, sender, id)
+local function queueApply(st, row, sender, id, channel)
   for _, e in ipairs(st.applyQ) do
-    if e.row.key == row.key and e.row.t == row.t then return end
+    if e.row.key == row.key and e.row.t == row.t then received(st, channel, "rejected", "duplicate"); return end
   end
-  st.applyQ[#st.applyQ + 1] = { row = row, sender = sender, tries = 0, at = 0, id = id }
-  while #st.applyQ > S.APPLY_CAP do table.remove(st.applyQ, 1); st.stats.dropped = st.stats.dropped + 1 end
+  st.applyQ[#st.applyQ + 1] = { row = row, sender = sender, tries = 0, at = 0, id = id, channel = channel }
+  while #st.applyQ > S.APPLY_CAP do
+    local e = table.remove(st.applyQ, 1)
+    received(st, e.channel, "rejected", "overflow")
+    st.stats.dropped = st.stats.dropped + 1
+  end
 end
 
 local function asmDrop(st, k)
@@ -591,16 +641,21 @@ local function onChunk(st, m, channel, sender)
   st.activity[channel] = now
   local k = sender .. "\1" .. m.id
   local a = st.asm[k]
-  if a and a.n ~= m.n then asmDrop(st, k); st.stats.bad = st.stats.bad + 1; return end
+  if a and a.n ~= m.n then
+    asmDrop(st, k); st.stats.bad = st.stats.bad + 1; received(st, channel, "rejected", "row"); return
+  end
   if not a then
-    if (st.asmBy[sender] or 0) >= S.MAX_ASM_SENDER then st.stats.dropped = st.stats.dropped + 1; return end
+    if (st.asmBy[sender] or 0) >= S.MAX_ASM_SENDER then
+      st.stats.dropped = st.stats.dropped + 1; received(st, channel, "rejected", "overflow"); return
+    end
     if st.asmN >= S.MAX_ASM then
       local oldK, oldT
       for key, e in pairs(st.asm) do if not oldT or e.t < oldT then oldK, oldT = key, e.t end end
+      received(st, st.asm[oldK].channel, "rejected", "overflow")
       asmDrop(st, oldK)
       st.stats.dropped = st.stats.dropped + 1
     end
-    a = { n = m.n, got = 0, parts = {}, t = now, sender = sender }
+    a = { n = m.n, got = 0, parts = {}, t = now, sender = sender, channel = channel }
     st.asm[k] = a
     st.asmN = st.asmN + 1
     st.asmBy[sender] = (st.asmBy[sender] or 0) + 1
@@ -610,8 +665,10 @@ local function onChunk(st, m, channel, sender)
   a.got = a.got + 1
   if a.got < a.n then return end
   asmDrop(st, k)
+  received(st, channel, "rows")
+  if st.env.fromHub and st.env.fromHub(sender) then received(st, channel, "hubRows") end
   local row = S.DecodeRow(table.concat(a.parts), st.env.now(), HPI.GearDecode)
-  if not row then st.stats.bad = st.stats.bad + 1; return end
+  if not row then st.stats.bad = st.stats.bad + 1; received(st, channel, "rejected", "row"); return end
   if row.self and not S.SenderIs(sender, row.key) then row.self = false end
   suppress(st, row, channel)
 
@@ -622,8 +679,9 @@ local function onChunk(st, m, channel, sender)
     if row.seen and gw.layer then row.seen.layer = gw.layer end
     st.guildWait[k] = nil; st.guildWaitN = st.guildWaitN - 1
   end
-  queueApply(st, row, sender, m.id)
+  queueApply(st, row, sender, m.id, channel)
 end
+S.ReceiveChunk = onChunk
 
 
 local function onGuild(st, m, sender)
@@ -710,10 +768,15 @@ function S.OnMessage(st, text, channel, sender)
   local bn = S.IsBN(channel)
   if not S.CHANNELS[channel] and not bn then return end
   if bn and not friendsOn(st) then return end
-  if not cleanText(sender, S.MAX_SENDER) then return end
-  if not bn and env.isOwn(sender) then st.stats.echo = st.stats.echo + 1; return end
+  if not cleanText(sender, S.MAX_SENDER) then received(st, channel, "rejected", "sender"); return end
+  if not bn and env.isOwn(sender) then
+    st.stats.echo = st.stats.echo + 1
+    received(st, channel, "echo")
+    return
+  end
   local m, why, proto = S.Parse(text)
   if not m then
+    received(st, channel, "rejected", why)
     if why == "proto" then
       if proto and proto > S.PROTO then notice(st) end
     else
@@ -755,25 +818,52 @@ function S.OnMessage(st, text, channel, sender)
 end
 
 local function sendOne(st, now)
-  local item = st.q[1]
-  if not item then return end
+  local flight = st.flight
+  if flight and flight.result == nil then return end
+  local item = flight and flight.item
+  if not item then
 
-  if st.closed[item.channel] or (S.IsBN(item.channel) and not friendsOn(st)) then
+    for i, it in ipairs(st.q) do
+      if st.closed[it.channel] or (S.IsBN(it.channel) and not friendsOn(st)) or
+        (type(it.channel) == 'string' and it.channel:sub(1, 8) == 'WHISPER:' and not routeOpen(st, it.channel)) then
+        table.remove(st.q, i)
+        st.qn = st.qn - (#it.msgs - it.i + 1)
+        rowDiscarded(st, it)
+        return
+      end
+      if S.RouteReadyAt(st, it.channel) <= now or (S.IsBN(it.channel) and not it.row and not st.routeRetry[it.channel]) then
+        item = it
+        if i > 1 then table.remove(st.q, i); table.insert(st.q, 1, it) end
+        break
+      end
+    end
+    if not item then return end
+    flight = { item = item, at = now }
+    st.flight, item.sending = flight, true
+    local res = st.env.send(item.msgs[item.i], item.channel, function(outcome)
+      if st.flight == flight and flight.result == nil then flight.result = outcome end
+    end)
+    S.BudgetTake(st.budget, now)
+    if res == "pending" then
+      if flight.result == nil then return end
+    else flight.result = res end
+  end
+  local res = flight.result
+  st.flight, item.sending = nil, nil
+  if st.env.probeSent then st.env.probeSent(item.channel, res) end
+  if res ~= "ok" and res ~= "unknown" then
+    st.stats.refused = st.stats.refused + 1
+    if res == "closed" then st.closed[item.channel] = true
+    else st.routeRetry[item.channel] = now + (res == "throttle" and S.THROTTLE_HOLD or 30) end
+
+
     table.remove(st.q, 1)
     st.qn = st.qn - (#item.msgs - item.i + 1)
-    rowDiscarded(st, item)
+    if item.live or res == "closed" then rowDiscarded(st, item)
+    else item.i = 1; enqueue(st, item) end
     return
   end
-  local text = item.msgs[item.i]
-  local res = st.env.send(text, item.channel)
-  S.BudgetTake(st.budget, now)
-  if res == "throttle" then st.holdUntil = now + S.THROTTLE_HOLD; return end
-  if res == "closed" then
-    st.closed[item.channel] = true
-    st.stats.refused = st.stats.refused + 1
-    return
-  end
-  if res ~= "ok" then st.stats.refused = st.stats.refused + 1; item.failed = true end
+  st.routeRetry[item.channel] = nil
   st.stats.sent = st.stats.sent + 1
   item.i = item.i + 1
   st.qn = st.qn - 1
@@ -782,13 +872,7 @@ local function sendOne(st, now)
     table.remove(st.q, 1)
     if item.row then
       st.stats.rowsSent = st.stats.rowsSent + 1
-      if not item.failed then
-        st.routeRetry[item.channel] = nil
-        if st.env.rowSent then pcall(st.env.rowSent, item.key, item.t, item.channel) end
-      else
-        st.routeRetry[item.channel] = now + 30
-        rowDiscarded(st, item)
-      end
+      if st.env.rowSent then pcall(st.env.rowSent, item.key, item.t, item.channel) end
     end
   end
 end
@@ -802,6 +886,9 @@ local function answerWants(st, now)
         w.defers = w.defers + 1
       elseif not routeOpen(st, ch) then
         st.wants[ch] = nil
+      elseif ch == "GUILD" and st.env.guildDead and st.env.guildDead() then
+        st.wants[ch] = nil
+        if st.env.probeGuildSkip then st.env.probeGuildSkip("guildSkipWant") end
       else
         st.wants[ch] = nil
         local rows = st.env.answerRows(w.t0, S.ANSWER_MAX, w.heard or {}) or {}
@@ -828,12 +915,16 @@ local function applySome(st, now)
       local ok, res = pcall(st.env.apply, e.row, e.sender)
       if not ok then
         st.stats.bad = st.stats.bad + 1
+        received(st, e.channel, "rejected", "error")
       elseif res == "wait" then
         e.tries = e.tries + 1
-        if e.tries >= S.LOAD_TRIES then st.stats.notLoaded = st.stats.notLoaded + 1
-        else e.at = now + S.LOAD_GAP; st.applyQ[#st.applyQ + 1] = e end
+        if e.tries >= S.LOAD_TRIES then
+          st.stats.notLoaded = st.stats.notLoaded + 1; received(st, e.channel, "rejected", "wait")
+        else e.at = now + math.min(S.LOAD_GAP_MAX, S.LOAD_GAP * 2 ^ (e.tries - 1)); st.applyQ[#st.applyQ + 1] = e end
       elseif res == "applied" or res == "snap" or res == "old" then
         st.stats.rowsIn = st.stats.rowsIn + 1
+        if res == "old" then received(st, e.channel, "rejected", "old") else received(st, e.channel, "applied") end
+      else received(st, e.channel, "rejected", res)
       end
     end
   end
@@ -845,7 +936,9 @@ function S.Tick(st)
   if not env.on() then return end
   local now = clock(st)
   for k, a in pairs(st.asm) do
-    if now - a.t > S.CHUNK_TTL then asmDrop(st, k); st.stats.expired = st.stats.expired + 1 end
+    if now - a.t > S.CHUNK_TTL then
+      received(st, a.channel, "rejected", "expired"); asmDrop(st, k); st.stats.expired = st.stats.expired + 1
+    end
   end
   for k, g in pairs(st.guildWait) do
     if now - g.t > S.CHUNK_TTL then st.guildWait[k] = nil; st.guildWaitN = st.guildWaitN - 1 end
@@ -857,7 +950,7 @@ function S.Tick(st)
     end
   end
   if canSend then answerWants(st, now) end
-  if #st.q > 0 and now >= st.holdUntil and canSend and S.BudgetReady(st.budget, now) then sendOne(st, now) end
+  if st.flight or (#st.q > 0 and now >= st.holdUntil and canSend and S.BudgetReady(st.budget, now)) then sendOne(st, now) end
   applySome(st, now)
 end
 
@@ -869,6 +962,7 @@ end
 
 
 function S.Clear(st)
+  st.flight = nil
   st.q, st.qn, st.applyQ, st.wants, st.asm, st.asmN, st.asmBy = {}, 0, {}, {}, {}, 0, {}
   st.guildWait, st.guildWaitN = {}, 0
   if st.env.routesChanged then pcall(st.env.routesChanged) end
@@ -914,20 +1008,33 @@ end
 
 function S.ApplyRow(db, row, sender, deps)
   if type(db) ~= "table" or type(row) ~= "table" or type(deps) ~= "table" then return "bad" end
+  if not S.ValidKey(row.key) then return "bad" end
+  local provenance = S.ApplyProvenance and S.ApplyProvenance(db, row, sender)
+  if provenance == false then return "bad" end
+
+
+
+  if provenance == "reported" and S.Protected(db.players and db.players[row.key]) then return "protected" end
   if type(deps.ownKeys) == "table" and deps.ownKeys[string.lower(row.key)] then return "own" end
   local slots = row.slots or (deps.decode and deps.decode(row.gear))
   if type(slots) ~= "table" then return "bad" end
   local items, present, empty = {}, {}, {}
   for slot, link in pairs(slots) do
+    if provenance then
+      local id = type(link) == 'string' and tonumber(link:match('^item:(%d+)'))
+      if not id or id < 1 or id > 9999999 then return 'bad' end
+    end
     local rec = deps.readItem(link, slot)
     if type(rec) ~= "table" then return "bad" end
+    if provenance and not S.SafeItem(rec) then return 'bad' end
     if not ready(rec) then return "wait" end
     items[slot], present[slot] = rec, true
   end
   for _, slot in ipairs(deps.readSlots or READ) do if not present[slot] then empty[slot] = true end end
   local talents
   if row.tal then talents = { points = { row.tal[1], row.tal[2], row.tal[3] }, spent = row.tal[1] + row.tal[2] + row.tal[3] } end
-  local insp = { t = row.t, level = row.level, items = items, present = present, empty = empty, talents = talents }
+  local insp = { t = row.t, level = row.level, items = items, present = present, empty = empty, talents = talents,
+    provenance = provenance }
   local src = row.self and "self" or "sync"
   local now = deps.now()
   db.players = db.players or {}
@@ -936,6 +1043,7 @@ function S.ApplyRow(db, row, sender, deps)
   if (have and have >= row.t) or now - row.t > S.FRESH_DAYS then
 
     if type(p) ~= "table" then return "stale" end
+    if provenance == 'reported' then return 'old' end
     S.SeenInto(p, row, sender, now)
     local tmp = { name = p.name, sur = p.sur, realm = p.realm, class = row.class, level = row.level, inspect = insp,
       guild = row.guild or p.guild }
@@ -964,11 +1072,21 @@ function S.ApplyRow(db, row, sender, deps)
   if row.sex then p.sex = row.sex end
   if S.ValidGuild(row.guild) then p.guild = row.guild end
   p.src, p.by = src, sender
+  if provenance then
+    p.provenance, p.hops = provenance, row.hops or 0
+    p.originProvenance = row.originProvenance or row.provenance or provenance
+  end
   S.SeenInto(p, row, sender, now)
-  p.verdict = deps.score and deps.score(p) or nil
-  if deps.onCard then deps.onCard(row.key); return "applied" end
-  local card = deps.cardFor and deps.cardFor(p)
-  if type(card) == "table" and not card.partial then
+
+  p.verdict = nil
+  local card
+  if provenance ~= 'reported' then
+    p.verdict = deps.score and deps.score(p) or nil
+    if deps.onCard and not provenance then deps.onCard(row.key); return "applied" end
+    card = deps.cardFor and deps.cardFor(p)
+    if provenance then p.pts = card end
+  end
+  if type(card) == "table" and not card.partial and provenance ~= 'reported' then
     snapInto(db, row.key, p, card, src, deps)
     if deps.records then deps.records(p, card, row.key, sender) end
   end

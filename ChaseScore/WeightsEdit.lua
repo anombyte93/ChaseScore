@@ -177,12 +177,13 @@ end
 local function rescore(card)
   local w, words = HPI.WeightsFor(card.class, card.spec)
   card.words = words
-  card.points, card.raw, card.bis = nil, nil, nil
+  card.points, card.raw, card.bis, card.scoreRaw = nil, nil, nil, nil
   if w and not card.partial and type(card.totals) == "table" then
     local sum = HPI.StatPointsRaw(card.totals, w)
     local b = HPI.BisRaw and HPI.BisRaw(card.class, card.spec)
     card.raw, card.bis = round(sum), b and round(b) or nil
-    card.points = b and round(sum / b * 1000) or nil
+    card.scoreRaw = b and round(sum / b * 1000) or nil
+    card.points = HPI.CapScore(card.scoreRaw)
   end
 end
 local function rescoreEnchants(card, insp)

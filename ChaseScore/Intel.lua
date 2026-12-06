@@ -160,7 +160,7 @@ function HPI.OutfitMerge(db, key, rec, card, now)
     o.gear, o.last = code, t
     local c = type(card) == "table" and card or {}
     o.ilvl = num(c.ilvl) and c.ilvl or o.ilvl
-    o.points, o.spec, o.wv = num(c.points) and c.points or nil, c.spec, c.wv
+    o.points, o.scoreRaw, o.spec, o.wv = HPI.ScoreRaw(c), HPI.ScoreRaw(c), c.spec, c.wv
     o.pvpPieces, o.raidPieces = pvpCount(set), raidCount(set)
     o.kind = HPI.OutfitKind(o.pvpPieces, o.raidPieces)
     o.guild = str(rec.guild) and rec.guild or nil
@@ -543,7 +543,7 @@ function HPI.DangerInput(v)
   return {
     level = num(live.level) and live.level or (num(p.level) and p.level or nil), skull = live.skull,
     ilvl = ilvl or nil,
-    points = card and not card.partial and not card.guessed and num(card.points) and card.points or nil,
+    points = card and not card.partial and not card.guessed and HPI.ScoreRaw(card) or nil,
     specAvg = v.specAvg, specN = v.specN, specBracket = v.specBracket,
     specLabel = card and HPI.SpecLabel and HPI.SpecLabel(card.class, card.spec) or nil,
     rank = prank(honor.rank),
@@ -643,9 +643,9 @@ function HPI.GlanceLines(v)
   if rank then who = (HPI.RankIcon(rank) or "") .. " " .. who end
   local right, rhex
   if card and num(card.points) and not card.partial then
-    rhex = (HPI.RatScoreHexFor and HPI.RatScoreHexFor(card.points, card.class, card.spec)) or
+    rhex = (HPI.RatScoreHexFor and HPI.RatScoreHexFor(HPI.ScoreRaw(card), card.class, card.spec)) or
       (HPI.RatScoreHex and HPI.RatScoreHex(card.points)) or WHITE
-    right = HPI.BRAND .. " " .. thousands(card.points)
+    right = HPI.BRAND .. " " .. thousands(HPI.CapScore(HPI.ScoreRaw(card)))
     if num(v.rank) and num(v.rankN) then
       local place = v.rankN <= 1 and "first seen" or
         ((HPI.Ordinal and HPI.Ordinal(v.rank) or tostring(v.rank)) .. " of " .. v.rankN)
@@ -672,6 +672,9 @@ function HPI.GlanceLines(v)
     lines[#lines + 1] = { text = HPI.FitText and HPI.FitText(s, 44) or s, hex = GOLD }
   end
 
+  local perf = v.key and HPI.FCTipLine and HPI.FCTipLine(v.key) or nil
+  if perf then lines[#lines + 1] = perf end
+
   local logs = logsWords(v.logs)
   local far = HPI.FurthestRaid(v.kills)
   local kills
@@ -682,7 +685,7 @@ function HPI.GlanceLines(v)
   elseif kills then
     lines[#lines + 1] = { text = (kills:gsub("^%l", string.upper)), hex = SOFT }
   end
-  while #lines > HPI.GLANCE_MAX do table.remove(lines) end
+  while #lines > HPI.GLANCE_MAX + (perf and 1 or 0) do table.remove(lines) end
   return lines, dg
 end
 
