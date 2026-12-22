@@ -823,13 +823,16 @@ local function create()
   hover(f.extraBtn, "", nil, function() HPI.SetupExtra() end, { hint = false })
   f.extraBtn:Hide()
   f.glow = makeGlow()
+  if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "ChaseScoreSetup") end
+  layout(V.W, V.H)
+
+
+
+  f:Hide()
   f:SetScript("OnHide", function()
     if f.glow then f.glow:Hide() end
     pcall(HPI.SetupOnHide)
   end)
-  if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "ChaseScoreSetup") end
-  layout(V.W, V.H)
-  f:Hide()
 end
 
 function HPI.SetupViewShow(i)

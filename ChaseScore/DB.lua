@@ -11,6 +11,9 @@ HPI.DEFAULTS = {
     cdOn = true, cdFriendly = false, cdSize = 16,
     plates = true, platesY = 8,
     recordSound = true,
+
+
+    recordLowLevel = false,
     tooltipMode = "short",
     sync = true, syncShare = true,
     ratePopup = true,
@@ -45,7 +48,7 @@ HPI.SETTING_SPEC = {
   pvpCeiling = { kind = "bool" },
   cdOn = { kind = "bool" }, cdFriendly = { kind = "bool" }, cdSize = { kind = "num", min = 10, max = 40, step = 2 },
   plates = { kind = "bool" }, platesY = { kind = "num", min = -40, max = 80, step = 2 },
-  recordSound = { kind = "bool" },
+  recordSound = { kind = "bool" }, recordLowLevel = { kind = "bool" },
   ratePopup = { kind = "bool" }, recordPopup = { kind = "bool" }, sync = { kind = "bool" }, syncShare = { kind = "bool" },
   syncFriends = { kind = "bool" }, vetAsk = { kind = "bool" }, vetAnswer = { kind = "bool" }, vetOffer = { kind = "bool" },
 
@@ -56,7 +59,7 @@ HPI.SETTING_SPEC = {
   region = { kind = "choice", values = { "us", "eu", "kr", "tw" } },
 }
 HPI.SETTING_ORDER = { "tooltip", "badge", "autoInspectTarget", "autoInspectMouseover", "autoInspectGroup",
-  "backgroundScan", "scanInRestArea", "pvpCeiling", "cdOn", "cdFriendly", "plates", "plateRank", "recordSound", "recordPopup", "ratePopup", "sync", "syncShare", "syncFriends", "vetAsk", "vetAnswer", "vetOffer", "minGap", "freshFor", "seenGap",
+  "backgroundScan", "scanInRestArea", "pvpCeiling", "cdOn", "cdFriendly", "plates", "plateRank", "recordSound", "recordLowLevel", "recordPopup", "ratePopup", "sync", "syncShare", "syncFriends", "vetAsk", "vetAnswer", "vetOffer", "minGap", "freshFor", "seenGap",
   "maxPlayers", "badgeX", "badgeY", "cdSize", "platesY", "plateStats", "platePct", "syncRecords", "syncRecordsMine", "region" }
 HPI.FLAG_NAMES = { "talents", "honor", "recentAllies", "achievements" }
 HPI.PROBE_NAMES = { "talentsOnInspect", "honorWithoutTab", "enemyInspect", "levelSecretOnPlate", "recentAlliesBeforeTab",
@@ -116,6 +119,9 @@ function HPI.InitDB()
   if db.settings.tooltipMode ~= "short" and db.settings.tooltipMode ~= "full" then db.settings.tooltipMode = "short" end
   if HPI.WeightsMineInit then HPI.WeightsMineInit(db) end
   if HPI.RecordsInit then HPI.RecordsInit(db, HPI.WEIGHTS_VERSION) end
+
+
+  if HPI.RecordsSeedInto then HPI.RecordsSeedInto(db.records, HPI.Now and HPI.Now() or nil) end
   if HPI.GroupsInit then HPI.GroupsInit(db) end
   if HPI.VotesInit then HPI.VotesInit(db) end
   ChaseScoreDB = db

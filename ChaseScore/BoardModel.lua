@@ -224,6 +224,7 @@ function HPI.BoardRows(db, opts)
 
 
 
+
   if (tab == "points" or tab == "ilvl") and HPI.BoardList then
     local okL, list = pcall(HPI.BoardList)
     local ownGuild = own and (own.guild or (type(own.rec) == "table" and own.rec.guild)) or nil
@@ -234,7 +235,7 @@ function HPI.BoardRows(db, opts)
         local name = HPI.FullName({ name = lr.name, sur = lr.sur }, sep) or lr.name or k
         local r = { key = k, name = name, class = lr.class, spec = lr.spec, guessed = false, level = lr.level, ilvl = lr.ilvl,
           points = pts and HPI.CapScore(pts) or nil, scoreRaw = pts, t = lr.t, guild = lr.guild, listed = true,
-          listSrc = lr.src }
+          listSrc = lr.src, guid = lr.guid }
         local ok = (tab == "points" and r.points) or (tab == "ilvl" and r.ilvl)
         if ok then
           meta.total = meta.total + 1

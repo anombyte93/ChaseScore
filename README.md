@@ -2,9 +2,19 @@
 
 ChaseScore shows a score for each player's gear, using the stat weights for their spec. It is a gear comparison, not a promise about how well someone plays.
 
-This is the newest build, ahead of CurseForge approval: 0.7.0-alpha4. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
+This is the newest build, 0.7.0-alpha6. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
 
-## What is new in alpha4
+## What is new in alpha6
+
+- Gear export: ChaseScore writes your worn gear, enchants, talents and the wearable items in your bags, bank and mail to its own save file when you log out or `/reload`. Type `/cs export` to copy it into the simulator at [foreverdiff.gg/simulator](https://foreverdiff.gg/simulator) (Import my gear) or into wowsims. The bank and mail are read when you open them. The addon sends it nowhere.
+
+## What was new in alpha5
+
+- Setup and tutorial: opens when you ask for it and starts clean each time. `/cs tour` shows you around again.
+- Records come pre-filled with the current best values, without names, so a fresh install no longer announces tiny records.
+- Players board rows light up and open that player's card on a click. Your own portrait score shows without a `/reload`.
+
+## What was new in alpha4
 
 - Top-3 medals: gold, silver and bronze for the top three players you have seen in each spec's score and item level, and in each class's record stats. They show on the card, on the Players board and in the hover box.
 - Armory link: other players' cards and Looking for more rows have an Armory button that gives you a copyable link to their Blizzard armory page. Set your region (US, EU, KR or TW) in Settings, under Where it comes from.
@@ -26,7 +36,7 @@ This is the newest build, ahead of CurseForge approval: 0.7.0-alpha4. It is an a
 ## Install
 
 1. Open this repository's Releases page.
-2. Download `ChaseScore-0.7.0-alpha4.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
+2. Download `ChaseScore-0.7.0-alpha6.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
 3. Unzip it. Inside is one folder named `ChaseScore`.
 4. Put that folder in `World of Warcraft/_forever_/Interface/AddOns/`.
 5. Restart the game, or type `/reload` if it is already running. Enable ChaseScore in the AddOns list.

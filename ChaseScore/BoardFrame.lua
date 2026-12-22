@@ -719,7 +719,7 @@ local function rowTooltip(f)
       local okd, day = pcall(HPI.DayText, row.t)
       local when = okd and type(day) == "string" and day ~= "?" and day or nil
       GameTooltip:AddLine((row.listSrc == "wire" and "From a guild member's board" or "From your full board") ..
-        (when and (", read " .. when) or "") .. ". Their full card is on the site.", 0.75, 0.75, 0.8)
+        (when and (", read " .. when) or "") .. ". No gear seen yet: inspect or sync.", 0.75, 0.75, 0.8)
     end
     if row.otherSpec then
       local okd, day = pcall(HPI.DayText, row.specT)
@@ -752,6 +752,28 @@ local function rowTooltip(f)
   end)
 end
 
+
+
+
+B.ROW_HL = { 1, 0.82, 0, 0.16 }
+B.ROW_CURSOR = "PICKUP_CURSOR"
+function HPI.BoardRowClick(row)
+  if type(row) ~= "table" or type(row.key) ~= "string" then return false end
+  local okO, opened = false, false
+  if HPI.SheetOpen then okO, opened = pcall(HPI.SheetOpen, row.key) end
+  if not (okO and opened) and HPI.SheetOpenBoardRow then okO, opened = pcall(HPI.SheetOpenBoardRow, row) end
+  if not (okO and opened) and HPI.Probe then
+    pcall(HPI.Probe, "boardRowClick", "no card opened: " .. tostring(okO and "not known" or opened), true)
+  end
+  return okO and opened == true
+end
+local cursorOn = false
+local function rowCursor(on)
+  if on == cursorOn or type(SetCursor) ~= "function" then return end
+  cursorOn = on
+  pcall(SetCursor, on and B.ROW_CURSOR or nil)
+end
+
 local function makeRow(parent, i, y)
   local f = CreateFrame("Button", nil, parent)
   f.pi7row = true
@@ -777,15 +799,19 @@ local function makeRow(parent, i, y)
   f.data, f.by, f.shareText = false, false, false
   f.seenTip, f.inspectedText, f.readingText = false, false, false
   f.seenByTip = false
-  f:SetScript("OnClick", function(self)
-    local row = self.data
-    if type(row) == "table" and row.listed and not (HPI.db and HPI.db.players and HPI.db.players[row.key]) then return end
-    if type(row) == "table" and row.key and HPI.SheetOpen then pcall(HPI.SheetOpen, row.key) end
-  end)
+
+
+  f:SetScript("OnClick", function(self) HPI.BoardRowClick(self.data) end)
   f:SetScript("OnEnter", rowTooltip)
   f:SetScript("OnLeave", function() if GameTooltip then pcall(GameTooltip.Hide, GameTooltip) end end)
 
   hover(f, nil, nil, nil, { brighten = f.cells.name })
+
+  f.rowHL = solid(f:CreateTexture(nil, "HIGHLIGHT"), B.ROW_HL)
+  f.rowHL:SetAllPoints(f)
+  f:HookScript("OnEnter", function() rowCursor(true) end)
+  f:HookScript("OnLeave", function() rowCursor(false) end)
+  f:HookScript("OnHide", function() rowCursor(false) end)
   return f
 end
 

@@ -35,6 +35,7 @@
 
 
 
+
 local ADDON, HPI = ...
 
 if not HPI.IsForever() then return end
@@ -440,7 +441,7 @@ SU.PAGES = {
   { id = "advanced", title = "All settings", lines = {
     "Every " .. B .. " setting, in groups. Hover one to see what it does; a click saves it." }, all = true },
   { id = "done", title = "You are set", lines = { "Everything is a click away. Each button opens it and points at it." },
-    actions = { "why", "how", "board", "again" } },
+    actions = { "why", "how", "board", "tour", "again" } },
 }
 SU.INDEX = {}
 for i, p in ipairs(SU.PAGES) do SU.INDEX[p.id] = i end
@@ -571,17 +572,24 @@ SU.MarkDone = markDone
 
 SU.page = 1
 
+
+
+
+
+SU.AUTO = { first = true, resume = true }
+
 function HPI.SetupOpen(why, i)
   if not HPI.db then return false end
   i = num(i) and SU.PAGES[i] and i or 1
-  if inFight() then
+  local auto = SU.AUTO[why] == true
+  if auto and inFight() then
     SU.waitPage = i
-    if why == "slash" then HPI.Print("Setup opens after the fight.") end
     return false
   end
   SU.waitPage = nil
   SU.page = i
-  SU.why = why
+  if why ~= "resume" then SU.why = why end
+  if not auto then SU.tour, SU.moved = nil, nil end
   if SU.PAGES[i].id == "role" then makeDraft() end
   if type(HPI.SetupViewShow) ~= "function" then return false end
   return HPI.SetupViewShow(i) == true
@@ -639,6 +647,21 @@ function HPI.SetupOpenCard()
 end
 
 
+
+function HPI.SetupTour(why)
+  if not HPI.db then return false, "Not loaded yet." end
+  local key = HPI.OwnKey and HPI.OwnKey()
+  if not key then return false, "Your name is not readable yet; try again in a moment." end
+  if inFight() then return false, "Not while fighting." end
+  local ok, r = pcall(function() return HPI.SheetOpen and HPI.SheetOpen(key) end)
+  if not (ok and r) then return false, "Your gear is not readable yet; try again in a moment." end
+  SU.cardOpened = true
+  local first = 1
+  for i, p in ipairs(SU.PAGES) do if p.point then first = i; break end end
+  return HPI.SetupOpen(why or "tour", first) == true
+end
+
+
 function HPI.SetupExtra()
   local p = SU.PAGES[SU.page]
   if not p then return end
@@ -691,6 +714,9 @@ SU.ACTIONS = {
       local ok, r = pcall(HPI.WindowShow, "settings")
       return ok and r ~= nil
     end },
+
+  tour = { label = "Show me around again", line = "Opens your card and steps through it again, the gold pointer on each part.",
+    point = nil, run = function() return HPI.SetupTour("tour") end },
 }
 
 function HPI.SetupOpenWeights()
@@ -1026,7 +1052,7 @@ if ev then
         if SU.waitPage then
           local i = SU.waitPage
           HPI.After(SU.RESUME, function()
-            if SU.waitPage == i and not HPI.SetupShown() then HPI.SetupOpen(SU.why or "resume", i) end
+            if SU.waitPage == i and not HPI.SetupShown() then HPI.SetupOpen("resume", i) end
           end)
         end
       end
@@ -1040,4 +1066,9 @@ end
 if HPI.SlashAdd then
   HPI.SlashAdd("setup", function() HPI.SetupOpen("slash", 1) end,
     "/pi setup - the first-run setup again: role, plates, tooltips, sounds, sharing, layers")
+
+  HPI.SlashAdd("tour", function()
+    local ok, why = HPI.SetupTour("slash")
+    if not ok and why then HPI.Print(why) end
+  end, "/pi tour - your card, with the setup's gold pointer on each part again")
 end

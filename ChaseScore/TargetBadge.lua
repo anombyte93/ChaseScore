@@ -1178,9 +1178,11 @@ function HPI.CreateBadge()
     elseif event == "PLAYER_REGEN_ENABLED" then HPI.PortraitCombat(false)
     elseif event == "PLAYER_EQUIPMENT_CHANGED" then
       if HPI.After then HPI.After(2.5, function() pcall(HPI.UpdateSelfCrest) end) end
+    elseif event == "GET_ITEM_INFO_RECEIVED" then pcall(HPI.SelfCrestItemLoaded)
     else pcall(HPI.UpdateSelfCrest) end
   end)
-  for _, e in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_ENTERING_WORLD" }) do
+  for _, e in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_ENTERING_WORLD",
+    "GET_ITEM_INFO_RECEIVED" }) do
     pcall(evFrame.RegisterEvent, evFrame, e)
   end
   if HPI.CdAnchorTarget then pcall(HPI.CdAnchorTarget) end
@@ -1255,17 +1257,57 @@ local function dress(which, frame, portraitName, m, nb, guid, key, isSelf)
   pcall(HPI.PortraitFollowAlpha, which)
 end
 
+HPI.SELF_RETRY_EVERY, HPI.SELF_RETRY_MAX = 3, 40
+local selfRetry = { n = 0, pending = false, known = false }
+local function selfUnknown()
+  local d = decos.player
+  return not (d and type(d.model) == "table" and d.model.known)
+end
+function HPI.SelfCrestRetry(soon)
+  if selfRetry.pending or selfRetry.n >= HPI.SELF_RETRY_MAX or not HPI.After then return false end
+  selfRetry.pending = true
+  HPI.After(soon and 1 or HPI.SELF_RETRY_EVERY, function()
+    selfRetry.pending = false
+    selfRetry.n = selfRetry.n + 1
+    if not selfUnknown() then return end
+    if HPI.OwnCard then pcall(HPI.OwnCard, true) end
+    pcall(HPI.UpdateSelfCrest)
+  end)
+  return true
+end
+function HPI.SelfCrestItemLoaded()
+  if selfRetry.known or not selfUnknown() then return end
+  HPI.SelfCrestRetry(true)
+end
+
 function HPI.UpdateSelfCrest()
   if not HPI.db or not badge then return end
   local st = settings()
   local pf = _G and _G.PlayerFrame
   if not on(st, "portraitSelf") or not tbl(pf) then hideAll("player"); return end
   local ok, m = pcall(ownModel)
-  if not ok then hideAll("player"); return end
+  if not ok then hideAll("player"); HPI.SelfCrestRetry(); return end
   local d = deco("player")
   if not d.number then d.number = makeNumber(UIParent); d.number.isSelf = true end
   dress("player", pf, "PlayerPortrait", m, d.number, HPI.PlayerGUID and HPI.PlayerGUID() or nil,
     HPI.OwnKey and HPI.OwnKey() or nil, true)
+  if type(m) == "table" and m.known then
+    if not selfRetry.known then
+      selfRetry.known = true
+      local rs, r = HPI.recState, HPI.db.records
+      if selfRetry.n > 0 and HPI.CheckOwnRecord and type(rs) == "table" and not rs.seeding and type(r) == "table" and r.seeded then
+        pcall(HPI.CheckOwnRecord)
+        local ok2, m2 = pcall(ownModel)
+        if ok2 and type(m2) == "table" then
+          dress("player", pf, "PlayerPortrait", m2, d.number, HPI.PlayerGUID and HPI.PlayerGUID() or nil,
+            HPI.OwnKey and HPI.OwnKey() or nil, true)
+        end
+      end
+    end
+  else
+    selfRetry.known = false
+    HPI.SelfCrestRetry()
+  end
 end
 
 function HPI.UpdateBadge()

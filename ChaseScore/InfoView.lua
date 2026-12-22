@@ -675,7 +675,9 @@ HPI.INFO_TOPICS = {
     show = { { label = "Open Settings", tab = "settings",
       what = "Hover any setting there to see what it does and its default." },
       { label = "Run setup again", fn = function() if HPI.SetupOpen then HPI.SetupOpen("info", 1) end end,
-        what = "The first-run setup, page by page." } } },
+        what = "The first-run setup, page by page." },
+      { label = "Show me around", fn = function() if HPI.SetupTour then HPI.SetupTour("info") end end,
+        what = "Your card, with the setup's gold pointer on each part again." } } },
 
 
 }

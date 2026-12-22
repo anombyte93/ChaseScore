@@ -153,6 +153,14 @@ end
 
 HPI.TRINKET_TIP_KEEP, HPI.TRINKET_TIP_RETRY = 600, 5
 local tipCache, tipCacheN = {}, 0
+local scanTip
+function HPI.TrinketScanTip()
+  if scanTip ~= nil then return scanTip or nil end
+  if type(CreateFrame) ~= "function" then return nil end
+  local ok, f = pcall(CreateFrame, "GameTooltip", "ChaseScoreTrinketScan", nil, "GameTooltipTemplate")
+  scanTip = ok and type(f) == "table" and f or false
+  return scanTip or nil
+end
 local function tipLinesRaw(link)
   local CT = rawget(_G, "C_TooltipInfo")
   if type(CT) == "table" and type(CT.GetHyperlink) == "function" then
@@ -166,14 +174,16 @@ local function tipLinesRaw(link)
       return out
     end
   end
-  local tip = rawget(_G, "GameTooltip")
+  local tip = HPI.TrinketScanTip and HPI.TrinketScanTip() or nil
   if type(tip) == "table" and type(tip.SetHyperlink) == "function" and type(tip.NumLines) == "function" then
+    pcall(tip.SetOwner, tip, rawget(_G, "WorldFrame") or rawget(_G, "UIParent"), "ANCHOR_NONE")
+    pcall(tip.ClearLines, tip)
     local ok = pcall(tip.SetHyperlink, tip, link)
     if not ok then return nil end
     local n = tonumber(HPI.Safe and HPI.Safe(tip.NumLines, tip) or 0) or 0
     local out = {}
     for i = 1, math.min(n, 40) do
-      local fs = rawget(_G, "GameTooltipTextLeft" .. i)
+      local fs = rawget(_G, "ChaseScoreTrinketScanTextLeft" .. i)
       local text = fs and HPI.Safe and HPI.Safe(fs.GetText, fs)
       if type(text) == "string" then out[#out + 1] = text end
     end

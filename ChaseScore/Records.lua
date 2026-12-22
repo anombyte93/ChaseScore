@@ -25,6 +25,10 @@ HPI.RECORD_STATS = { "STR", "AGI", "STA", "INT", "SPI", "ATTACK_POWER", "SPELL_P
 
 HPI.RECORD_SV = 2
 HPI.REC_MIN_SEEN, HPI.REC_SOUND_GAP, HPI.SEED_SLICE, HPI.SEED_EVERY = 5, 10, 10, 0.1
+
+
+
+HPI.REC_ANNOUNCE_LEVEL = 60
 HPI.REC_LOG_MAX = 50
 HPI.SEED_BUDGET_MS = 3
 
@@ -80,6 +84,86 @@ function HPI.RecordsInit(db, wv)
   end
   HPI.RecordsChanged()
   return r
+end
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function HPI.RecordsSeedInto(r, now)
+  if type(r) ~= "table" or type(r.spec) ~= "table" or type(r.class) ~= "table" then return 0 end
+  local seed = HPI.RECORD_SEED
+  if type(seed) ~= "table" or seed.v ~= 1 then return 0 end
+  local id = (type(seed.id) == "string" and seed.id ~= "") and seed.id or "v1"
+  if r.seedId == id then return 0 end
+  local pointsOK = seed.wv ~= nil and seed.wv == r.wv
+  local n = 0
+  local function holderRow(row, cls)
+    if type(row) ~= "table" or not plainNum(row.v) or row.v <= 0 then return nil end
+    return { v = row.v, name = type(row.name) == "string" and row.name ~= "" and row.name or nil,
+      level = plainNum(row.level) and row.level or nil, t = plainNum(row.t) and row.t or now,
+      seed = true }
+  end
+  local function merge(old, new)
+    if not new then return old end
+    if type(old) == "table" and plainNum(old.v) and old.v >= new.v then return old end
+
+    return new
+  end
+  if type(seed.spec) == "table" then
+    for k, e in pairs(seed.spec) do
+      if type(k) == "string" and type(e) == "table" then
+        local cls, spec = k:match("^([A-Z]+):(.+)$")
+        if cls and spec and spec ~= "" then
+          local cur = r.spec[k]
+          if type(cur) ~= "table" then cur = {}; r.spec[k] = cur end
+          for kind in pairs({ points = true, ilvl = true }) do
+            local new = (kind ~= "points" or pointsOK) and holderRow(e[kind], cls) or nil
+            if new then
+              local old = cur[kind]
+              local merged = merge(old, new)
+              if merged == new and merged ~= old then
+                cur[kind] = merged
+                n = n + 1
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  if type(seed.class) == "table" then
+    for cls, c in pairs(seed.class) do
+      if type(cls) == "string" and cls:match("^[A-Z]+$") and type(c) == "table" then
+        local cur = r.class[cls]
+        if type(cur) ~= "table" then cur = {}; r.class[cls] = cur end
+        for tok, row in pairs(c) do
+          if type(tok) == "string" then
+            local new = holderRow(row, cls)
+            if new then
+              local old = cur[tok]
+              local merged = merge(old, new)
+              if merged == new and merged ~= old then
+                cur[tok] = merged
+                n = n + 1
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  r.seededFrom, r.seedId, r.seedAt = n, id, now
+  return n
 end
 
 
@@ -225,8 +309,11 @@ end
 
 
 
+
+
 local function logBreak(records, kind, card, tok, old, holder, v, now)
   if type(old) ~= "table" or sameHolder(old, holder) then return end
+  if old.seed == true then return end
   if type(holder.pass) == "table" and holder.pass[old] then return end
   if type(records.log) ~= "table" then records.log = {} end
   local log = records.log
@@ -355,12 +442,13 @@ function HPI.RecordCheck(records, card, holder, now)
     local raw = HPI.ScoreRaw(card)
     if plainNum(raw) and (not e.points or raw > e.points.v) then
       broken[#broken + 1] = { kind = "points", old = e.points and e.points.v, new = raw,
-        oldGuid = e.points and e.points.guid }
+        oldGuid = e.points and e.points.guid, oldRow = e.points }
       logBreak(records, "points", card, nil, e.points, holder, raw, now)
       e.points = holderRow(holder, raw, now, card, e.points)
     end
     if plainNum(card.ilvl) and not card.ilvlPartial and (not e.ilvl or card.ilvl > e.ilvl.v + 1e-9) then
-      broken[#broken + 1] = { kind = "ilvl", old = e.ilvl and e.ilvl.v, new = card.ilvl, oldGuid = e.ilvl and e.ilvl.guid }
+      broken[#broken + 1] = { kind = "ilvl", old = e.ilvl and e.ilvl.v, new = card.ilvl, oldGuid = e.ilvl and e.ilvl.guid,
+        oldRow = e.ilvl }
       logBreak(records, "ilvl", card, nil, e.ilvl, holder, card.ilvl, now)
       e.ilvl = holderRow(holder, card.ilvl, now, card, e.ilvl)
     end
@@ -371,7 +459,8 @@ function HPI.RecordCheck(records, card, holder, now)
     for _, tok in ipairs(HPI.RECORD_STATS) do
       local v = statValue(card, tok)
       if plainNum(v) and v > 0 and (not c[tok] or v > c[tok].v + 1e-9) then
-        broken[#broken + 1] = { kind = "stat", token = tok, old = c[tok] and c[tok].v, new = v, oldGuid = c[tok] and c[tok].guid }
+        broken[#broken + 1] = { kind = "stat", token = tok, old = c[tok] and c[tok].v, new = v, oldGuid = c[tok] and c[tok].guid,
+          oldRow = c[tok] }
         logBreak(records, "stat", card, tok, c[tok], holder, v, now)
         c[tok] = holderRow(holder, v, now, card, c[tok])
       end
@@ -427,15 +516,31 @@ end
 
 
 
+
+
+
+
+
+local SEED_EPS = 1e-6
 function HPI.ShouldAnnounce(broken, card, holder, idx, state, now, settings)
   state, settings = state or {}, settings or {}
   if not state.seeded or state.seeding or type(broken) ~= "table" or not broken[1] then return nil, false end
+  local lowOK = settings.recordLowLevel == true
+  local lvl = holder and holder.level
+  if not lowOK and not (plainNum(lvl) and lvl >= (HPI.REC_ANNOUNCE_LEVEL or 60)) then return nil, false end
   local keep = {}
   for _, b in ipairs(broken) do
     local enough
     if b.kind == "stat" then enough = HPI.ClassCount(idx, card.class) >= HPI.REC_MIN_SEEN
     else enough = HPI.SpecCount(idx, card.class, card.spec) >= HPI.REC_MIN_SEEN end
-    local other = b.oldGuid ~= nil and not (holder and holder.self and b.oldGuid == holder.guid)
+    local other
+    if type(b.oldRow) == "table" and b.oldRow.seed == true then
+      local own = holder and holder.self and type(b.oldRow.name) == "string" and b.oldRow.name == holder.name
+      other = not own and plainNum(b.new) and plainNum(b.old) and
+        b.new > b.old + math.max(SEED_EPS, math.abs(b.old) * 1e-9)
+    else
+      other = b.oldGuid ~= nil and not (holder and holder.self and b.oldGuid == holder.guid)
+    end
     if enough and b.old ~= nil and other then keep[#keep + 1] = b end
   end
   if not keep[1] then return nil, false end

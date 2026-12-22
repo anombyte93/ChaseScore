@@ -479,6 +479,26 @@ local function startReading(st)
 end
 
 
+
+
+local boardRows, boardOrder, BOARD_ROWS_MAX = {}, {}, 40
+local function boardPlayer(key)
+  local r = boardRows[key]
+  if type(r) ~= "table" then return nil end
+  return { name = r.name, class = r.class, level = r.level, guid = r.guid, guild = r.guild, boardOnly = true, board = r }
+end
+local function boardWhen(r)
+  local okd, day = pcall(HPI.DayText, r.t)
+  local when = okd and type(day) == "string" and day ~= "" and day ~= "?" and day or nil
+  return (r.listSrc == "wire" and "From a guild member's board" or "From the board") .. (when and (", read " .. when) or "")
+end
+local function boardNums(r)
+  local pts = plainNum(r.scoreRaw) and r.scoreRaw or (plainNum(r.points) and r.points or nil)
+  return { points = pts and HPI.CapScore(pts) or nil, scoreRaw = pts, ilvl = plainNum(r.ilvl) and r.ilvl or nil,
+    spec = type(r.spec) == "string" and r.spec ~= "" and r.spec or nil, guessed = r.guessed == true or nil }
+end
+
+
 local function nowState(key)
   local st = { key = key, own = HPI.OwnKey ~= nil and key == HPI.OwnKey() }
   st.list = snapList(key)
@@ -498,7 +518,13 @@ local function nowState(key)
     st.race, st.sex = HPI.Plain(race, "string"), HPI.Plain(HPI.Safe(UnitSex, "player"), "number")
   else
     local p = HPI.db and HPI.db.players and HPI.db.players[key]
-    if type(p) ~= "table" then return nil end
+    if type(p) ~= "table" then
+      p = boardPlayer(key)
+      if not p then return nil end
+      st.board = p.board
+    else
+      boardRows[key] = nil
+    end
     st.p = p
     st.name, st.class, st.level, st.guid = HPI.FullName(p) or p.name, p.class, p.level, p.guid
     st.guild = type(p.guild) == "string" and p.guild ~= "" and p.guild or nil
@@ -535,7 +561,8 @@ local function nowState(key)
       st.items, st.util, st.bestFrom = best.items, best.util or {}, best.from or {}
     end
   end
-  st.nums = cardNums(st.card) or (st.cur and snapNums(key, st.class, st.cur, st.items)) or {}
+  st.nums = cardNums(st.card) or (st.cur and snapNums(key, st.class, st.cur, st.items)) or
+    (st.board and boardNums(st.board)) or {}
   st.nums.reading = st.reading and not HPI.SheetReadFailed(key) or nil
   if not st.nums.spec then st.nums.spec, st.nums.guessed = HPI.SpecFor(st.p or { class = st.class }) end
   if not st.nums.guessed and plainNum(st.nums.points) then
@@ -1671,7 +1698,9 @@ local function render(st, pickIndex)
   elseif pick.index ~= 0 then when = "Gear on " .. pick.label
   elseif st.src == "sync" and st.by then when = "Shared by " .. tostring(HPI.SenderName and HPI.SenderName(st.by) or st.by)
   elseif st.src == "self" then when = "From their own addon"
+  elseif st.board then when = boardWhen(st.board)
   elseif not st.own and plainNum(st.t) then when = "Seen " .. HPI.AgoWords(now - st.t) end
+  view.shownNums = nums
 
 
 
@@ -1825,6 +1854,23 @@ function HPI.SheetOpen(key, snapIndex, keepPlace, inner, passing)
   st.nums.reading = st.reading and not HPI.SheetReadFailed(key) or nil
   render(st, pick)
   return true
+end
+
+
+
+function HPI.SheetOpenBoardRow(row, inner)
+  if type(row) ~= "table" or type(row.key) ~= "string" or row.key == "" then return false end
+  local key = row.key
+  local stored = HPI.db and type(HPI.db.players) == "table" and type(HPI.db.players[key]) == "table"
+  if not stored and not (HPI.OwnKey and key == HPI.OwnKey()) then
+    for i = #boardOrder, 1, -1 do if boardOrder[i] == key then table.remove(boardOrder, i) end end
+    boardOrder[#boardOrder + 1] = key
+    while #boardOrder > BOARD_ROWS_MAX do boardRows[table.remove(boardOrder, 1)] = nil end
+    boardRows[key] = { key = key, name = row.name, class = row.class, spec = row.spec, guessed = row.guessed,
+      level = row.level, ilvl = row.ilvl, points = row.points, scoreRaw = row.scoreRaw, guild = row.guild,
+      guid = row.guid, t = row.t, listSrc = row.listSrc }
+  end
+  return HPI.SheetOpen(key, nil, true, inner)
 end
 
 

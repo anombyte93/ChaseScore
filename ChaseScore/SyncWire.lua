@@ -259,12 +259,25 @@ local function stored()
   return n, newest
 end
 
+HPI.SNAPSHOT_SLACK = 3600
+local function snapshotMade()
+  if HPI.Light then local okl, light = pcall(HPI.Light); if not okl or light then return nil end end
+  local b = rawget(_G, "ChaseScoreBoard")
+  if type(b) ~= "table" or type(b.rows) ~= "table" or b.rows[1] == nil then return nil end
+  local made = tonumber(b.made)
+  if not made or made ~= made or made <= 0 or made > HPI.Now() + Y.FUTURE then return nil end
+  return made
+end
+HPI.SyncSnapshotMade = snapshotMade
 local function wantT0()
   local s = syncDB()
   local floor = HPI.Now() - 30 * 86400
-  local last = type(s.lastWant) == "number" and (s.lastWant - 86400) or floor
-  return math.max(floor, last)
+  if type(s.lastWant) == "number" then return math.max(floor, s.lastWant - 86400) end
+  local made = snapshotMade()
+  if made then return math.max(floor, made - HPI.SNAPSHOT_SLACK) end
+  return floor
 end
+HPI.SyncWantT0 = wantT0
 
 local function refresh()
   if HPI.CallHook then HPI.CallHook("BoardRefresh") elseif HPI.BoardRefresh then pcall(HPI.BoardRefresh) end
