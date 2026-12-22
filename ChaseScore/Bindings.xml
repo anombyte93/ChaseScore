@@ -1,0 +1,14 @@
+<Bindings>
+	<Binding name="CHASESCORE_WINDOW" header="CHASESCORE" category="ADDONS">
+		ChaseScoreKey("window")
+	</Binding>
+	<Binding name="CHASESCORE_TARGET" category="ADDONS">
+		ChaseScoreKey("target")
+	</Binding>
+	<Binding name="CHASESCORE_LFM" category="ADDONS">
+		ChaseScoreKey("lfm")
+	</Binding>
+	<Binding name="CHASESCORE_POWER" category="ADDONS">
+		ChaseScoreKey("power")
+	</Binding>
+</Bindings>

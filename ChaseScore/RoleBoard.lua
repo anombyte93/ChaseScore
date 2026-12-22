@@ -82,41 +82,17 @@ end
 
 
 
-
-
-
-local BEAR_KIT = {
-  [1] = { id = 279253, totals = { AGI = 21, ARMOR = 160, CRIT = 1.5, STA = 31 } },
-  [2] = { id = 277202, totals = { AGI = 8, DEFENSE = 5, STA = 14, STR = 9 } },
-  [3] = { id = 19058, totals = { AGI = 11, ARMOR = 129, STA = 20, STR = 13 } },
-  [5] = { id = 15064, totals = { AGI = 18, ARMOR = 198, STA = 32, STR = 11 } },
-  [6] = { id = 287040, totals = { AGI = 12, ARMOR = 197, STA = 18 } },
-  [7] = { id = 11821, totals = { AGI = 7, ARMOR = 184, DEFENSE = 7, DODGE = 1, STA = 27, STR = 8 } },
-  [8] = { id = 14641, totals = { ARMOR = 198, ATTACK_POWER = 24, STA = 25 } },
-  [9] = { id = 18726, totals = { ARMOR = 73, DEFENSE = 16, STA = 15 } },
-  [10] = { id = 13258, totals = { AGI = 15, ARMOR = 247, STA = 20 } },
-  [11] = { id = 275984, totals = { DEFENSE = 8, STA = 18 } },
-  [12] = { id = 260216, totals = { ARMOR = 100, STA = 13, STR = 7 } },
-  [13] = { id = 10418, totals = { ARMOR = 100 } },
-  [14] = { id = 1490, totals = { STA = 9 } },
-  [15] = { id = 272415, totals = { ARMOR = 196, HIT = 1, STA = 14 } },
-  [16] = { id = 18531, totals = { AGI = 25, ARMOR = 240, DEFENSE = 11, DPS = 53, STA = 15 } },
-  [18] = { id = 23198, totals = {  } },
-}
-
-function HPI.RoleBearKit() return BEAR_KIT end
-local bearBis
-function HPI.RoleBearBisRaw()
-  if bearBis then return bearBis end
-  local totals = {}
-  for slot, k in pairs(BEAR_KIT) do
-    for tok, v in pairs(k.totals) do
-      local key = tok == "DPS" and (slot == 16 and "MH_DPS" or "OH_DPS") or tok
-      totals[key] = (totals[key] or 0) + v
-    end
+local bearKit, bearBis
+function HPI.RoleBearKit()
+  if not bearKit then
+    local L = HPI.BiS and HPI.BiS.lists and HPI.BiS.lists["druid/tank"]
+    bearKit = L and L[60] and HPI.KitFrom and HPI.KitFrom("DRUID", L[60], HPI.ROLE_BEAR_WEIGHTS) or {}
   end
-  bearBis = HPI.StatPointsRaw(totals, HPI.ROLE_BEAR_WEIGHTS)
-  return bearBis > 0 and bearBis or nil
+  return bearKit
+end
+function HPI.RoleBearBisRaw()
+  bearBis = bearBis or HPI.KitRaw(HPI.RoleBearKit(), HPI.ROLE_BEAR_WEIGHTS)
+  return bearBis
 end
 
 

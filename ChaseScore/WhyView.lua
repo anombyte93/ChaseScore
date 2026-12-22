@@ -171,7 +171,7 @@ function HPI.WhyItemFrom(id)
   local p = HPI.PVP_ITEMS and HPI.PVP_ITEMS[id]
   if num(p) then return "PvP reward, rank " .. p end
   if p == true then return "PvP reward" end
-  return nil
+  return HPI.RaidItemFrom and HPI.RaidItemFrom(id) or nil
 end
 
 local function bisRow(id) return HPI.BiS and HPI.BiS.items and HPI.BiS.items[id] end
@@ -242,7 +242,9 @@ function HPI.WhySlots(rec, card, opts)
     if not (w and type(it) == "table" and opts.reader and HPI.ItemStatsFor) then return nil end
     local ok, st = pcall(HPI.ItemStatsFor, it, slot, opts.reader, opts.enchCounted)
     if not ok or type(st) ~= "table" then return nil end
-    return HPI.StatPointsRaw(st, w)
+    local ex = HPI.EQUIP_EXPERTISE and HPI.EQUIP_EXPERTISE[idOf(it)]
+    local more = type(ex) == "number" and w.EXPERTISE and not st.EXPERTISE and ex * HPI.EXPERTISE_RATING_PER_PCT * w.EXPERTISE or 0
+    return HPI.StatPointsRaw(st, w) + more
   end
 
   local rows, against = {}, {}

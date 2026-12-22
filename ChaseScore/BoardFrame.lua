@@ -627,6 +627,8 @@ paint = function()
   if plainNum(m.about) and m.about > 0 then foot = foot .. ". ~" .. m.about .. " still reading gear" end
   local left = HPI.RebuildStatus and HPI.RebuildStatus()
   if plainNum(left) and left > 0 then foot = foot .. " (" .. left .. " to go)" end
+  local waits = HPI.ScoresWaitingText and HPI.ScoresWaitingText()
+  if waits then foot = foot .. ". " .. waits end
   board.footer:SetText(foot)
   if board.lowChip then
     HPI.UIShowIf(board.lowChip, low > 0 or S.lowLevels)

@@ -164,6 +164,13 @@ local function bisItem(ref, id)
   local armor = HPI.BIS_ARMOR[id]
   if armor then t.ARMOR = (t.ARMOR or 0) + armor end
   if row and type(row.dps) == "number" then t.DPS = row.dps end
+
+  local ex = HPI.EQUIP_EXPERTISE and HPI.EQUIP_EXPERTISE[id]
+  if type(ex) == "number" and not t.EXPERTISE then t.EXPERTISE = ex * HPI.EXPERTISE_RATING_PER_PCT end
+
+  for tok, v in pairs(HPI.KIT_USE and HPI.KIT_USE[id] or {}) do t[tok] = (t[tok] or 0) + v end
+
+  if t.SPELL_POWER and not t.HEALING then t.HEALING = t.SPELL_POWER end
   return t
 end
 
@@ -188,11 +195,14 @@ local function listOf(class, spec)
 end
 
 
-local function bestOf(ref, w, slot, skip)
+
+local function bestOf(ref, w, slot, skip, extra)
   if type(ref) ~= "table" then return nil end
   local bid, bt, bv
-  for _, id in ipairs(ref.ids or ref.best or {}) do
-    if id ~= skip then
+  local ids = ref.ids or ref.best or {}
+  for i = 1, #ids + #(extra or {}) do
+    local id = ids[i] or extra[i - #ids]
+    if id ~= skip and not (HPI.NotInGame and HPI.NotInGame("item", id)) then
       local t = bisItem(ref, id)
       if t then
         local v = value(t, w, slot)
@@ -212,31 +222,57 @@ function HPI.BisKit(class, spec)
   if not (w and type(list) == "table" and type(list.slots) == "table") then return nil end
   local ck = tostring(class) .. ":" .. tostring(spec) .. ":" .. tostring(HPI.WEIGHTS_VERSION)
   if kitCache[ck] then return kitCache[ck] end
+  local kit = HPI.KitFrom(class, list, w)
+  kitCache[ck] = kit
+  return kit
+end
+
+
+function HPI.KitFrom(class, list, w)
   local S, kit = list.slots, {}
+
+  local extraOf = {}
+  local bestPick = bestOf
+  local function bestOf(ref, _, slot, skip, name)
+    if type(ref) ~= "table" then return nil end
+    if extraOf[name] == nil then extraOf[name] = HPI.RaidIdsFor and HPI.RaidIdsFor(class, name) or {} end
+    return bestPick(ref, w, slot, skip, extraOf[name])
+  end
   for name, slot in pairs(ONE) do
-    local id, t = bestOf(S[name], w, slot)
+    local id, t = bestOf(S[name], w, slot, nil, name)
     if id then kit[slot] = { id = id, totals = t } end
   end
   for name, two in pairs(PAIR) do
-    local id1, t1 = bestOf(S[name], w, two[1])
+    local id1, t1 = bestOf(S[name], w, two[1], nil, name)
     if id1 then
       kit[two[1]] = { id = id1, totals = t1 }
-      local id2, t2 = bestOf(S[name], w, two[2], id1)
+      local id2, t2 = bestOf(S[name], w, two[2], id1, name)
       if id2 then kit[two[2]] = { id = id2, totals = t2 } end
     end
   end
 
-  local rid, rt, rv = bestOf(S.ranged, w, 18)
-  local lid, lt, lv = bestOf(S.relic, w, 18)
+  local rid, rt, rv = bestOf(S.ranged, w, 18, nil, "ranged")
+  local lid, lt, lv = bestOf(S.relic, w, 18, nil, "relic")
   if lid and (not rv or lv > rv) then rid, rt = lid, lt end
   if rid then kit[18] = { id = rid, totals = rt } end
 
-  local tid, tt, tv = bestOf(S["two-hand"], w, 16)
-  local mid, mt, mv = bestOf(S["main-hand"], w, 16)
+  local tid, tt, tv = bestOf(S["two-hand"], w, 16, nil, "two-hand")
+  local mid, mt, mv = bestOf(S["main-hand"], w, 16, nil, "main-hand")
   local oid, ot, ov
   for _, name in ipairs({ "off-hand", "shield", "held" }) do
-    local i, t, v = bestOf(S[name], w, 17)
+    local i, t, v = bestOf(S[name], w, 17, nil, name)
     if i and (not ov or v > ov) then oid, ot, ov = i, t, v end
+  end
+
+  if mid and mid == oid and HPI.UNIQUE_WEAPONS and HPI.UNIQUE_WEAPONS[mid] then
+    local m2, mt2, mv2 = bestOf(S["main-hand"], w, 16, mid, "main-hand")
+    local o2, ot2, ov2
+    for _, name in ipairs({ "off-hand", "shield", "held" }) do
+      local i, t, v = bestOf(S[name], w, 17, oid, name)
+      if i and (not ov2 or v > ov2) then o2, ot2, ov2 = i, t, v end
+    end
+    if m2 and (not o2 or mv2 + ov >= mv + ov2) then mid, mt, mv = m2, mt2, mv2
+    else oid, ot, ov = o2, ot2, ov2 end
   end
   local pair = mid and ((mv or 0) + (ov or 0)) or nil
   if tid and (not pair or tv >= pair) then kit[16] = { id = tid, totals = tt }
@@ -247,7 +283,9 @@ function HPI.BisKit(class, spec)
 
   local bestE = {}
   for _, e in ipairs(type(list.ench) == "table" and list.ench or {}) do
-    if type(e) == "table" and type(e.st) == "table" then
+    local off = false
+    for _, eid in ipairs(type(e) == "table" and e.ids or {}) do off = off or (HPI.NotInGame and HPI.NotInGame("enchant", eid)) end
+    if type(e) == "table" and type(e.st) == "table" and not off then
       local v = value(e.st, w, 0)
       for _, s in ipairs(e.slots or {}) do
         if not bestE[s] or v > bestE[s].v then bestE[s] = { v = v, st = e.st, ids = e.ids } end
@@ -264,8 +302,12 @@ function HPI.BisKit(class, spec)
       k.ench = { ids = e.ids, st = e.st }
     end
   end
-  kitCache[ck] = kit
   return kit
+end
+function HPI.KitRaw(kit, w)
+  local sum = 0
+  for slot, k in pairs(kit or {}) do sum = sum + value(k.totals, w, slot) end
+  return sum > 0 and sum or nil
 end
 
 
@@ -273,9 +315,7 @@ function HPI.BisRaw(class, spec)
   local kit = HPI.BisKit(class, spec)
   local w = HPI.WeightsFor(class, spec)
   if not (kit and w) then return nil end
-  local sum = 0
-  for slot, k in pairs(kit) do sum = sum + value(k.totals, w, slot) end
-  return sum > 0 and sum or nil
+  return HPI.KitRaw(kit, w)
 end
 
 

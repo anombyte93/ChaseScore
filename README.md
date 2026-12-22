@@ -2,9 +2,32 @@
 
 ChaseScore shows a score for each player's gear, using the stat weights for their spec. It is a gear comparison, not a promise about how well someone plays.
 
-This is the newest build, 0.7.0-alpha6. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
+This is the newest build, 0.7.0-alpha7. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
 
-## What is new in alpha6
+## What is new in alpha7
+
+**Your score will look lower. Your gear did not get worse.** 1,000 is best in slot again, and that set now has Hyjal Summit, The Barrow Deeps, Onyxia and the raid tier sets in it.
+
+### Scoring
+- Crit and hit on gear count for damage casters, and crit counts for healers. They added nothing before.
+- Expertise lines on gear count for warriors.
+- After this update your game does not score everyone you have met all over again. Each player gets a new score when you look at them, and the board tells you how many are waiting.
+
+### New
+- A What's new window opens once after an update. A tick box turns it off.
+- Lag guard: if ChaseScore ever gets heavy, its background work rests by itself for two minutes.
+- Key bindings for the window, your target's card, looking for group, and on or off.
+- Middle-click the minimap button to turn ChaseScore off or on. It tells you when it is off.
+- Window size in Settings, and /cs reset if the window is lost off the screen.
+- /cs help is ten short lines. /cs help all has every command.
+- Looking for group: pick the dungeons you want, see who you already whispered, and keep ten saved ads.
+- Guild boards: if a guild member's ChaseScore shares its board, those finished scores show on yours. A switch in Settings turns it off.
+- A new icon.
+
+### Good to know
+- The point records and ranks start again, because old and new scores are never mixed.
+
+## What was new in alpha6
 
 - Gear export: ChaseScore writes your worn gear, enchants, talents and the wearable items in your bags, bank and mail to its own save file when you log out or `/reload`. Type `/cs export` to copy it into the simulator at [foreverdiff.gg/simulator](https://foreverdiff.gg/simulator) (Import my gear) or into wowsims. The bank and mail are read when you open them. The addon sends it nowhere.
 
@@ -36,7 +59,7 @@ This is the newest build, 0.7.0-alpha6. It is an alpha. Expect bugs, incomplete 
 ## Install
 
 1. Open this repository's Releases page.
-2. Download `ChaseScore-0.7.0-alpha6.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
+2. Download `ChaseScore-0.7.0-alpha7.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
 3. Unzip it. Inside is one folder named `ChaseScore`.
 4. Put that folder in `World of Warcraft/_forever_/Interface/AddOns/`.
 5. Restart the game, or type `/reload` if it is already running. Enable ChaseScore in the AddOns list.
@@ -45,7 +68,7 @@ The final path should be `World of Warcraft/_forever_/Interface/AddOns/ChaseScor
 
 ## Open it
 
-Type `/cs`. The in-game Info tab explains the controls and what each number means.
+Type `/cs`, click the minimap button, or set a key under Options, Keybindings, ChaseScore. The in-game Info tab explains the controls and what each number means.
 
 - The hover box and Nameplates show the same gear score.
 - Players is the ranked table of people whose gear you have read.

@@ -1,9 +1,12 @@
 ## Interface: 16001
 ## Title: ChaseScore
-## IconTexture: Interface\AddOns\ChaseScore\Media\RatScoreLogo1
-## Notes: ChaseScore: every player's gear score from their spec's sim weights, records, PvP rank and a gear-and-spec verdict.
+## IconTexture: Interface\AddOns\ChaseScore\Media\ChaseScoreLogo
+## Category: Social
+## X-Curse-Project-ID: 1842487
+## X-Website: https://www.curseforge.com/wow/addons/chasescore
+## Notes: Gear scores out of 1,000 for every player you see, on nameplates, tooltips and a ranked board.
 ## Author: ChaseScore
-## Version: 0.7.0-alpha6
+## Version: 0.7.0-alpha7
 ## X-License: All Rights Reserved
 ## SavedVariables: ChaseScoreDB
 ## SavedVariablesPerCharacter: ChaseScoreCharDB
@@ -32,6 +35,8 @@ StatSourceData.lua
 TrinketUse.lua
 Totals.lua
 StatPoints.lua
+RaidGear.lua
+RaidBis.lua
 HealerSets.lua
 Healer.lua
 RecordSeedData.lua
@@ -111,3 +116,8 @@ ExportTrees.lua
 Export.lua
 Core.lua
 SaveBudget.lua
+BoardTake.lua
+News.lua
+NewsView.lua
+Scored.lua
+Polish.lua

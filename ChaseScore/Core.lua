@@ -283,6 +283,7 @@ end
 function HPI.CardNeedsRebuild(p, enchCounted)
   if type(p) ~= "table" or type(p.inspect) ~= "table" or type(p.inspect.items) ~= "table" then return false end
   local c = p.pts
+  if HPI.ScoreWaits and HPI.ScoreWaits(p) then return false end
   if type(c) ~= "table" or not HPI.CardFresh(c, p, enchCounted) then return true end
   if c.partial == true and not RB.ignoreHold and HPI.GaveUpHeld(c) then return false end
   return c.partial == true

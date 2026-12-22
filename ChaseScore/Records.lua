@@ -612,7 +612,8 @@ function HPI.SeedStep(state, opts)
       local p = db.players[key]
       if type(p) == "table" and type(p.inspect) == "table" then
         local card
-        if HPI.CardWaits and HPI.CardWaits(p, p.pts, opts.enchCounted == true) then
+        if HPI.ScoreWaits and HPI.ScoreWaits(p) then card = nil
+        elseif HPI.CardWaits and HPI.CardWaits(p, p.pts, opts.enchCounted == true) then
           card = p.pts
           if state.pass == 2 then state.retried = state.retried + 1 end
         else

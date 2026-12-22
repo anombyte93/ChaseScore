@@ -20,7 +20,7 @@ local DIR = "Interface\\AddOns\\ChaseScore\\Media\\"
 function HPI.LogoPath(n, big)
   n = tonumber(n or HPI.LOGO)
   if n ~= 1 and n ~= 2 and n ~= 3 then n = 1 end
-  return DIR .. "RatScoreLogo" .. n .. (big and "_256" or "") .. ".tga"
+  return DIR .. "ChaseScoreLogo" .. (big and "_256" or "") .. ".tga"
 end
 
 

@@ -21,7 +21,7 @@ HPI.TRINKET_SLOTS = { [13] = true, [14] = true }
 local BUFFS = {
   { "critical strike chance of your spells", "SPELL_CRIT", "pct" },
   { "spell critical strike chance", "SPELL_CRIT", "pct" },
-  { "critical strike chance of your melee weapons and spells", "CRIT", "pct", "SPELL_CRIT" },
+  { "critical strike chance of your melee weapons and spells", "CRIT", "pct" },
   { "chance to critically hit", "CRIT", "pct" },
   { "critical strike chance", "CRIT", "pct" },
   { "spell hit chance", "SPELL_HIT", "pct" },
@@ -50,7 +50,7 @@ local BUFFS = {
 }
 
 
-local NON_STATS = { "mana", "absorb", "summon", "dispel", "stun", "fear", "charm", "reflect", "charge a magnet",
+local NON_STATS = { "lowers", "mana", "absorb", "summon", "dispel", "stun", "fear", "charm", "reflect", "charge a magnet",
   "poison", "damage to", "deal", "dealing", "freeze", "disarm", "running and swimming", "speed", "next melee",
   "next attack", "fire damage", "frost damage", "shadow damage", "nature damage", "holy damage", "arcane damage",
   "resurrect", "pet's next", "weapon damage" }
@@ -233,9 +233,8 @@ HPI.TRINKET_TABLE = {
     text = "Use: Increases your chance to dodge by 5% for 15 sec.", src = SRC },
   [274386] = { token = "DODGE", amount = 3, dur = 20, cd = 300, name = "Toy Soldier",
     text = "Use: Increases your chance to dodge by 3% for 20 seconds.", src = SRC },
-  [20512] = { token = "SPELL_CRIT", amount = 3, dur = 25, cd = 180, name = "Sanctified Orb",
-    text = "Use: Increases the critical strike chance of your melee weapons and spells by 3% for 25 seconds.", src = SRC,
-    also = "CRIT" },
+  [20512] = { token = "CRIT", amount = 3, dur = 25, cd = 180, name = "Sanctified Orb",
+    text = "Use: Increases the critical strike chance of your melee weapons and spells by 3% for 25 seconds.", src = SRC },
 }
 
 

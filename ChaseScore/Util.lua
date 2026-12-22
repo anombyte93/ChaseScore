@@ -2,7 +2,7 @@
 local ADDON, HPI = ...
 _G.ChaseScore = HPI
 HPI.ADDON = ADDON
-HPI.VERSION = "0.7.0-alpha6"
+HPI.VERSION = "0.7.0-alpha7"
 HPI.PUBLIC = true
 HPI.ISSUES_URL = nil
 HPI.FEEDBACK_URL = "https://www.curseforge.com/wow/addons/chasescore"
@@ -118,6 +118,107 @@ function HPI.Global(path)
 end
 
 function HPI.Now() return (type(time) == "function" and time()) or 0 end
+HPI.CHAT_MAX = 255
+function HPI.ChatOwnLineOn() return not HPI.FeatureOn or HPI.FeatureOn("chatOwnLine") end
+function HPI.ChatInsert(link)
+  if type(link) ~= "string" or link == "" then return false end
+  local ins = HPI.Global("ChatEdit_InsertLink") or HPI.Global("ChatFrameUtil.InsertLink")
+  if type(ins) == "function" then
+    local ok, done = pcall(ins, link)
+    if ok and done then return true end
+  end
+  if not HPI.ChatOwnLineOn() then
+    local open = HPI.Global("ChatFrame_OpenChat")
+    return type(open) == "function" and pcall(open, link) == true
+  end
+  if HPI.Print then HPI.Print("Open your chat line first (press Enter), then Shift-click again.") end
+  return false
+end
+local function chatTrim(v) return type(v) == "string" and ((v:gsub("^%s+", "")):gsub("%s+$", "")) or "" end
+local function chatLineBuild()
+  if HPI.chatLine then return HPI.chatLine end
+  if type(CreateFrame) ~= "function" then return nil end
+  local f = CreateFrame("Frame", "HPIChatLine", UIParent, "BackdropTemplate")
+  f:SetSize(460, 78); f:SetPoint("CENTER", UIParent, "CENTER", 0, -140)
+  pcall(f.SetFrameStrata, f, "DIALOG")
+  if f.SetBackdrop then
+    pcall(f.SetBackdrop, f, { bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+    pcall(f.SetBackdropColor, f, 0.05, 0.06, 0.08, 0.96)
+    pcall(f.SetBackdropBorderColor, f, 0.35, 0.37, 0.42, 1)
+  end
+  f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  f.title:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -8)
+  f.edit = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+  f.edit:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -26); f.edit:SetSize(352, 22)
+  f.edit:SetAutoFocus(false); f.edit:SetMaxLetters(HPI.CHAT_MAX)
+  f.edit:SetScript("OnEnterPressed", function() HPI.ChatLineSend() end)
+  f.edit:SetScript("OnEscapePressed", function() HPI.ChatLineClose() end)
+  f.send = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+  f.send:SetSize(70, 22); f.send:SetPoint("TOPLEFT", f, "TOPLEFT", 378, -26); f.send:SetText("Send")
+  f.send:SetScript("OnClick", function() HPI.ChatLineSend() end)
+  f.note = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  f.note:SetPoint("TOPLEFT", f, "TOPLEFT", 12, -56); f.note:SetWidth(436)
+  if f.note.SetJustifyH then f.note:SetJustifyH("LEFT") end
+  f:Hide()
+  HPI.chatLine = f
+  return f
+end
+function HPI.ChatLine(to, text, channel)
+  channel = channel == "GUILD" and "GUILD" or "WHISPER"
+  text = type(text) == "string" and text or ""
+  if channel == "WHISPER" and (type(to) ~= "string" or chatTrim(to) == "") then return false end
+  if not HPI.ChatOwnLineOn() then
+    if channel == "WHISPER" then
+      local tell = HPI.Global("ChatFrame_SendTell")
+      if type(tell) == "function" and pcall(tell, to) then
+        local active = HPI.Global("ChatEdit_GetActiveWindow")
+        local eb = type(active) == "function" and select(2, pcall(active)) or nil
+        if text ~= "" and type(eb) == "table" and type(eb.Insert) == "function" then pcall(eb.Insert, eb, text) end
+        return true
+      end
+    end
+    local open = HPI.Global("ChatFrame_OpenChat")
+    return type(open) == "function" and pcall(open, (channel == "GUILD" and "/g " or ("/w " .. to .. " ")) .. text) == true
+  end
+  local ok, f = pcall(chatLineBuild)
+  if not ok or not f then return false end
+  f.channel, f.to = channel, channel == "WHISPER" and to or nil
+  f.title:SetText(channel == "GUILD" and "Guild chat" or ("Whisper to " .. to))
+  f.edit:SetText(text:sub(1, HPI.CHAT_MAX))
+  f.note:SetText("|cff9aa3adEnter sends it. Escape closes. Nothing is sent until you press Enter.|r")
+  f:Show()
+  f.edit:SetFocus()
+  if f.edit.SetCursorPosition then pcall(f.edit.SetCursorPosition, f.edit, #text) end
+  return true
+end
+function HPI.ChatLineClose()
+  local f = HPI.chatLine
+  if not f then return end
+  f.channel, f.to = nil, nil
+  f.edit:SetText(""); f.edit:ClearFocus(); f:Hide()
+end
+
+function HPI.ChatLineSend()
+  local f = HPI.chatLine
+  if not f or not f.channel or (f.IsShown and not f:IsShown()) then return false end
+  local text = chatTrim(f.edit:GetText())
+  if text == "" then f.note:SetText("|cffffd100Type a message first.|r") return false end
+  if #text > HPI.CHAT_MAX then text = text:sub(1, HPI.CHAT_MAX) end
+  local send = HPI.Global("SendChatMessage") or HPI.Global("C_ChatInfo.SendChatMessage")
+  local sent, result = false, nil
+  if type(send) == "function" then sent, result = pcall(send, text, f.channel, nil, f.to) end
+  if not sent or result == false then
+    f.note:SetText("|cffff7070The game refused it. Copy the words (Ctrl+C), close this, and type " ..
+      (f.channel == "GUILD" and "/g" or ("/w " .. tostring(f.to))) .. " in chat.|r")
+    return false
+  end
+  local channel, to = f.channel, f.to
+  HPI.ChatLineClose()
+
+
+  if channel == "WHISPER" and type(HPI.OnOwnWhisper) == "function" then pcall(HPI.OnOwnWhisper, to) end
+  return true
+end
 function HPI.Clock() return (type(GetTime) == "function" and GetTime()) or 0 end
 
 function HPI.ServerNow()

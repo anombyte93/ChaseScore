@@ -310,6 +310,7 @@ function HPI.Slash(msg)
     local key = HPI.CurrentKey()
     if HPI.WindowShow then HPI.OpenCard(key)
     elseif key then HPI.OpenCard(key) else say("no player target and no player shown yet") end
+  elseif cmd == "help" and HPI.HelpShort and rest:lower() ~= "all" then HPI.HelpShort()
   elseif cmd == "help" then
 
     local function cs(l) return (l:gsub("/pi%f[^%w]", HPI.BRAND_SLASH)) end

@@ -576,7 +576,9 @@ HPI.INFO_TOPICS = {
         "nameplate and in your hover box.",
       "Hover anything in this window to see what it does. Pick a topic on the left to learn each part." },
     show = { { label = "Open my card", fn = ownCard, what = "Your own gear, item level and " .. HPI.BRAND .. "." },
-      { label = "Open Players", tab = "players", what = "Everyone you have read, ranked." } } },
+      { label = "Open Players", tab = "players", what = "Everyone you have read, ranked." },
+      { label = "What's new", fn = function() if HPI.NewsOpen then HPI.NewsOpen("info") end end,
+        what = "What changed in the last updates." } } },
 
 
   { id = "score", title = "How the score works", pic = "score", lines = {
