@@ -431,7 +431,7 @@ SU.PAGES = {
   { id = "share", title = "Sharing", lines = {
     "Players who run " .. B .. " can share cards, so you see players you never inspected." },
     options = { "sync", "syncShare" }, point = "seenBy" },
-  { id = "list", title = "The board", lines = { "The board lists everyone you have seen, ranked by " .. B .. "." },
+  { id = "list", title = "The board", lines = { "The board ranks the player list and everyone you have seen by " .. B .. "." },
     options = { "lowLevels" }, preview = "board", point = "board" },
   { id = "layers", title = "Layers and zones", lines = { "Where and on which layer players were seen." },
     options = { "layerTrack", "zoneFinder" }, point = "seen" },

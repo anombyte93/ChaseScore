@@ -367,7 +367,12 @@ end
 
 local gcache = { db = nil, at = -1e9, top = nil, agg = nil }
 
-local function aggregate(db, opts)
+
+
+
+
+HPI.GUILD_ROWS_YIELD = 8
+local function aggregate(db, opts, y)
   local by = type(db.snaps) == "table" and type(db.snaps.by) == "table" and db.snaps.by or {}
   local wv = HPI.WEIGHTS_VERSION
   local maxLevel = HPI.MAX_LEVEL
@@ -444,10 +449,13 @@ local function aggregate(db, opts)
   for _, k in ipairs(own and type(own.keys) == "table" and own.keys or {}) do
     if type(k) == "string" then ownSet[k:lower()] = true end
   end
+  local n = 0
   for key, p in pairs(type(db.players) == "table" and db.players or {}) do
     if type(p) == "table" and type(p.guild) == "string" and not (type(key) == "string" and ownSet[key:lower()]) then
       member(key, p, p.class, p.level, p.pts, p.guild, false)
     end
+    n = n + 1
+    if y and n % HPI.GUILD_ROWS_YIELD == 0 then y() end
   end
   if own and own.key then
     local rec = type(own.rec) == "table" and own.rec or {}
@@ -455,7 +463,10 @@ local function aggregate(db, opts)
     member(own.key, rec, (card and card.class) or rec.class, rec.level, card, own.guild or rec.guild, true)
   end
   local list = {}
+  local g = 0
   for _, a in pairs(agg) do
+    g = g + 1
+    if y and g % HPI.GUILD_ROWS_YIELD == 0 then y() end
 
 
     local avgI, nI = topMean(a.lI, HPI.GUILD_ILVL_TOP)
@@ -475,42 +486,14 @@ local function aggregate(db, opts)
 end
 
 
-function HPI.GuildHistNote(db, guild, avgIlvl, geared, now)
-  if type(db) ~= "table" or type(guild) ~= "string" or not num(avgIlvl) or not num(now) then return end
-  if type(db.guildHist) ~= "table" then db.guildHist = {} end
-  local h = db.guildHist[guild]
-  if type(h) ~= "table" then h = {}; db.guildHist[guild] = h end
-  local last = h[#h]
-  if type(last) == "table" and num(last[1]) and now - last[1] < HPI.GUILD_HIST_GAP then return end
-  h[#h + 1] = { now, math.floor(avgIlvl * 10 + 0.5) / 10, geared }
-  while #h > HPI.GUILD_HIST_MAX do table.remove(h, 1) end
-end
-
 local GSORT = {
   ilvl = function(r) return r.avgIlvl end, points = function(r) return r.avgScoreRaw or r.avgPoints end,
   seen = function(r) return r.seen end, geared = function(r) return r.geared end,
   week = function(r) return r.week and r.week.dIlvl end, all = function(r) return r.all and r.all.dIlvl end,
   best = function(r) return r.best and (r.best.scoreRaw or r.best.points) end,
 }
-
-function HPI.GuildRows(db, opts)
-  opts = type(opts) == "table" and opts or {}
-  if type(db) ~= "table" then return {}, { total = 0, ranked = 0, shown = 0 } end
-  local now = HPI.Clock and HPI.Clock() or 0
-  local top = opts.topLevelOnly and true or false
-  local list
-  if not opts.fresh and gcache.db == db and gcache.top == top and now - gcache.at < HPI.GUILD_EVERY and gcache.agg then
-    list = gcache.agg
-  else
-    list = aggregate(db, opts)
-    gcache.db, gcache.at, gcache.top, gcache.agg = db, now, top, list
-    local t = num(opts.now) and opts.now or (HPI.Now and HPI.Now()) or nil
-    if not top and num(t) then
-      for _, r in ipairs(list) do
-        if r.geared >= (opts.minGeared or HPI.GUILD_MIN) then HPI.GuildHistNote(db, r.guild, r.avgIlvl, r.geared, t) end
-      end
-    end
-  end
+HPI.GuildSortKey = GSORT
+local function finishRows(opts, list)
   local min = opts.minGeared or HPI.GUILD_MIN
   local sort = opts.sort
   local key = GSORT[sort] or (sort ~= "name" and GSORT.ilvl) or nil
@@ -542,6 +525,60 @@ function HPI.GuildRows(db, opts)
     for _, r in ipairs(sorted) do if r.guild:lower():find(search, 1, true) then rows[#rows + 1] = r end end
   end
   return rows, { total = #list, ranked = ranked, shown = #rows }
+end
+
+
+function HPI.GuildHistNote(db, guild, avgIlvl, geared, now)
+  if type(db) ~= "table" or type(guild) ~= "string" or not num(avgIlvl) or not num(now) then return end
+  if type(db.guildHist) ~= "table" then db.guildHist = {} end
+  local h = db.guildHist[guild]
+  if type(h) ~= "table" then h = {}; db.guildHist[guild] = h end
+  local last = h[#h]
+  if type(last) == "table" and num(last[1]) and now - last[1] < HPI.GUILD_HIST_GAP then return end
+  h[#h + 1] = { now, math.floor(avgIlvl * 10 + 0.5) / 10, geared }
+  while #h > HPI.GUILD_HIST_MAX do table.remove(h, 1) end
+end
+
+
+
+local function noteHistory(db, opts, list, y)
+  local top = opts.topLevelOnly and true or false
+  local t = num(opts.now) and opts.now or (HPI.Now and HPI.Now()) or nil
+  if top or not num(t) then return end
+  local g = 0
+  for _, r in ipairs(list) do
+    if r.geared >= (opts.minGeared or HPI.GUILD_MIN) then HPI.GuildHistNote(db, r.guild, r.avgIlvl, r.geared, t) end
+    g = g + 1
+    if y and g % HPI.GUILD_ROWS_YIELD == 0 then y() end
+  end
+end
+
+function HPI.GuildRows(db, opts)
+  opts = type(opts) == "table" and opts or {}
+  if type(db) ~= "table" then return {}, { total = 0, ranked = 0, shown = 0 } end
+  local now = HPI.Clock and HPI.Clock() or 0
+  local top = opts.topLevelOnly and true or false
+  local list
+  if not opts.fresh and gcache.db == db and gcache.top == top and now - gcache.at < HPI.GUILD_EVERY and gcache.agg then
+    list = gcache.agg
+  else
+    list = aggregate(db, opts)
+    gcache.db, gcache.at, gcache.top, gcache.agg = db, now, top, list
+    noteHistory(db, opts, list)
+  end
+  return finishRows(opts, list)
+end
+
+
+
+
+
+function HPI.GuildRowsSliced(db, opts, y)
+  opts = type(opts) == "table" and opts or {}
+  if type(db) ~= "table" then return {}, { total = 0, ranked = 0, shown = 0 } end
+  local list = aggregate(db, opts, y)
+  noteHistory(db, opts, list, y)
+  return finishRows(opts, list)
 end
 
 

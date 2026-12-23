@@ -722,7 +722,7 @@ local function rowTooltip(f)
     if row.listed then
       local okd, day = pcall(HPI.DayText, row.t)
       local when = okd and type(day) == "string" and day ~= "?" and day or nil
-      GameTooltip:AddLine((row.listSrc == "wire" and "From a guild member's board" or "From your full board") ..
+      GameTooltip:AddLine((row.listSrc == "wire" and "From a guild member's board" or "From the player list") ..
         (when and (", read " .. when) or "") .. ". No gear seen yet: inspect or sync.", 0.75, 0.75, 0.8)
     end
     if row.otherSpec then
@@ -904,7 +904,7 @@ local function buildPlayers(pg)
     S.search = type(t) == "string" and t or ""
     if S.search == "" then self.hint:Show() else self.hint:Hide() end
     S.offset = 0
-    HPI.BoardRefresh()
+    HPI.BoardRefresh(true)
   end)
   search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
@@ -1174,17 +1174,33 @@ end
 function HPI.BoardGuild() return S.guild end
 
 
-local function rebuild()
+local rebuildCost, pendingQuick = 0, false
+local function rebuildNow()
   if current == "players" then buildList()
   else
     lastBuild = HPI.Clock()
     for _, t in ipairs(TABS) do if t.name == current then refreshTab(t) end end
   end
 end
-function HPI.BoardRefresh()
+local function rebuild()
+  local clk = type(debugprofilestop) == "function" and debugprofilestop or nil
+  local t0 = clk and clk()
+  rebuildNow()
+  rebuildCost = clk and (clk() - t0) / 1000 or 0
+end
+function HPI.BoardRefresh(quick)
   if not board or not board:IsShown() then return end
-  local wait = B.REFRESH - (HPI.Clock() - (lastBuild or -100))
+  local gap = quick == true and B.REFRESH or math.max(B.REFRESH, math.min(10, rebuildCost * 20))
+  local wait = gap - (HPI.Clock() - (lastBuild or -100))
   if wait <= 0 then rebuild(); return end
+  if quick == true then
+    if pendingQuick then return end
+    pendingQuick = true
+    return HPI.After(wait, function()
+      pendingQuick = false
+      if board and board:IsShown() then rebuild() end
+    end)
+  end
   if pending then return end
   pending = true
   HPI.After(wait, function()

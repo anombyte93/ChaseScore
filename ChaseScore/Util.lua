@@ -2,7 +2,7 @@
 local ADDON, HPI = ...
 _G.ChaseScore = HPI
 HPI.ADDON = ADDON
-HPI.VERSION = "0.7.0-alpha10"
+HPI.VERSION = "0.7.0-alpha11"
 HPI.PUBLIC = true
 HPI.ISSUES_URL = nil
 HPI.FEEDBACK_URL = "https://www.curseforge.com/wow/addons/chasescore"
@@ -294,7 +294,7 @@ end
 
 
 
-HPI.STAGGER_ROWS, HPI.STAGGER_GAP, HPI.STAGGER_MS = 1500, 0.02, 0.3
+HPI.STAGGER_ROWS, HPI.STAGGER_GAP, HPI.STAGGER_MS = 300, 0.02, 0.3
 local bigAt, big = nil, false
 function HPI.BigSave()
   local now = HPI.Clock()
@@ -312,7 +312,14 @@ function HPI.BigSave()
   return big
 end
 function HPI.StaggerOn()
-  return HPI.STAGGER_ROWS ~= false and C_Timer ~= nil and type(C_Timer.After) == "function" and HPI.BigSave()
+  if HPI.STAGGER_ROWS == false or not C_Timer or type(C_Timer.After) ~= "function" then return false end
+
+  local site = rawget(_G, "ChaseScoreBoard")
+  local wire = HPI.db and HPI.db.wireBoard
+  local function hasRows(src)
+    return type(src) == "table" and src.v == 1 and type(src.rows) == "table" and src.rows[1] ~= nil
+  end
+  return hasRows(site) or hasRows(wire) or HPI.BigSave()
 end
 
 function HPI.Stagger(module, steps, first)
@@ -354,13 +361,66 @@ end
 
 
 
-HPI.SLICE_MS, HPI.SLICE_WAIT_MAX = 4, 5
-function HPI.KeysOf(t, buf)
+HPI.SLICE_MS, HPI.SLICE_WAIT_MAX = 1, 5
+function HPI.KeysOf(t, buf, y)
   buf = buf or {}
   local n = 0
-  for k in pairs(t) do n = n + 1; buf[n] = k end
-  for i = #buf, n + 1, -1 do buf[i] = nil end
+  for k in pairs(t) do
+    n = n + 1; buf[n] = k
+    if y and n % 256 == 0 then y() end
+  end
+  for i = #buf, n + 1, -1 do
+    buf[i] = nil
+    if y and i % 256 == 0 then y() end
+  end
+  if y then y() end
   return buf, n
+end
+
+
+
+
+
+function HPI.SortSliced(arr, cmp, y)
+  if not y then table.sort(arr, cmp); return arr end
+  y()
+  cmp = cmp or function(a, b) return a < b end
+  local n, tmp = #arr, {}
+  local function merge(lo, hi, width)
+    for first = lo, hi, width * 2 do
+      local mid, last = math.min(first + width - 1, hi), math.min(first + width * 2 - 1, hi)
+      local a, b = first, mid + 1
+      for k = first, last do
+        if b > last or (a <= mid and not cmp(arr[b], arr[a])) then
+          tmp[k] = arr[a]; a = a + 1
+        else
+          tmp[k] = arr[b]; b = b + 1
+        end
+        if k % 8 == 0 then y() end
+      end
+      for k = first, last do
+        arr[k] = tmp[k]; tmp[k] = nil
+        if k % 8 == 0 then y() end
+      end
+      y()
+    end
+  end
+  for first = 1, n, 512 do
+    local last = math.min(first + 511, n)
+    for lo = first, last, 8 do
+      local run = {}
+      for i = lo, math.min(lo + 7, last) do run[#run + 1] = arr[i] end
+      table.sort(run, cmp)
+      for i = 1, #run do arr[lo + i - 1] = run[i] end
+      y()
+    end
+    local width = 8
+    while width < last - first + 1 do merge(first, last, width); width = width * 2 end
+    y()
+  end
+  local width = 512
+  while width < n do merge(1, n, width); width = width * 2 end
+  return arr
 end
 function HPI.SliceRun(module, job, done)
   local h = { sliceJob = true, done = false }
@@ -374,9 +434,11 @@ function HPI.SliceRun(module, job, done)
     finish(ok, res)
     return h
   end
-  local function now() return type(debugprofilestop) == "function" and debugprofilestop() or 0 end
+  local clock = type(debugprofilestop) == "function" and debugprofilestop or nil
+  local function now() return clock and clock() or 0 end
   local t0 = 0
-  local function y() if now() - t0 >= HPI.SLICE_MS then coroutine.yield() end end
+
+  local function y() if not clock or now() - t0 >= HPI.SLICE_MS then coroutine.yield() end end
   local co = coroutine.create(job)
   local slice = HPI.PerfFn(module, function()
     t0 = now()

@@ -24,6 +24,13 @@ local function lfm() return type(HPI.LFM) == "table" and HPI.LFM or {} end
 local function openLfm() if lfm().Open then lfm().Open() end end
 
 HPI.NEWS = {
+  { n = 5, title = "The full player list", date = "23 December 2026", items = {
+    { icon = ICON .. "INV_Misc_GroupLooking", title = "Over 35,000 scores from the start",
+      line = "The board, ranks and colours now count the whole list, not only the players you have met.",
+      has = function() return type(ChaseScoreBoard) == "table" end },
+    { icon = ICON .. "INV_Misc_Note_02", title = "A newer list with each update",
+      line = "The list comes with ChaseScore. When you have read a player's gear yourself, your score is the one shown." },
+  } },
   { n = 4, title = "Fair scores while levelling", date = "23 December 2026", items = {
     { icon = ICON .. "INV_Misc_Book_11", title = "1,000 is the best gear for your level",
       line = "Under level 60 your score is out of the best gear you could have at your level, not raid gear.",

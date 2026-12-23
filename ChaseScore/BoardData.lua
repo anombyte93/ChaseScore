@@ -1,1 +1,1 @@
--- ChaseScore board list: empty in the public addon.
+-- ChaseScore player list: comes with the release zip, not kept in the repository.

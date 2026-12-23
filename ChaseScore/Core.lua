@@ -587,6 +587,7 @@ end
 local seedTicker
 function HPI.StartSeed()
   if not (C_Timer and C_Timer.NewTicker) or seedTicker then return end
+  if HPI.recState.seeding and HPI.seedState and HPI.seedState.db == HPI.db then return end
   HPI.seedState = HPI.SeedNew(HPI.db)
   HPI.recState.seeding = true
   local pace = {}
@@ -596,6 +597,7 @@ function HPI.StartSeed()
     local t0 = type(debugprofilestop) == "function" and debugprofilestop() or nil
     local opts = HPI.CardOpts()
     opts.idx = HPI.RecIdx
+    opts.deferBoard = true
     opts.raceFor = HPI.GuidRace
     opts.reader = HPI.ReadCachedStats
     opts.clock = type(debugprofilestop) == "function" and debugprofilestop or nil
@@ -604,30 +606,78 @@ function HPI.StartSeed()
     if not ok or done then
       if seedTicker then seedTicker:Cancel() end
       seedTicker = nil
-      HPI.recState.seeding = false
+      local state, db, idx = HPI.seedState, HPI.db, HPI.RecIdx
 
 
+      local work = coroutine.create(function()
+        local function y() coroutine.yield() end
+        if ok then
+          if HPI.BoardListIntoIndex then HPI.BoardListIntoIndex(idx, y) end
 
 
-      HPI.Stagger("Core:seedEnd", {
-        function()
+          state.done, db.records.seeded = true, true
+          y()
+          if HPI.RecordsRevalue and HPI.RevalueCards and
+            (not HPI.RecordsPassWanted or HPI.RecordsPassWanted(db)) then
+            local cards = HPI.RevalueCards(db, y)
 
-          if ok and HPI.RecordsRevalue and HPI.RevalueCards and (not HPI.RecordsPassWanted or HPI.RecordsPassWanted(HPI.db)) then
-            local cards = HPI.RevalueCards(HPI.db)
-            HPI.RecordsRevalue(HPI.db, cards, HPI.Now())
-
-
-            if HPI.RecordsFill then HPI.RecordsFill(HPI.db, cards, HPI.Now(), HPI.PlayerGUID and HPI.PlayerGUID()) end
+            y(); HPI.RecordsRevalue(db, cards, HPI.Now(), y)
+            y(); if HPI.RecordsFill then HPI.RecordsFill(db, cards, HPI.Now(), HPI.PlayerGUID and HPI.PlayerGUID(), y) end
           end
-        end,
-        function() if ok then pcall(HPI.CheckOwnRecord) end end,
-        function() if ok then pcall(HPI.RebuildPartials, "login") end end,
-        function()
-          hook("BoardRefresh")
-          if HPI.PlateCardsChanged then HPI.PlateCardsChanged() end
-        end,
-        function() if HPI.PlatesRefresh then pcall(HPI.PlatesRefresh) end end,
-      })
+          db.records.seeded = true
+        end
+        return true
+      end)
+      local function current() return HPI.seedState == state and HPI.db == db and HPI.RecIdx == idx end
+      local launch, arm
+      arm = HPI.PerfFn("Core:seedEnd", function()
+        local entered = false
+        HPI.Stagger("Core:seedEnd", { function()
+          if entered or not current() then return end
+          entered = true
+          state.endJob = HPI.SliceRun("Core:seedEnd", function(y)
+            while current() do
+              local good, result = coroutine.resume(work)
+              if not good then error(result) end
+              if coroutine.status(work) == "dead" then return result end
+              if y then y() end
+            end
+            return false
+          end, function(result, job)
+            if not current() then return end
+            if result == nil and (HPI.OFF or job.cancelled) then
+              return C_Timer.After(0.5, launch)
+            end
+            HPI.recState.seeding = false
+            if not result then return end
+
+
+            HPI.Stagger("Core:seedEnd", {
+              function() if ok then pcall(HPI.CheckOwnRecord) end end,
+              function() if ok then pcall(HPI.RebuildPartials, "login") end end,
+              function()
+                hook("BoardRefresh")
+                if HPI.PlateCardsChanged then HPI.PlateCardsChanged() end
+              end,
+              function() if HPI.PlatesRefresh then pcall(HPI.PlatesRefresh) end end,
+            }, true)
+          end)
+          return state.endJob
+        end }, true)
+
+
+        C_Timer.After(0.5, function()
+          if not entered and current() then entered = true; launch() end
+        end)
+      end)
+      launch = HPI.TimerErrorGuard("Core:seedEnd", function()
+        if not current() then return end
+        if HPI.OFF or not HPI.CanCompute() then return C_Timer.After(0.5, launch) end
+        return arm()
+      end)
+
+
+      C_Timer.After(HPI.STAGGER_GAP, launch)
     end
   end)
 end

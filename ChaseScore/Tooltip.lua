@@ -123,24 +123,51 @@ function HPI.SpecAverage(class, spec, canCompute)
 end
 
 
-local placeAt, placeOf = nil, {}
+HPI.GUILD_PLACE_EVERY = 30
+local placeKept = { of = nil, at = nil, stamp = nil, job = nil, db = nil, failAt = nil }
+HPI.placeCache = placeKept
+local function placeStamp()
+  return tostring(HPI.PLATE_CARDS_GEN or 0) .. ":" .. tostring(HPI.RECORDS_GEN or 0) .. ":" ..
+    tostring(HPI.BOARD_LIST_GEN or 0) .. ":" .. tostring(HPI.WEIGHTS_VERSION or 0)
+end
 function HPI.GuildPlace(guild, canCompute)
-  if type(guild) ~= "string" or not HPI.GuildRows then return nil end
+  if type(guild) ~= "string" then return nil end
+  if canCompute == nil then canCompute = not HPI.CanCompute or HPI.CanCompute() end
+  local db = HPI.db
   local now = HPI.Clock()
-  if canCompute and (not placeAt or now - placeAt >= 30) then
-    local ok, rows = pcall(HPI.GuildRows, HPI.db, { minGeared = 3, sort = "ilvl" })
-    if ok and type(rows) == "table" then
-      placeOf, placeAt = {}, now
-      local of = 0
-      for _, r in ipairs(rows) do if type(r) == "table" and type(r.rank) == "number" then of = of + 1 end end
-      for _, r in ipairs(rows) do
-        if type(r) == "table" and type(r.guild) == "string" then
-          placeOf[r.guild] = { rank = r.rank, of = of, seen = r.seen, avgIlvl = r.avgIlvl }
+  local stamp = placeStamp()
+  local k = placeKept
+  local fresh = k.of ~= nil and k.db == db and k.stamp == stamp and now - k.at < HPI.GUILD_PLACE_EVERY
+
+  local failed = k.failAt ~= nil and now - k.failAt < HPI.GUILD_PLACE_EVERY
+  if not fresh and not failed and canCompute and not HPI.OFF and type(HPI.GuildRowsSliced) == "function" and
+    not (k.job and not k.job.done) then
+
+    local jobDb, jobStamp = db, stamp
+    k.job = HPI.SliceRun("GuildPlace", function(y) return HPI.GuildRowsSliced(jobDb, { minGeared = 3, sort = "ilvl" }, y) end,
+      function(rows, handle)
+        if k.job == nil or handle == nil or k.job == handle then k.job = nil end
+        if rows == "stopped" then return end
+        if type(rows) ~= "table" then k.failAt = HPI.Clock(); return end
+        if jobDb ~= HPI.db then return end
+        local of, n = {}, 0
+        for _, r in ipairs(rows) do if type(r) == "table" and type(r.rank) == "number" then n = n + 1 end end
+        for _, r in ipairs(rows) do
+          if type(r) == "table" and type(r.guild) == "string" then
+            of[r.guild] = { rank = r.rank, of = n, seen = r.seen, avgIlvl = r.avgIlvl }
+          end
         end
-      end
-    end
+        k.of, k.at, k.stamp, k.db, k.failAt = of, HPI.Clock(), jobStamp, jobDb, nil
+
+        if HPI.ShiftLinesDrop then HPI.ShiftLinesDrop() end
+
+        if HPI.TipRefresh then
+          if HPI.PerfAfter then HPI.PerfAfter("Tooltip:refresh", 0, HPI.TipRefresh) else pcall(HPI.TipRefresh) end
+        end
+      end)
   end
-  return placeOf[guild]
+  if k.db ~= db then return nil end
+  return k.of and k.of[guild] or nil
 end
 
 local function itemName(id)

@@ -2,9 +2,15 @@
 
 ChaseScore shows a score for each player's gear, using the stat weights for their spec. It is a gear comparison, not a promise about how well someone plays.
 
-This is the newest build, 0.7.0-alpha10. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
+This is the newest build, 0.7.0-alpha11. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
 
-## What is new in alpha10
+## What is new in alpha11
+
+- The full player list is in: over 35,000 scores for about 30,000 players from the start. If you have read a player's gear yourself, your score is the one shown.
+- The list loads in small steps after you log in, and an open board redoes itself less often.
+- The Guilds page still counts only players you have met.
+
+## What was new in alpha10
 
 - Under level 60, 1,000 is now the best gear you could have at your level, not raid gear. Level 60 scores are the same as before.
 - Players under 60 get their own places and colours: 50 to 59, 40 to 49, 30 to 39, 20 to 29 and under 20. Level 60s are listed first.
@@ -69,7 +75,7 @@ This is the newest build, 0.7.0-alpha10. It is an alpha. Expect bugs, incomplete
 ## Install
 
 1. Open this repository's Releases page.
-2. Download `ChaseScore-0.7.0-alpha10.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
+2. Download `ChaseScore-0.7.0-alpha11.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
 3. Unzip it. Inside is one folder named `ChaseScore`.
 4. Put that folder in `World of Warcraft/_forever_/Interface/AddOns/`.
 5. Restart the game, or type `/reload` if it is already running. Enable ChaseScore in the AddOns list.
@@ -95,6 +101,8 @@ Scores depend on readable gear and the selected spec weights. An unknown or part
 Use the Feedback / Bug button, `/cs bug` or `/cs feedback` to write a report, copy it and paste it at https://www.curseforge.com/wow/addons/chasescore/comments. Bug reports ask what you did, what you expected and what happened; the build number and recent addon errors are added with known names removed. The last 20 reports stay on this computer. Nothing is sent automatically. Review your text before posting.
 
 CurseForge link once this build is approved: https://www.curseforge.com/wow/addons/chasescore
+
+The release zip comes with a player list: character names, guilds, levels, item levels, scores and the day each was read. It is made again for each release and is not kept in this repository.
 
 Player records sync with other copies. Automatic sync does not send place or layer data by default. Zone-finder answers are opt-in; a deliberate join-layer request discloses that it includes your zone.
 
