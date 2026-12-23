@@ -68,13 +68,14 @@ end
 local function rankFor(card, guid, rec, key)
   if not (card and card.points and not card.partial and HPI.RankIn and HPI.RecIdx) then return nil end
   local v = HPI.ScoreRaw(card)
+  local lvl = HPI.RowLevel(rec, card)
   if rec and HPI.RankValue then v = HPI.RankValue(rec, card) or v
-  elseif not rec and HPI.RecIdx.spec then
+  elseif not rec and HPI.RecIdx.spec and HPI.LevelBand(lvl) == 60 then
     local b = HPI.RecIdx.spec[tostring(card.class) .. ":" .. tostring(card.spec)]
     local mine = b and guid and b.by[guid]
     if mine and mine > v then v = mine end
   end
-  local okr, rank, n = pcall(HPI.RankIn, HPI.RecIdx, card.class, card.spec, guid or key, v, key)
+  local okr, rank, n = pcall(HPI.RankInLevel, HPI.RecIdx, card.class, card.spec, guid or key, v, key, lvl)
   if okr then return rank, n end
 end
 HPI.RankForCard = rankFor

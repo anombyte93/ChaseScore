@@ -238,6 +238,8 @@ function HPI.HealerRows(db, opts)
       ilvl = num(card.ilvl) and card.ilvl or nil, hp = s.hp, mana = s.mana, mp5 = s.mp5, number = score, scoreRaw = raw,
       about = about or nil, baseAbout = s.baseAbout or nil, self = isSelf or nil, guild = guild,
       t = num(card.t) and card.t or 0 }
+    local r = HPI.LevelRow(rows[#rows])
+    r.number = HPI.CapScore(r.rankRaw)
   end
   for key, p in pairs(type(db.players) == "table" and db.players or {}) do
     if type(p) == "table" and not (ownKey and type(key) == "string" and key:lower() == ownKey) then
@@ -249,19 +251,24 @@ function HPI.HealerRows(db, opts)
     consider(own.key, rec, own.card, true)
   end
   table.sort(rows, function(a, b)
-    if a.scoreRaw ~= b.scoreRaw then
-      if a.scoreRaw == nil then return false end
-      if b.scoreRaw == nil then return true end
-      return a.scoreRaw > b.scoreRaw
+    if a.band ~= b.band then return a.band > b.band end
+    if a.rankRaw ~= b.rankRaw then
+      if a.rankRaw == nil then return false end
+      if b.rankRaw == nil then return true end
+      return a.rankRaw > b.rankRaw
     end
     if a.t ~= b.t then return a.t > b.t end
     local an, bn = a.name or "", b.name or ""
     if an ~= bn then return an < bn end
     return a.key < b.key
   end)
+  local band, first = nil, 0
+  meta.bands = {}
   for i, r in ipairs(rows) do
-    r.rank = i
-    if r.self then meta.ownRank = i end
+    if r.band ~= band then band, first = r.band, i - 1 end
+    r.rank = i - first
+    meta.bands[band] = r.rank
+    if r.self then meta.ownRank = r.rank end
   end
   meta.shown = #rows
   return rows, meta

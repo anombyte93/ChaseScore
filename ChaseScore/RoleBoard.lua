@@ -295,7 +295,8 @@ function HPI.RoleRows(db, role, opts)
   meta.total = #all
   local band = bandOf(opts.band)
   local function cmp(a, b)
-    local sa, sb = a.scoreRaw, b.scoreRaw
+    if a.band ~= b.band then return a.band > b.band end
+    local sa, sb = a.rankRaw, b.rankRaw
     if sa ~= sb then
       if sa == nil then return false end
       if sb == nil then return true end
@@ -308,7 +309,9 @@ function HPI.RoleRows(db, role, opts)
   end
   for _, r in ipairs(all) do
     local raw = r.scoreRaw or r.score
-    r.scoreRaw, r.score = raw, HPI.CapScore(r.score)
+    r.scoreRaw = raw
+    HPI.LevelRow(r, role == "tank" and r.class == "DRUID" and "Bear" or nil)
+    r.score = HPI.CapScore(r.rankRaw)
     if r.self then meta.ownRow = r end
     local inBand = not band.lo or (num(r.level) and r.level >= band.lo and r.level <= band.hi)
     if inBand then
@@ -320,8 +323,9 @@ function HPI.RoleRows(db, role, opts)
 
 
 
-  local n = 0
+  local n, at = 0, nil
   for _, r in ipairs(rows) do
+    if r.band ~= at then n, at = 0, r.band end
     if r.unknown then r.rank = nil; meta.unknown = meta.unknown + 1
     else
       n = n + 1

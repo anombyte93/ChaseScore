@@ -677,13 +677,13 @@ function HPI.PortraitModel(p, key, guid, opts)
     card = ok and c or nil
   end
   if type(card) == "table" and num(card.points) and not card.partial then
-    m.known, m.rs, m.card = true, HPI.CapScore(card.points), card
+    m.known, m.rs, m.card = true, HPI.ShowCard(card, m.level), card
     m.class, m.spec = card.class, card.spec
     if not card.guessed and HPI.RankForCard then
       local ok, r, n = pcall(HPI.RankForCard, card, guid, (not opts.self) and p or nil, key)
       if ok and num(r) and num(n) then m.rank, m.n = r, n end
     end
-    m.rsHex = HPI.PortraitPctHex(m.rank, m.n, HPI.ScoreRaw(card), guid) or "ffffff"
+    m.rsHex = HPI.PortraitPctHex(m.rank, m.n, HPI.ShowCardRaw(card, m.level), guid) or "ffffff"
     if num(card.ilvl) then
       m.ilvl = card.ilvl
       m.ilvlText = (card.ilvlPartial and "~" or "") .. (HPI.IlvlText and HPI.IlvlText(card.ilvl) or tostring(card.ilvl))
@@ -760,8 +760,8 @@ function HPI.PortraitRankCompareRow(m)
   if not c then return nil end
   local who = inBracket(c, specWord(m.class, m.spec))
   if c.few then return { text = "Few " .. who .. "s seen yet (" .. c.n .. ")", hex = DIM } end
-  return { text = "Average " .. who .. " " .. HPI.Thousands(HPI.CapScore(c.avg)) .. ", median " ..
-    HPI.Thousands(HPI.CapScore(c.median)) .. " (" .. signedPct(c.pct) .. ")", hex = "d9d9d9" }
+  return { text = "Average " .. who .. " " .. HPI.Thousands(HPI.CapScore(HPI.LevelValue(c.avg, m.class, m.spec, m.level))) .. ", median " ..
+    HPI.Thousands(HPI.CapScore(HPI.LevelValue(c.median, m.class, m.spec, m.level))) .. " (" .. signedPct(c.pct) .. ")", hex = "d9d9d9" }
 end
 
 

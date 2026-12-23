@@ -364,7 +364,7 @@ function HPI.NativeLines(unit, shift)
     ilvlR = "iLvl " .. (card.ilvlPartial and "~" or "") .. (HPI.IlvlText and HPI.IlvlText(card.ilvl) or tostring(card.ilvl))
   end
   if type(card) == "table" and num(card.points) and not card.partial then
-    local hex, pct, few = HPI.RatScoreHexFor(HPI.ScoreRaw(card), card.class, card.spec)
+    local hex, pct, few = HPI.RatScoreHexFor(HPI.ScoreRaw(card), card.class, card.spec, level or card.lv)
     if card.guessed then hex, pct, few = GREY, nil, true end
     local rank, n
     if not card.guessed and HPI.RankForCard then
@@ -372,7 +372,7 @@ function HPI.NativeLines(unit, shift)
       if ok then rank, n = r, nn end
     end
     local spec = HPI.SpecLabel and HPI.SpecLabel(card.class, card.spec) or tostring(card.spec)
-    local text = c(hex, HPI.BRAND .. " " .. HPI.Thousands(HPI.CapScore(card.points)))
+    local text = c(hex, HPI.BRAND .. " " .. HPI.Thousands(HPI.ShowCard(card, level)) .. HPI.LevelWords(level or card.lv))
     if num(rank) then text = text .. c(DIM, DOT .. "#" .. rank .. " " .. spec)
     else text = text .. c(DIM, DOT .. spec .. (card.guessed and "?" or "")) end
     if few and not card.guessed then text = text .. c(GREY, " (few seen)") end

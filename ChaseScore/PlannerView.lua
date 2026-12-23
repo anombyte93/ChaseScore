@@ -467,7 +467,8 @@ if type(HPI.SheetOpen) == "function" and not rawget(HPI, "plannerCardHooked") th
         if ranged then sheet.planBtn:SetPoint("LEFT", ranged, "RIGHT", 10, 0)
         else sheet.planBtn:SetPoint("BOTTOMLEFT", sheet, "BOTTOMLEFT", 10, 10) end
       end
-      sheet.planBtn:Show()
+      local v = HPI.SheetView and HPI.SheetView()
+      HPI.UIShowIf(sheet.planBtn, not (v and (v.inner == "why" or v.inner == "specs")))
     end)
     return r
   end

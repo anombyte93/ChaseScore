@@ -643,9 +643,9 @@ function HPI.GlanceLines(v)
   if rank then who = (HPI.RankIcon(rank) or "") .. " " .. who end
   local right, rhex
   if card and num(card.points) and not card.partial then
-    rhex = (HPI.RatScoreHexFor and HPI.RatScoreHexFor(HPI.ScoreRaw(card), card.class, card.spec)) or
+    rhex = (HPI.RatScoreHexFor and HPI.RatScoreHexFor(HPI.ScoreRaw(card), card.class, card.spec, level or card.lv)) or
       (HPI.RatScoreHex and HPI.RatScoreHex(card.points)) or WHITE
-    right = HPI.BRAND .. " " .. thousands(HPI.CapScore(HPI.ScoreRaw(card)))
+    right = HPI.BRAND .. " " .. thousands(HPI.ShowCard(card, level))
     if num(v.rank) and num(v.rankN) then
       local place = v.rankN <= 1 and "first seen" or
         ((HPI.Ordinal and HPI.Ordinal(v.rank) or tostring(v.rank)) .. " of " .. v.rankN)

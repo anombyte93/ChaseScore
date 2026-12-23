@@ -131,7 +131,7 @@ function HPI.RoleTipLines(row, role)
   else
     out[#out + 1] = HPI.BRAND .. " after their gear loads."
   end
-  local raw = row.scoreRaw or row.score
+  local raw = row.rankRaw or row.scoreRaw or row.score
   if num(raw) and raw > 1000 then out[#out + 1] = "raw CS " .. th(raw) .. " (display capped at 1,000)" end
   return out
 end

@@ -153,6 +153,7 @@ function HPI.WeightsMineInit(db)
   if not m then return nil end
   for k, e in pairs(m.specs) do
     local w = type(e) == "table" and HPI.WeightsClean(e.w)
+    HPI.LevelForget()
     if w then e.w = w else m.specs[k] = nil end
   end
   local v, applied = versionOf(m)

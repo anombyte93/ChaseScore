@@ -252,7 +252,7 @@ if type(tip) == "function" then
     if HPI.OFF then pcall(tt.AddLine, tt, "ChaseScore is OFF.", 1, 0.3, 0.3, true); return ok end
     local got, card = pcall(HPI.OwnCard or function() end)
     if got and type(card) == "table" and not card.partial and type(card.points) == "number" then
-      pcall(tt.AddLine, tt, "Your ChaseScore: " .. (HPI.Thousands and HPI.Thousands(card.points) or card.points) ..
+      pcall(tt.AddLine, tt, "Your ChaseScore: " .. HPI.Thousands(HPI.ShowCard(card)) .. HPI.LevelWords(card.lv) ..
         (type(card.spec) == "string" and (" as " .. card.spec) or ""), 1, 0.82, 0, true)
     end
     pcall(tt.AddLine, tt, HPI.VersionText(), 0.6, 0.6, 0.6, true)

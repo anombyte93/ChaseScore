@@ -154,12 +154,12 @@ function HPI.BoardCells(row, tab, now, ilvlFirst)
   c.ilvl = plainNum(row.ilvl) and HPI.IlvlText(row.ilvl) or "-"
   c.points = plainNum(row.points) and HPI.Thousands(HPI.CapScore(row.points)) or "-"
 
-  local rawScore = row.scoreRaw or row.points
+  local rawScore = row.rankRaw or row.scoreRaw or row.points
   if plainNum(rawScore) and rawScore > 1000 then c.rawScoreText = "raw CS " .. HPI.Thousands(rawScore) end
   c.pointsHex = WHITE
 
   if plainNum(row.points) and not row.guessed and HPI.RatScoreHexFor then
-    local okh, h = pcall(HPI.RatScoreHexFor, HPI.ScoreRaw(row), row.class, row.spec)
+    local okh, h = pcall(HPI.RatScoreHexFor, HPI.ScoreRaw(row), row.class, row.spec, row.level)
     if okh and type(h) == "string" then c.pointsHex = h end
   end
   if row.about and plainNum(row.points) then c.points, c.pointsHex = "~" .. c.points, SILVER end
@@ -620,20 +620,22 @@ paint = function()
   local m = S.meta
   local foot = "Showing " .. tostring(plainNum(m.shown) and m.shown or #S.rows) .. " of " ..
     tostring(plainNum(m.total) and m.total or #S.rows) .. " players"
-  if plainNum(m.ownRank) then foot = foot .. ". You are " .. HPI.Ordinal(m.ownRank) end
+  if plainNum(m.ownRank) then foot = foot .. ". You are " .. HPI.Ordinal(m.ownRank) .. (m.ownWords and " of " .. m.ownWords or "") end
 
   local low = plainNum(m.lowHidden) and m.lowHidden or 0
-  if low > 0 then foot = foot .. ". " .. low .. " under level " .. tostring(HPI.BOARD_MIN_LEVEL or 10) .. " hidden" end
-  if plainNum(m.about) and m.about > 0 then foot = foot .. ". ~" .. m.about .. " still reading gear" end
-  local left = HPI.RebuildStatus and HPI.RebuildStatus()
-  if plainNum(left) and left > 0 then foot = foot .. " (" .. left .. " to go)" end
   local waits = HPI.ScoresWaitingText and HPI.ScoresWaitingText()
-  if waits then foot = foot .. ". " .. waits end
+  if waits then
+    foot = foot .. ". " .. waits
+  else
+    if plainNum(m.about) and m.about > 0 then foot = foot .. ". ~" .. m.about .. " still reading gear" end
+    local left = HPI.RebuildStatus and HPI.RebuildStatus()
+    if plainNum(left) and left > 0 then foot = foot .. " (" .. left .. " to go)" end
+  end
   board.footer:SetText(foot)
   if board.lowChip then
     HPI.UIShowIf(board.lowChip, low > 0 or S.lowLevels)
     board.lowChip.label:SetText(S.lowLevels and "Hide under " .. tostring(HPI.BOARD_MIN_LEVEL or 10) or
-      "Show under " .. tostring(HPI.BOARD_MIN_LEVEL or 10))
+      "Show " .. low .. " under " .. tostring(HPI.BOARD_MIN_LEVEL or 10))
     setPicked(board.lowChip, S.lowLevels)
   end
   local maxOff = math.max(0, #S.rows - n)
@@ -995,11 +997,12 @@ local function buildPlayers(pg)
   f.empty:Hide()
   f.footer = fs(pg, "GameFontDisableSmall", "LEFT")
   f.footer:SetPoint("BOTTOMLEFT", pg, "BOTTOMLEFT", 12, 5)
+  f.footer:SetWidth(B.W - 12 - 190 - 118 - 8) -- up to the "Show under 10" button, never beneath it
   f.hint = fs(pg, "GameFontDisableSmall", "RIGHT")
   f.hint:SetPoint("BOTTOMRIGHT", pg, "BOTTOMRIGHT", -12, 5)
   f.hint:SetText("Click a player to see their card")
 
-  f.lowChip = chip(pg, "Show under 10", 96, 16, function()
+  f.lowChip = chip(pg, "Show under 10", 118, 16, function()
     S.lowLevels = not S.lowLevels
     bdb().lowLevels = S.lowLevels
     S.offset = 0

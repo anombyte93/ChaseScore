@@ -224,8 +224,9 @@ function HPI.WhySlots(rec, card, opts)
   if not spec and HPI.SpecFor then spec = HPI.SpecFor(rec) end
   local w, words = nil, nil
   if HPI.WeightsFor then w, words = HPI.WeightsFor(class, spec) end
-  local kit = w and HPI.BisKit and HPI.BisKit(class, spec) or nil
-  local bisRaw = kit and HPI.BisRaw and HPI.BisRaw(class, spec) or nil
+  local lvl = HPI.RowLevel(rec, card)
+  local kit = w and HPI.BisKitFor(class, spec, lvl) or nil
+  local bisRaw = kit and HPI.BisRawFor(class, spec, lvl) or nil
   local res = { rows = {}, class = class, spec = spec, words = words, bis = bisRaw }
   local label = HPI.SpecLabel and HPI.SpecLabel(class, spec) or tostring(spec)
   if not w then res.none = "No weights for " .. label .. " yet"
@@ -358,7 +359,8 @@ function HPI.WhyHowLines(class, spec)
     "The weakest parts give the word and its band: " .. band("bad") .. ", " .. band("weak") .. ", " .. band("ok") ..
       ", " .. band("good") .. ". How good each part is places the number inside the band.",
     HPI.BRAND .. ": every stat on their gear and enchants times the spec's weight, added up. 1,000 = that spec's full " ..
-      "level 60 best-in-slot kit (the Forever list), so 900 is 90% of the way there.",
+      "level 60 best-in-slot kit (the Forever list), so 900 is 90% of the way there. " ..
+      "Under level 60 it is the best gear for their level, and they are ranked with players near their level.",
     "Totals are gear and enchants only: no buffs, talents or base stats.",
   }
   local W = HPI.WEIGHTS or {}
@@ -478,14 +480,14 @@ function HPI.WhyEntries(st)
   local guessed = st.nums and st.nums.guessed
   line(ilvlLine and ilvlLine.text or "Item level not known yet", ilvlLine and ilvlLine.hex or GREY,
     enchLine and enchLine.text or nil, enchLine and enchLine.hex or GREY)
-  local pts = HPI.CapScore(type(card) == "table" and card.points or (st.nums and st.nums.points))
+  local pts = (type(card) == "table" and HPI.ShowCard(card, st.nums and st.nums.lv) or HPI.CapScore(st.nums and st.nums.points))
   if num(pts) then
     local word, range = bandOf(pts)
     local right = specLabel .. (guessed and " (spec guessed)" or "")
     if num(st.rk) and num(st.of) then
       right = right .. (st.of <= 1 and ", first one seen" or (", " .. HPI.Ordinal(st.rk) .. " of " .. st.of .. " seen"))
     end
-    local rawScore = type(card) == "table" and (card.scoreRaw or card.points) or (st.nums and st.nums.scoreRaw)
+    local rawScore = type(card) == "table" and HPI.ShowCardRaw(card, st.nums and st.nums.lv) or (st.nums and st.nums.points)
     if num(rawScore) and rawScore > 1000 then line("raw CS " .. HPI.Thousands(rawScore), GREY) end
     line(HPI.BRAND .. " " .. HPI.Thousands(pts) .. (HPI.WeightsCardMark and HPI.WeightsCardMark(card) or "") ..
       "  (" .. word .. " band, " .. range .. ")",
@@ -494,7 +496,7 @@ function HPI.WhyEntries(st)
     line(hl[3] and hl[3].text or (HPI.BRAND .. " not known yet"), GREY, specLabel, GREY)
   end
   if type(card) == "table" and num(card.raw) and num(card.bis) then
-    line("Stat points " .. HPI.Thousands(card.raw) .. " of " .. HPI.Thousands(card.bis) .. " for a full best-in-slot kit",
+    line("Stat points " .. HPI.Thousands(card.raw) .. " of " .. HPI.Thousands(card.bis / HPI.LevelScale(card.class, card.spec, st.nums and st.nums.lv or card.lv)) .. " for the best gear" .. HPI.LevelWords(st.nums and st.nums.lv or card.lv),
       WHITE, str(card.words) and ("Weights: " .. card.words) or nil, GREY)
   elseif type(card) == "table" and card.partial then
     line("Stat points: still reading their gear", GREY)

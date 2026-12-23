@@ -228,14 +228,14 @@ function HPI.BisKit(class, spec)
 end
 
 
-function HPI.KitFrom(class, list, w)
+function HPI.KitFrom(class, list, w, noRaid)
   local S, kit = list.slots, {}
 
   local extraOf = {}
   local bestPick = bestOf
   local function bestOf(ref, _, slot, skip, name)
     if type(ref) ~= "table" then return nil end
-    if extraOf[name] == nil then extraOf[name] = HPI.RaidIdsFor and HPI.RaidIdsFor(class, name) or {} end
+    if extraOf[name] == nil then extraOf[name] = not noRaid and HPI.RaidIdsFor and HPI.RaidIdsFor(class, name) or {} end
     return bestPick(ref, w, slot, skip, extraOf[name])
   end
   for name, slot in pairs(ONE) do
@@ -481,7 +481,7 @@ function HPI.BuildCard(rec, reader, enchCounted)
     points, scoreRaw = HPI.ScoreOf(class, spec, sum)
   end
   return { v = HPI.CARD_V, wv = HPI.WEIGHTS_VERSION, ev = HPI.ENCHANT_DATA_VERSION, ec = enchCounted == true,
-    t = type(insp) == "table" and insp.t or nil, class = class, spec = spec, guessed = guessed, words = words,
+    t = type(insp) == "table" and insp.t or nil, class = class, spec = spec, guessed = guessed, words = words, lv = rec and rec.level or nil,
     points = points, scoreRaw = scoreRaw, raw = raw, bis = bis, partial = tot.partial, ilvl = ilvl, ilvlPartial = ilvlPartial, x = x, y = y,
     eb = eb, ed = ed, totals = tot.t, need = tot.need, onUse = tot.onUse,
     extra = next(tot.extra or {}) ~= nil and tot.extra or nil,

@@ -200,7 +200,7 @@ function HPI.RecordTip(h, kind, label)
   out[#out + 1] = { lvl .. (HPI.SpecLabel and HPI.SpecLabel(class, spec) or tostring(class)), 0.9, 0.9, 0.9 }
   if pts and (plainNum(pts.points) or plainNum(pts.ilvl)) then
     local bits = {}
-    if plainNum(pts.points) then bits[#bits + 1] = HPI.BRAND .. " " .. thousands(HPI.CapScore(HPI.ScoreRaw(pts))) end
+    if plainNum(pts.points) then bits[#bits + 1] = HPI.BRAND .. " " .. thousands(HPI.ShowCard(pts, p.level)) end
     if plainNum(pts.ilvl) then bits[#bits + 1] = "Item level " .. ilvlText(pts.ilvl) end
     out[#out + 1] = { table.concat(bits, "   "), 1, 1, 1 }
   end

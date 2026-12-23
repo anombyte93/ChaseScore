@@ -280,9 +280,9 @@ local function bestSet(class, spec, all, w, reader, ec)
   return set, how, partial
 end
 
-local function pointsOf(class, spec, items, reader, ec)
+local function pointsOf(class, spec, items, reader, ec, level)
   local w = HPI.WeightsFor and HPI.WeightsFor(class, spec)
-  local bis = HPI.BisRaw and HPI.BisRaw(class, spec)
+  local bis = HPI.BisRawFor(class, spec, level)
   if not w then return nil end
   local sum, partial = 0, false
   for slot, it in pairs(items) do
@@ -373,7 +373,7 @@ function HPI.GearSeenModel(key, opts)
       local bi = {}
       for slot, x in pairs(S.best) do bi[slot] = x.it end
       S.best = bi
-      if not S.bestPartial then S.bestPts = pointsOf(rec.class, sp, bi, reader, ec) end
+      if not S.bestPartial then S.bestPts = pointsOf(rec.class, sp, bi, reader, ec, rec.level) end
     end
     local L = e.looks[sp]
     if type(L) == "table" and type(L.g) == "string" then
@@ -387,7 +387,7 @@ function HPI.GearSeenModel(key, opts)
       S.wear, S.wearT, S.wearGuessed = wi, L.t, L.q == true
       if w then
         local wearPartial
-        S.wearPts, wearPartial = pointsOf(rec.class, sp, wi, reader, ec)
+        S.wearPts, wearPartial = pointsOf(rec.class, sp, wi, reader, ec, rec.level)
         partial = partial or wearPartial
       end
 
@@ -399,7 +399,7 @@ function HPI.GearSeenModel(key, opts)
           local ok, st = pcall(HPI.ItemStatsFor, it, slot, reader, ec)
           return ok and type(st) == "table" and HPI.StatPointsRaw(st, w) or nil
         end
-        local bis = HPI.BisRaw and HPI.BisRaw(rec.class, sp)
+        local bis = HPI.BisRawFor(rec.class, sp, rec.level)
         for slot, b in pairs(S.best) do
           if not (joined and slot == 17) then
             local cur = wi[slot]
@@ -465,7 +465,7 @@ function HPI.ScoreSet(set, class, spec, opts)
   local tot = HPI.GearTotals(insp, reader, ec)
   local ilvl, ilvlPartial = HPI.AvgItemLevel(insp)
   local w = HPI.WeightsFor and HPI.WeightsFor(class, spec)
-  local bis = HPI.BisRaw and HPI.BisRaw(class, spec)
+  local bis = HPI.BisRawFor(class, spec, opts.level)
   local raw = w and HPI.StatPointsRaw(tot.t, w) or nil
   return { points = (raw and bis and bis > 0) and math.floor(raw / bis * 1000 + 0.5) or nil, raw = raw, bis = bis,
     totals = tot.t, extra = tot.extra, partial = tot.partial, ilvl = ilvl, ilvlPartial = ilvlPartial }
@@ -473,13 +473,17 @@ end
 
 
 
-function HPI.RankFor(points, class, spec, id)
+function HPI.RankFor(points, class, spec, id, level)
   if not (HPI.RankIn and HPI.RecIdx) or type(points) ~= "number" then return nil end
   local guid = id
   if type(id) == "string" and HPI.db and HPI.db.players and type(HPI.db.players[id]) == "table" then
     guid = HPI.RowId and HPI.RowId(HPI.db.players[id], id) or id
   end
-  return HPI.RankIn(HPI.RecIdx, class, spec, guid, points, id)
+  if level == nil then
+    local p = type(id) == "string" and HPI.db and HPI.db.players and HPI.db.players[id]
+    level = type(p) == "table" and p.level or (HPI.OwnKey and id == HPI.OwnKey() and HPI.OwnRecord and (HPI.OwnRecord() or {}).level) or nil
+  end
+  return HPI.RankIn(HPI.RecIdx, class, HPI.RankSpec(spec, level), guid, points, id)
 end
 
 
@@ -554,7 +558,7 @@ function HPI.GearSeenLines(m, tab)
     local pts = HPI.CapScore(v)
     local t = HPI.Thousands(pts)
     if HPI.RatScoreHexFor then
-      local ok, h, pct = pcall(HPI.RatScoreHexFor, v, m.class, tab)
+      local ok, h, pct = pcall(HPI.RatScoreHexFor, v, m.class, tab, m.level, true)
       if ok and type(h) == "string" and pct then return "|cff" .. h:sub(-6) .. t .. "|r" end
     end
     return t

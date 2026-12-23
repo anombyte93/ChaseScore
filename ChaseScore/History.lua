@@ -39,10 +39,13 @@ function HPI.SnapHistory(db, key)
   local snaps = HPI.SnapSeries(db, key)
   h.n = #snaps
   local lastP
+  local who = type(db) == "table" and type(db.players) == "table" and db.players[key]
+  if type(who) ~= "table" and HPI.OwnKey and key == HPI.OwnKey() and HPI.OwnRecord then who = HPI.OwnRecord() end
+  local class = type(who) == "table" and who.class or nil
   for _, s in ipairs(snaps) do
     if num(s.points) then
       local gap = lastP ~= nil and (lastP.spec ~= s.spec or lastP.wv ~= s.wv)
-      local raw = HPI.ScoreRaw(s)
+      local raw = HPI.LevelValue(HPI.ScoreRaw(s), class, s.spec, s.level)
       h.points[#h.points + 1] = { s.t, HPI.CapScore(raw), gap = gap or nil, spec = s.spec, raw = raw }
       if gap and lastP.spec ~= s.spec then h.breaks[#h.breaks + 1] = { t = s.t, from = lastP.spec, to = s.spec } end
       lastP = s

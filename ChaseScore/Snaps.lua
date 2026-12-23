@@ -103,7 +103,7 @@ local function rankNow(rec, card, key, t)
   if HPI.RankIn and HPI.RecIdx and num(card.points) then
     local v = HPI.RankValue and HPI.RankValue(rec, card) or HPI.ScoreRaw(card)
     local id = HPI.RowId and HPI.RowId(rec, key) or rec.guid or key
-    local ok, r, n = pcall(HPI.RankIn, HPI.RecIdx, card.class, card.spec, id, v, key)
+    local ok, r, n = pcall(HPI.RankInLevel, HPI.RecIdx, card.class, card.spec, id, v, key, HPI.RowLevel(rec, card))
     if ok and num(r) and num(n) then rk, of = r, n end
   end
   if HPI.IlvlRankIn and num(card.ilvl) then

@@ -226,7 +226,7 @@ function HPI.InspectPanelModel(p, key, guid, now)
     title = hexText(m.rsHex or WHITE, HPI.BRAND .. " " .. HPI.Thousands(m.rs))
     if m.ilvlText then title = title .. hexText(DIM, "  " .. DOT .. " ilvl ") .. hexText(m.ilvlHex or WHITE, m.ilvlText) end
     if type(own) == "table" and num(own.points) and own.points > 0 and own.class == c.class and own.spec == c.spec then
-      title = title .. hexText("a0a0a0", "  (yours " .. HPI.Thousands(HPI.CapScore(own.points)) .. ")")
+      title = title .. hexText("a0a0a0", "  (yours " .. HPI.Thousands(HPI.ShowCard(own)) .. ")")
     end
   elseif c and c.partial then title = hexText(GREY, HPI.BRAND .. ": still reading their gear")
   else title = hexText(GREY, HPI.BRAND .. " not known yet") end

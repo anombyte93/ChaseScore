@@ -58,12 +58,12 @@ function HPI.HealerWhyEntries(st)
   E[#E + 1] = { kind = "head", text = "Healer", right = cs and ("CS " .. th(cs)) or nil }
   local right
   if isHealer and HPI.HealerRows then
-    local okr, rows = pcall(HPI.HealerRows, HPI.db, { minLevel = 0, own = HPI.BoardOwnOpts and HPI.BoardOwnOpts() })
+    local okr, rows, hm = pcall(HPI.HealerRows, HPI.db, { minLevel = 0, own = HPI.BoardOwnOpts and HPI.BoardOwnOpts() })
     if okr and type(rows) == "table" then
       local key = st.key
       for _, r in ipairs(rows) do
         if r.key == key then
-          right = #rows <= 1 and "first healer seen" or (HPI.Ordinal(r.rank) .. " of " .. #rows .. " healers seen")
+          right = #rows <= 1 and "first healer seen" or (HPI.Ordinal(r.rank) .. " of " .. (type(hm) == "table" and hm.bands and hm.bands[r.band] or #rows) .. " healers seen")
         end
       end
     end
@@ -220,7 +220,7 @@ local function rowTip(self)
   if type(r) ~= "table" then return {} end
   local out = { (r.about and "~" or "") .. "Healing power " .. th(r.hp) .. ", Mana " .. ((r.about or r.baseAbout) and "~" or "") ..
     th(r.mana) .. " (gear), mp5 " .. mp5Text(r.mp5), HPI.BRAND .. " " .. (num(r.number) and th(HPI.CapScore(r.number)) or "-") }
-  if num(r.scoreRaw) and r.scoreRaw > 1000 then out[#out + 1] = "raw CS " .. th(r.scoreRaw) end
+  if num(r.rankRaw) and r.rankRaw > 1000 then out[#out + 1] = "raw CS " .. th(r.rankRaw) end
   if r.guessed then out[#out + 1] = "Spec guessed: no talents read yet." end
   return out
 end

@@ -103,6 +103,8 @@ local function specRow(r, sp, sn, wv)
   x.x, x.y, x.t, x.specT = sn.x, sn.y, sn.t, sn.t
   if num(sn.level) then x.level = sn.level end
   x.otherSpec = true
+  HPI.LevelRow(x)
+  x.points = HPI.CapScore(x.rankRaw)
   return x
 end
 
@@ -165,6 +167,8 @@ function HPI.BoardRows(db, opts)
       local okS, sp = pcall(HPI.SnapSpecs, e)
       for s in pairs(okS and type(sp) == "table" and sp or {}) do have[key .. "|" .. tostring(s)] = true end
     end
+    HPI.LevelRow(r)
+    r.points = HPI.CapScore(r.rankRaw)
     if about then
       r.about = true
       r.reading = type(from.need) == "table" and #from.need or nil
@@ -176,7 +180,7 @@ function HPI.BoardRows(db, opts)
     end
     if e then
       local pr = HPI.SnapProgress(db, key, mode, true)
-      if pr then r.dPoints, r.dIlvl, r.days = pr.dPoints, pr.dIlvl, pr.days end
+      if pr then r.dPoints, r.dIlvl, r.days = HPI.LevelValue(pr.dPoints, r.class, r.spec, r.level), pr.dIlvl, pr.days end
       local wk = mode == "week" and pr or HPI.SnapProgress(db, key, "week", true)
       if wk and num(wk.from.rk) and num(wk.to.rk) and wk.from.rk ~= wk.to.rk then r.rkMove = wk.from.rk - wk.to.rk end
     end
@@ -236,6 +240,8 @@ function HPI.BoardRows(db, opts)
         local r = { key = k, name = name, class = lr.class, spec = lr.spec, guessed = false, level = lr.level, ilvl = lr.ilvl,
           points = pts and HPI.CapScore(pts) or nil, scoreRaw = pts, t = lr.t, guild = lr.guild, listed = true,
           listSrc = lr.src, guid = lr.guid }
+        HPI.LevelRow(r)
+        if r.band < 60 then r.points = HPI.CapScore(r.rankRaw) end
         local ok = (tab == "points" and r.points) or (tab == "ilvl" and r.ilvl)
         if ok then
           meta.total = meta.total + 1
@@ -275,7 +281,8 @@ function HPI.BoardRows(db, opts)
 
   elseif tab == "points" then
     cmp = function(a, b)
-      local pa, pb = a.scoreRaw, b.scoreRaw
+      if a.band ~= b.band then return a.band > b.band end
+      local pa, pb = a.rankRaw, b.rankRaw
       if pa ~= pb then
         if pa == nil then return false end
         if pb == nil then return true end
@@ -310,9 +317,11 @@ function HPI.BoardRows(db, opts)
     end
   end
   table.sort(rows, cmp)
+  local band, first = nil, 0
   for i, r in ipairs(rows) do
-    r.rank = i
-    if r.self and not r.otherSpec then meta.ownRank = i end
+    if tab == "points" and r.band ~= band then band, first = r.band, i - 1 end
+    r.rank = i - first
+    if r.self and not r.otherSpec then meta.ownRank, meta.ownWords = r.rank, tab == "points" and HPI.BandWords(r.level) or nil end
   end
   meta.shown = #rows
   return rows, meta
@@ -409,7 +418,7 @@ local function aggregate(db, opts)
       if is60 then a.lP[#a.lP + 1] = pts end
       if about then a.aboutP = true end
       if not a.best or pts > a.best.points then
-        a.best = { key = key, name = HPI.FullName and HPI.FullName(who, sep) or who.name, class = class, points = pts,
+        a.best = { key = key, name = HPI.FullName and HPI.FullName(who, sep) or who.name, class = class, points = pts, spec = from.spec, level = lv,
           about = about or nil }
       end
     end
@@ -452,7 +461,7 @@ local function aggregate(db, opts)
     local avgI, nI = topMean(a.lI, HPI.GUILD_ILVL_TOP)
     local avgP, nP = topMean(a.lP, HPI.GUILD_TOP)
     local best = a.best or a.bestI
-    if a.best then a.best.scoreRaw, a.best.points = a.best.points, HPI.CapScore(a.best.points) end
+    if a.best then a.best.scoreRaw, a.best.points = a.best.points, HPI.CapScore(HPI.LevelValue(a.best.points, a.best.class, a.best.spec, a.best.level)) end
     local r = { guild = a.guild, seen = a.seen, geared = a.geared, classes = a.classes, roles = a.roles,
       best = best, own = a.own, avgIlvl = avgI, avgPoints = avgP and math.min(1000, avgP), avgScoreRaw = avgP, pointsAbout = a.aboutP or nil,
       ilvlN = nI, pointsN = nP, ilvlShort = nI > 0 and nI < HPI.GUILD_ILVL_TOP or nil,

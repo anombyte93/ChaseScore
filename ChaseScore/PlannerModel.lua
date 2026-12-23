@@ -106,8 +106,9 @@ local function cardItems(st)
   return copy(insp.items)
 end
 
+function HPI.PlanLevel(st) return HPI.RowLevel(recOf(st)) end
 local function bisItems(st, spec)
-  local kit = HPI.BisKit and HPI.BisKit(st.class, spec)
+  local kit = HPI.BisKitFor(st.class, spec, HPI.PlanLevel(st))
   local out = {}
   for slot, k in pairs(type(kit) == "table" and kit or {}) do
     local it = num(k.id) and asItem("item:" .. k.id, slot)
@@ -211,7 +212,7 @@ end
 function HPI.PlanScore(st, items, spec)
   if type(st) ~= "table" or type(items) ~= "table" then return nil end
   spec = spec or st.spec
-  local code = codeOf(items) .. "|" .. tostring(spec) .. "|" .. tostring(HPI.WEIGHTS_VERSION)
+  local code = codeOf(items) .. "|" .. tostring(spec) .. "|" .. tostring(HPI.WEIGHTS_VERSION) .. "|" .. tostring(HPI.PlanLevel(st))
   local hit = st.cache[code]
   if hit then return hit end
   if not computeOK() then return nil, "combat" end
@@ -225,12 +226,12 @@ function HPI.PlanScore(st, items, spec)
   local res = { totals = tot.t, partial = tot.partial == true, need = tot.need, ilvl = ilvl,
     ilvlPartial = ilvlPartial, spec = spec }
   if not res.partial then
-    local sc = HPI.ScoreSet and HPI.ScoreSet(items, st.class, spec, { reader = reader })
+    local sc = HPI.ScoreSet and HPI.ScoreSet(items, st.class, spec, { reader = reader, level = HPI.PlanLevel(st) })
     if type(sc) == "table" and num(sc.points) then
       res.points, res.raw, res.bis = sc.points, sc.raw, sc.bis
     else
       local w = HPI.WeightsFor and HPI.WeightsFor(st.class, spec)
-      local b = HPI.BisRaw and HPI.BisRaw(st.class, spec)
+      local b = HPI.BisRawFor(st.class, spec, HPI.PlanLevel(st))
       if w then res.raw = HPI.StatPointsRaw(tot.t, w) end
       if res.raw and b and b > 0 then res.bis, res.points = b, round(res.raw / b * 1000) end
     end
@@ -247,12 +248,12 @@ function HPI.PlanRank(st, points, spec)
   if not num(points) then return nil end
   local rank, of
   if HPI.RankFor then
-    local ok, r, o = pcall(HPI.RankFor, points, st.class, spec, st.key)
+    local ok, r, o = pcall(HPI.RankFor, points, st.class, spec, st.key, HPI.PlanLevel(st))
     if ok then rank, of = r, o end
   end
   local hex, pct
   if HPI.RatScoreHexFor then
-    local ok, h, p = pcall(HPI.RatScoreHexFor, points, st.class, spec)
+    local ok, h, p = pcall(HPI.RatScoreHexFor, points, st.class, spec, HPI.PlanLevel(st), true)
     if ok then hex, pct = h, p end
   end
   if not pct and num(rank) and num(of) and HPI.PercentileOf then pct = HPI.PercentileOf(rank, of) end

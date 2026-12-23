@@ -91,9 +91,8 @@ function HPI.BoardListIntoIndex(idx)
     local v = HPI.BoardListPoints(r)
     local id = HPI.BoardListId(r)
     if v and id then
-      local b = idx.spec and idx.spec[r.class .. ":" .. r.spec]
-      local have = (b and b.by[id]) or (b and r.key and b.by[r.key])
-      if not have then HPI.IndexPut(idx, r.class, r.spec, id, v); HPI.IndexClassPut(idx, r.class, id); put = put + 1 end
+      local have = HPI.IndexHas(idx, r.class, r.spec, id, r.key)
+      if not have then HPI.IndexPutLevel(idx, r.class, r.spec, id, v, r.level); HPI.IndexClassPut(idx, r.class, id); put = put + 1 end
     end
   end
   return put

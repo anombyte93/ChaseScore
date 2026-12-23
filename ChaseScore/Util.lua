@@ -2,7 +2,7 @@
 local ADDON, HPI = ...
 _G.ChaseScore = HPI
 HPI.ADDON = ADDON
-HPI.VERSION = "0.7.0-alpha7"
+HPI.VERSION = "0.7.0-alpha9"
 HPI.PUBLIC = true
 HPI.ISSUES_URL = nil
 HPI.FEEDBACK_URL = "https://www.curseforge.com/wow/addons/chasescore"
@@ -25,6 +25,11 @@ function HPI.CapScore(v)
   if type(v) ~= "number" or v ~= v or v == math.huge or v == -math.huge then return nil end
   return math.min(1000, math.floor(v + 0.5))
 end
+-- CSLVL1: without LevelScore.lua every score is shown as it is stored (it replaces these when it loads)
+function HPI.LevelValue(raw) return raw end
+function HPI.LevelBand() return 60 end
+function HPI.LevelWords() return "" end
+function HPI.ShowCard(card) return type(card) == "table" and HPI.CapScore(card.points) or nil end
 
 
 function HPI.IsSecret(v)

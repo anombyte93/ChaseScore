@@ -195,7 +195,7 @@ function HPI.PlateLineText(card, held, gheld)
   local ap = HPI.ApTotal and HPI.ApTotal(card.class, card.totals)
   if plainNum(ap) and ap >= 0.5 then parts[#parts + 1] = "AP " .. gold(HPI.Thousands(ap), held.AP_TOTAL, gheld.AP_TOTAL) end
   if plainNum(card.points) then
-    parts[#parts + 1] = gold(HPI.Thousands(HPI.CapScore(card.points)), held.points and held.points[sk], gheld.points and gheld.points[sk])
+    parts[#parts + 1] = gold(HPI.Thousands(HPI.ShowCard(card)), held.points and held.points[sk], gheld.points and gheld.points[sk])
   end
   if not parts[1] then return nil end
   return table.concat(parts, "  ")
@@ -288,14 +288,14 @@ end
 function HPI.RatScoreOf(p)
   local c = type(p) == "table" and p.pts or nil
   if not usable(c) or not plainNum(c.points) then return nil end
-  return HPI.CapScore(c.points)
+  return HPI.ShowCard(c, HPI.RowLevel(p, c))
 end
 
 local ratCache = setmetatable({}, { __mode = "k" })
 function HPI.PlateRatScore(p)
   local c = type(p) == "table" and p.pts or nil
   if not usable(c) or not plainNum(c.points) then return nil end
-  local v = HPI.CapScore(c.points)
+  local v = HPI.ShowCard(c, HPI.RowLevel(p, c))
   if not v then return nil end
   local e = ratCache[c]
   if e and e.v == v then return e end

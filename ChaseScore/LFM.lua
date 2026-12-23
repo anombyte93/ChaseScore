@@ -264,7 +264,7 @@ local function armoryInfo(name)
   local ok, ac, state, arow = pcall(HPI.ArmoryCard, name)
   if ok and state == "have" and type(ac) == "table" and not ac.partial and scoreOf(ac) then
     local raw, sim = scoreOf(ac)
-    return { raw = raw, score = HPI.CapScore(raw), sim = sim or nil, ilvl = num(ac.ilvl) and ac.ilvl or nil,
+    return { raw = raw, score = HPI.CapScore(HPI.LevelValue(raw, ac.class, ac.spec, type(arow) == "table" and arow.lv or ac.lv)), sim = sim or nil, ilvl = num(ac.ilvl) and ac.ilvl or nil,
       spec = plain(ac.spec, "string") or (type(arow) == "table" and plain(arow.sp, "string")) or nil,
       class = type(arow) == "table" and plain(arow.c, "string") or nil,
       level = type(arow) == "table" and num(arow.lv) and arow.lv or nil, src = "armory",
@@ -284,7 +284,7 @@ end
 function M.InfoStored(name, p, key, card)
   if card and not card.partial and scoreOf(card) then
     local raw, sim = scoreOf(card)
-    return { raw = raw, score = HPI.CapScore(raw), sim = sim or nil, ilvl = num(card.ilvl) and card.ilvl or nil,
+    return { raw = raw, score = HPI.CapScore(HPI.LevelValue(raw, card.class, card.spec, p and p.level or card.lv)), sim = sim or nil, ilvl = num(card.ilvl) and card.ilvl or nil,
       spec = plain(card.spec, "string"), class = p and p.class, level = p and p.level,
 
       src = (type(p) == "table" and HPI.ARMORY_BY ~= nil and p.by == HPI.ARMORY_BY) and "armory" or "inspect",
@@ -294,18 +294,18 @@ function M.InfoStored(name, p, key, card)
   local sn = snapFor(key)
   if sn then
     local raw = HPI.ScoreRaw(sn.st)
-    return { raw = raw, score = HPI.CapScore(raw), ilvl = num(sn.st.ilvl) and sn.st.ilvl or nil, spec = sn.spec,
+    return { raw = raw, score = HPI.CapScore(HPI.LevelValue(raw, p and p.class, sn.spec, num(sn.st.level) and sn.st.level or (p and p.level))), ilvl = num(sn.st.ilvl) and sn.st.ilvl or nil, spec = sn.spec,
       class = p and p.class, level = num(sn.st.level) and sn.st.level or (p and p.level), src = "saved", t = sn.t,
       x = sn.st.x, y = sn.st.y }
   end
   local b = M.BoardFor(key or M.RawKey(name))
   if b and b.scoreRaw then
-    return { raw = b.scoreRaw, score = HPI.CapScore(b.scoreRaw), ilvl = b.ilvl, spec = b.spec, class = b.class,
+    return { raw = b.scoreRaw, score = HPI.CapScore(HPI.LevelValue(b.scoreRaw, b.class, b.spec, b.level)), ilvl = b.ilvl, spec = b.spec, class = b.class,
       level = b.level, src = "board", t = b.t, guild = b.guild, board = b }
   end
   if card and scoreOf(card) then
     local raw, sim = scoreOf(card)
-    return { raw = raw, score = HPI.CapScore(raw), sim = sim or nil, ilvl = num(card.ilvl) and card.ilvl or nil,
+    return { raw = raw, score = HPI.CapScore(HPI.LevelValue(raw, card.class, card.spec, p and p.level or card.lv)), sim = sim or nil, ilvl = num(card.ilvl) and card.ilvl or nil,
       spec = plain(card.spec, "string"), class = p and p.class, level = p and p.level, src = "inspect", partial = true,
       t = type(p) == "table" and type(p.inspect) == "table" and p.inspect.t or nil }
   end
@@ -357,9 +357,9 @@ function M.Evaluate(row, settings)
   local c = row.card or {}
 
   local info = (not row.card or c.partial) and type(row.info) == "table" and not row.info.partial and row.info or nil
-  if info then c = { scoreRaw = info.raw, ilvl = info.ilvl, x = info.x, y = info.y, partial = false } end
+  if info then c = { scoreRaw = info.score, ilvl = info.ilvl, x = info.x, y = info.y, partial = false } end
   minimum(s.minLevel, row.level, "level ")
-  minimum(s.minScore, not c.partial and (scoreOf(c)) or nil, "ChaseScore ")
+  minimum(s.minScore, not c.partial and (info and info.score or HPI.LevelValue(scoreOf(c), c.class, c.spec, row.level or c.lv)) or nil, "ChaseScore ")
   minimum(s.minIlvl, not c.ilvlPartial and c.ilvl or nil, "item level ")
   if s.requireEnchants then
     if not num(c.x) or not num(c.y) or c.y <= 0 or c.partial then unknown = true
@@ -616,6 +616,8 @@ function M.Rows()
     rows[#rows+1] = row
   end
   table.sort(rows, function(a, b)
+    local la, lb = HPI.LevelBand(a.level), HPI.LevelBand(b.level)
+    if la ~= lb then return la > lb end
     local x, y = a.score or -1, b.score or -1
     if x ~= y then return x > y end
     return tostring(a.name) < tostring(b.name)

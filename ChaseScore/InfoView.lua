@@ -134,7 +134,7 @@ local function targetLine()
   if pts and (num(pts.ilvl) or num(pts.points)) then
     local bits = {}
     if num(pts.ilvl) then bits[#bits + 1] = "Item level " .. HPI.IlvlText(pts.ilvl) end
-    if num(pts.points) then bits[#bits + 1] = HPI.BRAND .. " " .. HPI.Thousands(HPI.CapScore(pts.points)) end
+    if num(pts.points) then bits[#bits + 1] = HPI.BRAND .. " " .. HPI.Thousands(HPI.ShowCard(pts, p.level)) end
     return table.concat(bits, "  "), nil
   end
   return false

@@ -293,10 +293,10 @@ function HPI.SheetStatList(nums, base, rank, class, spec)
   gen.ilvl = { value = plainNum(nums.ilvl) and ((nums.ilvlPartial and "~" or "") .. HPI.IlvlText(nums.ilvl)) or "-",
     delta = d(base and base.ilvl, nums.ilvl, HPI.IlvlText, 0.05) }
   gen.points = { value = plainNum(nums.points) and HPI.Thousands(HPI.CapScore(nums.points)) or dash,
-    delta = d(base and HPI.ScoreRaw(base), HPI.ScoreRaw(nums), HPI.Thousands) }
+    delta = d(base and HPI.LevelValue(HPI.ScoreRaw(base), class, spec or nums.spec, nums.lv), HPI.LevelValue(HPI.ScoreRaw(nums), class, spec or nums.spec, nums.lv), HPI.Thousands) }
 
   if plainNum(nums.points) and not nums.guessed and HPI.RatScoreHexFor then
-    local okh, h, pct = pcall(HPI.RatScoreHexFor, HPI.ScoreRaw(nums), class, spec or nums.spec)
+    local okh, h, pct = pcall(HPI.RatScoreHexFor, HPI.ScoreRaw(nums), class, spec or nums.spec, nums.lv)
     if okh and type(h) == "string" and pct then gen.points.vhex = h end
   end
   gen.rank = { value = "", delta = "" }
@@ -343,9 +343,9 @@ end
 
 local totalsCache = {}
 
-local function cardNums(card)
+local function cardNums(card, lv)
   if type(card) ~= "table" then return nil end
-  return { ilvl = card.ilvl, ilvlPartial = card.ilvlPartial, points = HPI.CapScore(card.points), x = card.x, y = card.y,
+  return { ilvl = card.ilvl, ilvlPartial = card.ilvlPartial, points = HPI.ShowCard(card, lv), lv = lv or card.lv, x = card.x, y = card.y,
     raw = card.raw, bis = card.bis, scoreRaw = card.scoreRaw or card.points,
     spec = card.spec, guessed = card.guessed, set = card.specSet,
     totals = (not card.partial) and (HPI.ShowTotals and HPI.ShowTotals(card) or card.totals) or nil }
@@ -369,7 +369,7 @@ local function snapTotals(key, class, snap, items)
 end
 
 local function snapNums(key, class, snap, items)
-  return { ilvl = snap.ilvl, points = HPI.CapScore(snap.points), scoreRaw = snap.scoreRaw or snap.points,
+  return { ilvl = snap.ilvl, points = HPI.CapScore(HPI.LevelValue(HPI.ScoreRaw(snap), class, snap.spec, snap.level)), lv = snap.level, scoreRaw = snap.scoreRaw or snap.points,
     x = snap.x, y = snap.y, spec = snap.spec, guessed = snap.guessed,
     totals = snapTotals(key, class, snap, items) }
 end
@@ -395,14 +395,14 @@ local function inSight(guid)
   return nil
 end
 
-local function rankWords(class, spec, guid, value, key)
+local function rankWords(class, spec, guid, value, key, level)
   if not (HPI.RankIn and HPI.RecIdx and plainNum(value) and class and spec) then return nil end
 
-  local ok, r, n = pcall(HPI.RankIn, HPI.RecIdx, class, spec, guid or key, value, key)
+  local ok, r, n = pcall(HPI.RankInLevel, HPI.RecIdx, class, spec, guid or key, value, key, level)
   if not ok or not plainNum(r) or not plainNum(n) then return nil end
   local label = HPI.SpecLabel(class, spec)
   if n <= 1 then return "First " .. label .. " seen", r, n, label end
-  return HPI.Ordinal(r) .. " of " .. n .. " " .. label .. "s", r, n, label
+  return HPI.Ordinal(r) .. " of " .. n .. " " .. label .. "s" .. (HPI.BandWords(level) and ", " .. HPI.BandWords(level) or ""), r, n, label
 end
 
 
@@ -494,7 +494,7 @@ local function boardWhen(r)
 end
 local function boardNums(r)
   local pts = plainNum(r.scoreRaw) and r.scoreRaw or (plainNum(r.points) and r.points or nil)
-  return { points = pts and HPI.CapScore(pts) or nil, scoreRaw = pts, ilvl = plainNum(r.ilvl) and r.ilvl or nil,
+  return { points = pts and HPI.CapScore(HPI.LevelValue(pts, r.class, r.spec, r.level)) or nil, lv = r.level, scoreRaw = pts, ilvl = plainNum(r.ilvl) and r.ilvl or nil,
     spec = type(r.spec) == "string" and r.spec ~= "" and r.spec or nil, guessed = r.guessed == true or nil }
 end
 
@@ -561,13 +561,13 @@ local function nowState(key)
       st.items, st.util, st.bestFrom = best.items, best.util or {}, best.from or {}
     end
   end
-  st.nums = cardNums(st.card) or (st.cur and snapNums(key, st.class, st.cur, st.items)) or
+  st.nums = cardNums(st.card, HPI.RowLevel(st.p, st.card)) or (st.cur and snapNums(key, st.class, st.cur, st.items)) or
     (st.board and boardNums(st.board)) or {}
   st.nums.reading = st.reading and not HPI.SheetReadFailed(key) or nil
   if not st.nums.spec then st.nums.spec, st.nums.guessed = HPI.SpecFor(st.p or { class = st.class }) end
   if not st.nums.guessed and plainNum(st.nums.points) then
     local v = st.p and st.card and HPI.RankValue and HPI.RankValue(st.p, st.card) or HPI.ScoreRaw(st.nums)
-    st.rank, st.rk, st.of, st.rankLabel = rankWords(st.class, st.nums.spec, st.guid, v, not st.own and key or nil)
+    st.rank, st.rk, st.of, st.rankLabel = rankWords(st.class, st.nums.spec, st.guid, v, not st.own and key or nil, st.nums.lv)
   end
   return st
 end
@@ -953,8 +953,6 @@ local function create(win)
 
   if HPI.Hoverable then HPI.Hoverable(fold, "Fold the card away", nil, nil, { hint = false, anchor = "ANCHOR_BOTTOM" }) end
   f.fold = fold
-  f.feedback = HPI.UIChip(f, "Feedback / Bug", 110, 20, function() HPI.FeedbackOpen("bug") end)
-  f.feedback:SetPoint("TOPRIGHT", f, "TOPRIGHT", -60, -4)
   f.title:SetWidth(240)
 
 
@@ -1277,11 +1275,11 @@ function HPI.SheetRowTip(key, label, nums, class, spec)
   nums = nums or {}
   local L = HPI.SpecLabel(class, spec)
   if key == "points" then
-    local lines = { "Out of 1,000: a full level-60 best-in-slot kit for " .. L .. "." }
+    local lines = { HPI.LevelBand(nums.lv) < 60 and ("Out of 1,000: the best gear at level " .. nums.lv .. " for " .. L .. ".") or ("Out of 1,000: a full level-60 best-in-slot kit for " .. L .. ".") }
     if plainNum(nums.raw) and plainNum(nums.bis) then
-      lines[#lines + 1] = "Raw points " .. HPI.Thousands(nums.raw) .. ", the kit's " .. HPI.Thousands(nums.bis) .. "."
+      lines[#lines + 1] = "Raw points " .. HPI.Thousands(nums.raw) .. ", the kit's " .. HPI.Thousands(nums.bis / HPI.LevelScale(class, spec, nums.lv)) .. "."
     end
-    local rawScore = nums.scoreRaw or nums.points
+    local rawScore = HPI.LevelValue(nums.scoreRaw or nums.points, class, spec, nums.lv)
     if plainNum(rawScore) and rawScore > 1000 then lines[#lines + 1] = "raw CS " .. HPI.Thousands(rawScore) end
     if nums.reading then lines[#lines + 1] = "Their gear is still loading." end
     return HPI.BRAND, lines
@@ -1291,7 +1289,7 @@ function HPI.SheetRowTip(key, label, nums, class, spec)
   local t = type(nums.totals) == "table" and nums.totals or nil
   local v = t and t[key]
   local w = HPI.WeightsFor and HPI.WeightsFor(class, spec)
-  local bis = HPI.BisRaw and HPI.BisRaw(class, spec)
+  local bis = HPI.BisRawFor(class, spec, nums.lv)
   local lines = {}
   if plainNum(v) then lines[1] = "From their gear and enchants." end
   if w and bis and plainNum(w[key]) and w[key] > 0 then
@@ -1578,6 +1576,8 @@ local function paintInner(st)
   local why = inner == "why" or inner == "specs"
   if why then sheet.stage:Hide() else sheet.stage:Show() end
   for _, b in pairs(sheet.slots) do if why then b:Hide() else b:Show() end end
+  local plan = rawget(sheet, "planBtn") -- it sits beside the weapon slots, so it goes with them (it was drawn over the Why list)
+  if plan then HPI.UIShowIf(plan, not why) end
   if inner == "over" then paintOver(st)
   elseif inner == "talents" then
     if HPI.TalentPanelPaint then pcall(HPI.TalentPanelPaint, sheet.talents, st) end

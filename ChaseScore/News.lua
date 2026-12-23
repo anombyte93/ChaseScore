@@ -24,6 +24,16 @@ local function lfm() return type(HPI.LFM) == "table" and HPI.LFM or {} end
 local function openLfm() if lfm().Open then lfm().Open() end end
 
 HPI.NEWS = {
+  { n = 4, title = "Fair scores while levelling", date = "23 December 2026", items = {
+    { icon = ICON .. "INV_Misc_Book_11", title = "1,000 is the best gear for your level",
+      line = "Under level 60 your score is out of the best gear you could have at your level, not raid gear.",
+      has = function() return type(HPI.LevelValue) == "function" end },
+    { icon = ICON .. "INV_Misc_GroupNeedMore", title = "Ranked with players near your level",
+      line = "Levels 20 to 29, 30 to 39, 40 to 49 and 50 to 59 each have their own places and colours.",
+      has = function() return type(HPI.LevelBand) == "function" end },
+    { icon = ICON .. "INV_Crown_01", title = "Level 60 has not changed",
+      line = "At 60, 1,000 is still the best raid gear for your spec. Your score starts again from there." },
+  } },
   { n = 3, title = "Smoother and tidier", date = "23 December 2026", items = {
     { icon = ICON .. "Ability_Rogue_Sprint", title = "No lag after a scoring update",
       line = "A new scoring version no longer makes your game score everyone you have met all over again.",

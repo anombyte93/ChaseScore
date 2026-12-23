@@ -549,9 +549,9 @@ function HPI.CheckOwnRecord()
   local me = HPI.PlayerGUID()
   if not card or card.partial or not me then return nil end
   if not card.guessed and card.points then
-    local b = HPI.RecIdx.spec[tostring(card.class) .. ":" .. tostring(card.spec)]
+    local b = HPI.LevelBand(card.lv) == 60 and HPI.RecIdx.spec[tostring(card.class) .. ":" .. tostring(card.spec)]
     local old = b and b.by[me]
-    HPI.IndexPut(HPI.RecIdx, card.class, card.spec, me, math.max(old or 0, HPI.ScoreRaw(card)))
+    HPI.IndexPutLevel(HPI.RecIdx, card.class, card.spec, me, math.max(old or 0, HPI.ScoreRaw(card)), card.lv)
   end
   HPI.IndexClassPut(HPI.RecIdx, card.class, me)
   local name = HPI.OwnFullName() or HPI.Plain(HPI.Safe(UnitName, "player"), "string")

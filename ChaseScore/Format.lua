@@ -522,7 +522,8 @@ function HPI.HeadLines(card, rec, info)
   local right = HPI.SpecLabel(class, spec) .. (guessed and ", guessed" or "")
   local text, hex = nil, WHITE
   if card and plainNum(card.points) then
-    text = HPI.BRAND .. " " .. HPI.Thousands(HPI.CapScore(card.points)) ..
+    local lvl = HPI.RowLevel(rec, card)
+    text = HPI.BRAND .. " " .. HPI.Thousands(HPI.ShowCard(card, lvl)) .. HPI.LevelWords(lvl) ..
       (HPI.WeightsCardMark and HPI.WeightsCardMark(card) or "")
     local own = info.own
     if not info.self and type(own) == "table" and plainNum(own.points) and own.points > 0 and own.class == card.class and
@@ -532,7 +533,7 @@ function HPI.HeadLines(card, rec, info)
     end
     if plainNum(info.rank) and plainNum(info.n) then
       if info.n <= 1 then right = right .. ", first one seen"
-      else right = right .. ", " .. ordinal(info.rank) .. " of " .. info.n .. " seen" end
+      else right = right .. ", " .. ordinal(info.rank) .. " of " .. info.n .. (HPI.BandWords(lvl) and " at " .. HPI.BandWords(lvl) or " seen") end
     end
   elseif card and card.partial then text, hex = HPI.BRAND .. ": still reading their gear", GREY
   elseif card then text, hex = HPI.BRAND .. " not known for this spec", GREY
@@ -620,10 +621,10 @@ function HPI.TotalsRows(card, info)
   local own = info.own
   if not info.self and type(own) == "table" and plainNum(own.points) then
     if card and own.class == card.class and own.spec == card.spec then
-      add("You: " .. HPI.BRAND .. " " .. HPI.Thousands(HPI.CapScore(own.points)) .. (HPI.WeightsCardMark and HPI.WeightsCardMark(own) or "") ..
+      add("You: " .. HPI.BRAND .. " " .. HPI.Thousands(HPI.ShowCard(own)) .. (HPI.WeightsCardMark and HPI.WeightsCardMark(own) or "") ..
         (plainNum(own.ilvl) and (", item level " .. ilvlText(own.ilvl)) or ""), nil, "a0a0a0")
     else
-      add("You: " .. HPI.Thousands(HPI.CapScore(own.points)) .. " as " .. HPI.SpecLabel(own.class, own.spec), nil, "a0a0a0")
+      add("You: " .. HPI.Thousands(HPI.ShowCard(own)) .. " as " .. HPI.SpecLabel(own.class, own.spec), nil, "a0a0a0")
     end
   end
   if card and type(card.totals) == "table" then
@@ -647,11 +648,11 @@ function HPI.TotalsRows(card, info)
     end
 
     if plainNum(card.raw) and plainNum(card.bis) then
-      add("Raw points " .. HPI.Thousands(card.raw) .. ", a full BiS kit " .. HPI.Thousands(card.bis), nil, GREY)
+      add("Raw points " .. HPI.Thousands(card.raw) .. ", the best gear" .. (HPI.LevelWords(card.lv) ~= "" and HPI.LevelWords(card.lv) or " there is") .. " " .. HPI.Thousands(card.bis / HPI.LevelScale(card.class, card.spec, card.lv)), nil, GREY)
     end
     if card.guessed then add("Spec guessed from gear", nil, GREY) end
   end
-  local rawScore = card and (card.scoreRaw or card.points)
+  local rawScore = card and HPI.ShowCardRaw(card)
   if plainNum(rawScore) and rawScore > 1000 then add("raw CS " .. HPI.Thousands(rawScore), nil, GREY) end
   local b = info.build
   if type(b) == "table" and plainNum(b.total) then

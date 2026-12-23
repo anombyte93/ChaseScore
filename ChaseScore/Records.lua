@@ -250,8 +250,12 @@ function HPI.RankIn(idx, class, spec, guid, points, alt)
 end
 
 function HPI.SpecCount(idx, class, spec)
-  local b = idx and bucket(idx, class, spec, false)
-  return b and #b.arr or 0
+  local n = 0
+  for _, band in ipairs(idx and HPI.LEVEL_BANDS or {}) do
+    local b = bucket(idx, class, HPI.RankSpec(spec, band), false)
+    n = n + (b and #b.arr or 0)
+  end
+  return n
 end
 function HPI.ClassCount(idx, class) return idx and idx.classN[class] or 0 end
 
@@ -271,6 +275,12 @@ function HPI.BestUpdate(rec, card)
 end
 
 
+function HPI.RowLevel(rec, card)
+  local l = type(rec) == "table" and rec.level
+  if not plainNum(l) and type(rec) == "table" and type(rec.inspect) == "table" then l = rec.inspect.level end
+  if not plainNum(l) and type(card) == "table" then l = card.lv or card.level end
+  return plainNum(l) and l or nil
+end
 function HPI.RankValue(rec, card)
   local p = HPI.ScoreRaw(card)
   local b = type(rec) == "table" and type(rec.best) == "table" and card and rec.best[card.spec]
@@ -570,7 +580,7 @@ function HPI.CardIntoRecords(rec, card, idx, records, now, key, holderExtra)
   if not card.guessed then
     HPI.BestUpdate(rec, card)
     local v = HPI.RankValue(rec, card)
-    if v then HPI.IndexPut(idx, card.class, card.spec, id, v) end
+    if v then HPI.IndexPutLevel(idx, card.class, card.spec, id, v, HPI.RowLevel(rec, card)) end
   end
   HPI.IndexClassPut(idx, card.class, id)
   local holder = { guid = id, key = key, name = HPI.FullName and HPI.FullName(rec) or rec.name, level = rec.level }

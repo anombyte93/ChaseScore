@@ -86,7 +86,6 @@ local pctKeys = {}
 function HPI.PctBuild(players, y)
   local out = { spec = {}, guild = {}, ranked = {} }
   local byGuild = {}
-  local maxLevel = HPI.MAX_LEVEL or 60
   players = type(players) == "table" and players or {}
   local keys, nk = HPI.KeysOf(players, not y and pctKeys or nil)
   for ki = 1, nk do
@@ -96,11 +95,11 @@ function HPI.PctBuild(players, y)
     if usable(card) and not card.guessed and (not HPI.RankEligible or HPI.RankEligible(p)) then
       local v = valueOf(p, card)
       local lvl = levelOf(p, card)
-      if lvl and lvl >= maxLevel then
-        local k = tostring(card.class) .. ":" .. tostring(card.spec)
+      if lvl then
+        local k = tostring(card.class) .. ":" .. tostring(HPI.RankSpec(card.spec, lvl))
         local a = out.spec[k]
         if not a then a = {}; out.spec[k] = a end
-        a[#a + 1] = v
+        a[#a + 1] = HPI.LevelValue(v, card.class, card.spec, lvl)
       end
       if str(p.guild) then
         local g = byGuild[p.guild]
@@ -120,11 +119,11 @@ function HPI.PctBuild(players, y)
       local counted = usable(c) and not c.guessed and c.spec == r.spec
       local v = not counted and HPI.BoardListPoints(r) or nil
       if v then
-        if num(r.level) and r.level >= maxLevel then
-          local k = tostring(r.class) .. ":" .. tostring(r.spec)
+        if num(r.level) then
+          local k = tostring(r.class) .. ":" .. tostring(HPI.RankSpec(r.spec, r.level))
           local a = out.spec[k]
           if not a then a = {}; out.spec[k] = a end
-          a[#a + 1] = v
+          a[#a + 1] = HPI.LevelValue(v, r.class, r.spec, r.level)
         end
         if str(r.guild) and not usable(c) then
           local g = byGuild[r.guild]
@@ -218,10 +217,11 @@ function HPI.PctIndex(force, sync, slice)
   return IX.idx
 end
 
-function HPI.SpecPercentileOf(class, spec, value)
+function HPI.SpecPercentileOf(class, spec, value, level, shown)
   if not (class and spec and num(value)) then return nil, { few = true, n = 0 } end
   local idx = HPI.PctIndex()
-  local a = idx and idx.spec[tostring(class) .. ":" .. tostring(spec)]
+  local a = idx and idx.spec[tostring(class) .. ":" .. tostring(HPI.RankSpec(spec, level))]
+  if not shown then value = HPI.LevelValue(value, class, spec, level) end
   local n = a and #a or 0
   if n < HPI.PCT_MIN_SEEN then return nil, { few = true, n = n } end
   local rank = countAbove(a, value) + 1
@@ -247,7 +247,7 @@ function HPI.SpecPercentile(id)
   end
   if not (type(card) == "table" and num(card.points) and not card.partial) then return nil, { few = true, n = 0 } end
   local v = valueOf(p, card)
-  local pct, info = HPI.SpecPercentileOf(card.class, card.spec, v)
+  local pct, info = HPI.SpecPercentileOf(card.class, card.spec, v, HPI.RowLevel(p, card))
   info.points, info.class, info.spec = card.points, card.class, card.spec
   return pct, info
 end
@@ -260,9 +260,10 @@ local function oneGrey(hex)
   if hex == "9d9d9d" then return HPI.PCT_GREY end
   return hex
 end
-function HPI.RatScoreHexFor(points, class, spec)
+function HPI.RatScoreHexFor(points, class, spec, level, shown)
   if not num(points) then return HPI.PCT_GREY, nil, true end
-  local pct = HPI.SpecPercentileOf(class, spec, points)
+  if not shown then points = HPI.LevelValue(points, class, spec, level) end
+  local pct = HPI.SpecPercentileOf(class, spec, points, level, true)
   if pct then return (HPI.PercentileColor(pct)), pct, false end
   return oneGrey(HPI.RatScoreHex and HPI.RatScoreHex(points) or "ffffff"), nil, true
 end

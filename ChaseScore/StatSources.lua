@@ -535,7 +535,7 @@ function HPI.StatSourceModel(items, tok, opts)
   local w, scale
   if tok == "points" then
     w = HPI.WeightsFor and HPI.WeightsFor(class, opts.spec)
-    local bis = HPI.BisRaw and HPI.BisRaw(class, opts.spec)
+    local bis = HPI.BisRawFor(class, opts.spec, opts.level)
     scale = bis and 1000 / bis or nil
   end
   local res = { tok = tok, rows = {}, sets = {}, total = 0, unread = 0, util = opts.util or {} }
@@ -904,7 +904,7 @@ local function resolve(id, tok)
   st.spec = st.card and st.card.spec or (HPI.SpecFor and HPI.SpecFor(st.rec))
   local best = HPI.BestInspect(st.rec, st.key, { class = st.class, spec = st.spec })
   st.items, st.util, st.from = best and best.items or st.rec.inspect.items, best and best.util or {}, best and best.from or {}
-  st.now = tok == "points" and HPI.ScoreRaw(st.card) or (st.card and HPI.RecordStatValue(st.card, tok))
+  st.now = tok == "points" and HPI.ShowCardRaw(st.card, HPI.RowLevel(st.rec, st.card)) or (st.card and HPI.RecordStatValue(st.card, tok))
 
   if tok ~= "points" then
     local R = HPI.RecordOf(st.class, tok, st.guid, st.key)
@@ -920,7 +920,7 @@ local function resolve(id, tok)
     if type(R) == "table" and ((st.guid and R.guid == st.guid) or (st.key and R.key == st.key)) then st.record = R end
   end
   local items = st.recItems or st.items
-  st.model = HPI.StatSourceModel(items, tok, { class = st.class, spec = st.spec, util = st.util })
+  st.model = HPI.StatSourceModel(items, tok, { class = st.class, spec = st.spec, util = st.util, level = HPI.RowLevel(st.rec, st.card) })
   return st
 end
 HPI.SrcResolve = resolve
@@ -1129,7 +1129,7 @@ function HPI.StatSourceLines(st)
   if st.record then
     local same = math.abs(n0(st.record.v) - total) < 0.05 or (tok == "points")
     local when = st.record.t and HPI.AgeText and HPI.Now and (HPI.AgeText(HPI.Now() - st.record.t) .. " ago") or ""
-    out.foot[#out.foot + 1] = { text = "Record " .. (tok == "points" and HPI.Thousands(HPI.CapScore(st.record.v)) or valText(tok, st.record.v)) ..
+    out.foot[#out.foot + 1] = { text = "Record " .. (tok == "points" and HPI.Thousands(HPI.CapScore(HPI.LevelValue(st.record.v, st.class, st.spec, HPI.RowLevel(st.rec, st.card)))) or valText(tok, st.record.v)) ..
       ", set " .. when .. (st.recItems and " with the gear shown" or "") .. (same and "  (matches)" or "  (does not match: see above)"),
       hex = same and "40c040" or "ff4040" }
     if st.recItems and num(st.now) and math.abs(st.now - n0(st.record.v)) > 0.05 then

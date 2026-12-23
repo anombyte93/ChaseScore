@@ -137,7 +137,7 @@ local HELP = {
     "Cities fill the table fastest.", "Reading around you pauses while you rest." },
   minGap = { "Time between inspects", "The shortest wait between two gear reads.", nil, nil,
     "Higher is gentler on the game. Lower fills the table faster." },
-  freshFor = { "Inspect the same player again after", "A player read less than this long ago is not read again.", nil, nil,
+  freshFor = { "Inspect them again after", "A player read less than this long ago is not read again.", nil, nil,
     "Shorter keeps gear newer. Longer reads more new players." },
   seenGap = { "Count a sighting again after", "Seeing the same player again within this time is not kept as a new sighting.",
     nil, nil, "This is the 'last seen' list on a player's card." },
