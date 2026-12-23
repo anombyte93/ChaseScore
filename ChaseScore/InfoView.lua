@@ -583,7 +583,7 @@ HPI.INFO_TOPICS = {
 
   { id = "score", title = "How the score works", pic = "score", lines = {
       HPI.BRAND .. " adds up the stats on their gear, weighted for their spec.",
-      "1,000 is the spec's full best-in-slot gear. Only gear and enchants count." },
+      "1,000 is the best gear for their spec and level. Only gear and enchants count." },
     more = function() return HPI.InfoScoreMore() end,
     show = { { label = "Why my score", fn = ownWhy,
       what = "Your card's Why tab: each part of your score and every slot against the best item." }, MORE } },

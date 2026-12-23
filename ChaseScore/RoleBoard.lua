@@ -197,8 +197,7 @@ local function tankDps(db, role, opts, out, meta)
     if state ~= "unknown" then
       local roles = HPI.RolesOfSpec(b.class, b.spec)
       if roles[role] then
-        r = {}
-        for k, v in pairs(b) do r[k] = v end
+        r = b
         r.score, r.points = b.points, nil
         r.guessed = state == "guessed" or nil
         local e = HPI.ROLE_EITHER[b.class]
@@ -211,8 +210,7 @@ local function tankDps(db, role, opts, out, meta)
         end
       end
     elseif opts.showUnknown ~= false and HPI.RolesOfClass(b.class)[role] then
-      r = {}
-      for k, v in pairs(b) do r[k] = v end
+      r = b
       r.points = nil
       local v, spec, about
       if role == "tank" then v, spec, about = HPI.RoleTankScore(b.class, card)

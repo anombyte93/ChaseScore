@@ -54,7 +54,7 @@ HPI.ROLEVIEW_TITLE = {
 }
 HPI.ROLEVIEW_HOW = {
   tank = "Tank weights: Prot Warrior wowsims Forever; Prot Paladin and Feral bear the published Forever scales.",
-  dps = HPI.BRAND .. " 1,000 = the spec's level-60 best-in-slot kit.",
+  dps = HPI.BRAND .. " 1,000 = the best gear for their spec: at 60 raid gear, under 60 the best for their level.",
   heal = nil,
 }
 HPI.ROLEVIEW_EMPTY = {
@@ -147,7 +147,7 @@ function HPI.RoleFooter(role, meta)
 end
 HPI.ROLEVIEW_FOOT = {
   tank = "Weights: Prot Warrior wowsims; Prot Paladin, bear: Forever scales.",
-  dps = HPI.BRAND .. " 1,000 = the spec's level-60 BiS kit.",
+  dps = HPI.BRAND .. " 1,000 = the best gear for their spec and level.",
 }
 
 

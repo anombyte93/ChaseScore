@@ -2,12 +2,13 @@
 
 ChaseScore shows a score for each player's gear, using the stat weights for their spec. It is a gear comparison, not a promise about how well someone plays.
 
-This is the newest build, 0.7.0-alpha9. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
+This is the newest build, 0.7.0-alpha10. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
 
-## What is new in alpha9
+## What is new in alpha10
 
 - Under level 60, 1,000 is now the best gear you could have at your level, not raid gear. Level 60 scores are the same as before.
 - Players under 60 get their own places and colours: 50 to 59, 40 to 49, 30 to 39, 20 to 29 and under 20. Level 60s are listed first.
+- The Roles page opens faster with a long player list.
 
 ## What was new in alpha8
 
@@ -68,7 +69,7 @@ This is the newest build, 0.7.0-alpha9. It is an alpha. Expect bugs, incomplete 
 ## Install
 
 1. Open this repository's Releases page.
-2. Download `ChaseScore-0.7.0-alpha9.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
+2. Download `ChaseScore-0.7.0-alpha10.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
 3. Unzip it. Inside is one folder named `ChaseScore`.
 4. Put that folder in `World of Warcraft/_forever_/Interface/AddOns/`.
 5. Restart the game, or type `/reload` if it is already running. Enable ChaseScore in the AddOns list.

@@ -132,7 +132,7 @@ function HPI.HealerLine(s)
 end
 
 
-HPI.HEALER_CS_HOW = "CS 1,000 = the spec's level-60 BiS kit (stat weights)."
+HPI.HEALER_CS_HOW = "CS 1,000 = the best gear for their spec and level."
 
 HPI.HEALER_HOW_LINE = "CS uses each spec's stat weights; healing power, mana and mp5 are gear-only details (never buffs)."
 

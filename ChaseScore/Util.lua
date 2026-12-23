@@ -2,7 +2,7 @@
 local ADDON, HPI = ...
 _G.ChaseScore = HPI
 HPI.ADDON = ADDON
-HPI.VERSION = "0.7.0-alpha9"
+HPI.VERSION = "0.7.0-alpha10"
 HPI.PUBLIC = true
 HPI.ISSUES_URL = nil
 HPI.FEEDBACK_URL = "https://www.curseforge.com/wow/addons/chasescore"
