@@ -441,6 +441,7 @@ local function buildWeights(parent)
       m.rows[#m.rows + 1] = cn
       for i, sp in ipairs(specs) do
         local label = HPI.SpecLabel and HPI.SpecLabel(class, sp) or sp
+        local CW = #specs > 3 and math.floor(CW * 3 / #specs) or CW
         local c = hoverBox(m, CW - 6, ROW - 1, label, function()
           return { HPI.WeightsSourceLine and HPI.WeightsSourceLine(class, sp) or label }
         end)

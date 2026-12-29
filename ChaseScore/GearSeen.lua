@@ -95,6 +95,7 @@ end
 
 
 function HPI.GearSeenNote(db, key, rec, card, t)
+  if HPI.FeatureOn and not HPI.FeatureOn("gearSeen") then return false end
   local insp = type(rec) == "table" and rec.inspect
   if type(insp) ~= "table" or type(insp.items) ~= "table" then return false end
   t = num(t) and t or (num(insp.t) and insp.t or (HPI.Now and HPI.Now()) or 0)
@@ -114,6 +115,7 @@ function HPI.GearSeenPrune(db)
   local own = {}
   local saved = type(db.snaps) == "table" and db.snaps.own
   if type(saved) == "string" then own[saved] = true end
+  for k in pairs(HPI.SnapMine and HPI.SnapMine(db) or {}) do own[k] = true end
   if HPI.OwnKeys then
     local ok, keys = pcall(HPI.OwnKeys)
     for _, k in ipairs(ok and type(keys) == "table" and keys or {}) do own[k] = true end
@@ -254,7 +256,7 @@ local function bestSet(class, spec, all, w, reader, ec)
     local a = m and v(m, 16)
     local b = o and v(o, 17)
     if (m and not a) or (o and not b) then return end
-    local t = n0(a) + n0(b)
+    local t = HPI.HandsValue(m and m.it, o and o.it, a, b, w)
     if not bv or t > bv then best, bv, how = { m, o }, t, kind end
   end
   local wants = (class == "WARRIOR" and spec == "Protection") and "shield" or
@@ -284,11 +286,13 @@ local function pointsOf(class, spec, items, reader, ec, level)
   local w = HPI.WeightsFor and HPI.WeightsFor(class, spec)
   local bis = HPI.BisRawFor(class, spec, level)
   if not w then return nil end
-  local sum, partial = 0, false
+  local sum, partial, hit = 0, false, 0
   for slot, it in pairs(items) do
     local ok, st = pcall(HPI.ItemStatsFor, it, slot, reader, ec)
     if ok and type(st) == "table" then sum = sum + HPI.StatPointsRaw(st, w) else partial = true end
+    if ok and type(st) == "table" then hit = hit + n0(st.HIT) end
   end
+  sum = sum - HPI.HitOver({ HIT = hit }, w) * n0(w.HIT) + HPI.ScoreExtras(items, class, spec, w, reader, ec).total
   if not bis or partial then return nil, partial end
   return math.floor(sum / bis * 1000 + 0.5), partial
 end
@@ -406,6 +410,9 @@ function HPI.GearSeenModel(key, opts)
             local changed = not cur or tonumber(cur.id) ~= tonumber(b.id) or n0(cur.ench) ~= n0(b.ench)
             if changed or (joined and slot == 16) then
               local bv, cv = value(b, slot), value(cur, slot)
+              if slot == 16 and bv and cv then
+                bv, cv = bv + HPI.HandsLoss(S.best[16], S.best[17], w), cv + HPI.HandsLoss(wi[16], wi[17], w)
+              end
               if joined and slot == 16 then
                 local bo, co = value(S.best[17], 17), value(wi[17], 17)
                 bv = bv and bo and bv + bo or nil
@@ -466,7 +473,7 @@ function HPI.ScoreSet(set, class, spec, opts)
   local ilvl, ilvlPartial = HPI.AvgItemLevel(insp)
   local w = HPI.WeightsFor and HPI.WeightsFor(class, spec)
   local bis = HPI.BisRawFor(class, spec, opts.level)
-  local raw = w and HPI.StatPointsRaw(tot.t, w) or nil
+  local raw = w and HPI.StatPointsRaw(tot.t, w) + HPI.ScoreExtras(items, class, spec, w, reader, ec).total or nil
   return { points = (raw and bis and bis > 0) and math.floor(raw / bis * 1000 + 0.5) or nil, raw = raw, bis = bis,
     totals = tot.t, extra = tot.extra, partial = tot.partial, ilvl = ilvl, ilvlPartial = ilvlPartial }
 end
@@ -475,6 +482,7 @@ end
 
 function HPI.RankFor(points, class, spec, id, level)
   if not (HPI.RankIn and HPI.RecIdx) or type(points) ~= "number" then return nil end
+  if not HPI.RankReady() then return nil end
   local guid = id
   if type(id) == "string" and HPI.db and HPI.db.players and type(HPI.db.players[id]) == "table" then
     guid = HPI.RowId and HPI.RowId(HPI.db.players[id], id) or id
@@ -507,6 +515,8 @@ if not (HPI.IsForever and HPI.IsForever()) then return end
 
 local itemEvents = CreateFrame("Frame")
 itemEvents:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+if HPI.PerfFrame then HPI.PerfFrame(itemEvents, "GearSeen") end
+if HPI.FeatureBind then HPI.FeatureBind("gearSeen", itemEvents, { "GET_ITEM_INFO_RECEIVED" }) end
 itemEvents:SetScript("OnEvent", function() itemEpoch = itemEpoch + 1 end)
 
 local GOLD, WHITE, GREY, GREEN, RED = "ffd100", "e8e8e8", "9d9d9d", "40c040", "ff6060"

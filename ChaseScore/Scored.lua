@@ -34,7 +34,11 @@ function HPI.ScoredApply(db)
         if type(p) == "table" and type(card) == "table" and not card.partial and HPI.CardFresh(card, p, ench) then
           local old = p.pts
           local keep = HPI.CardFresh(old, p, ench) and not old.partial
-          if not keep and not (type(old) == "table" and old.spec ~= card.spec) then p.pts = card; ST.given = ST.given + 1 end
+          local bear = p.class == "DRUID" and card.spec == "Bear"
+          if not keep and (bear or not (type(old) == "table" and old.spec ~= card.spec)) then
+            p.pts = card; ST.given = ST.given + 1
+            if p.class == "DRUID" then p.bear = bear or nil end
+          end
         end
       end
     end

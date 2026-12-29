@@ -2,9 +2,34 @@
 
 ChaseScore shows a score for each player's gear, using the stat weights for their spec. It is a gear comparison, not a promise about how well someone plays.
 
-This is the newest build, 0.7.0-alpha11. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
+This is the newest build, 0.7.0-alpha12. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
 
-## What is new in alpha11
+## What is new in alpha12
+
+**Your score will probably change. Your gear did not get worse.** 1,000 is now the best gear set a player can really wear, found by simulating thousands of sets for each spec. With the same gear, about three in four level 60s score lower, usually by about 35 points. Hunters drop the most, by about 90 to 130. Fury Warriors go up by about 45.
+
+### Scoring
+
+- Procs, on-use trinkets and set bonuses now count, and so do the new raid tier sets.
+- Hit counts until your abilities stop missing a raid boss. After that it adds nothing, or about half as much with two weapons.
+- Bears have their own score, places and 1,000 set. A druid in tank gear is no longer ranked against cats.
+- Expertise counts for every melee spec, not only warriors.
+- Assassination Rogues without two daggers score lower, because they cannot use Mutilate.
+- Tank sets follow our own rule: enough threat first, then the most health and avoidance.
+- Restoration Druid uses healing code the simulator's authors have not approved yet, so it may still change a little.
+
+### Also new
+
+- The gear planner and the Players board have a Bear button for druids.
+- After you log in, a card says "Counting players..." until everyone is counted. Before, it could show a place that was far too high.
+- A newer player list: over 44,000 scores for over 36,000 players.
+
+### Good to know
+
+- Point records and ranks start again, because old and new scores are never mixed.
+- Players you have met get a new score when you look at them.
+
+## What was new in alpha11
 
 - The full player list is in: over 35,000 scores for about 30,000 players from the start. If you have read a player's gear yourself, your score is the one shown.
 - The list loads in small steps after you log in, and an open board redoes itself less often.
@@ -75,7 +100,7 @@ This is the newest build, 0.7.0-alpha11. It is an alpha. Expect bugs, incomplete
 ## Install
 
 1. Open this repository's Releases page.
-2. Download `ChaseScore-0.7.0-alpha11.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
+2. Download `ChaseScore-0.7.0-alpha12.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
 3. Unzip it. Inside is one folder named `ChaseScore`.
 4. Put that folder in `World of Warcraft/_forever_/Interface/AddOns/`.
 5. Restart the game, or type `/reload` if it is already running. Enable ChaseScore in the AddOns list.

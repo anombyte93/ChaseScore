@@ -249,6 +249,15 @@ end
 
 
 
+
+
+
+
+function HPI.RankReady()
+  if HPI.FeatureOn and not HPI.FeatureOn("seed") then return true end
+  return type(HPI.seedState) == "table" and HPI.seedState.done == true
+end
+
 function HPI.RankIn(idx, class, spec, guid, points, alt)
   if HPI.RankIdEligible and (not HPI.RankIdEligible(guid) or not HPI.RankIdEligible(alt)) then return nil end
   if not plainNum(points) then return nil end

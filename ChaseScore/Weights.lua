@@ -8,54 +8,57 @@
 
 
 
+
+
 local ADDON, HPI = ...
-HPI.WEIGHTS_VERSION = "c5b152361223"
+HPI.WEIGHTS_VERSION = "edaa21374eae"
 HPI.WEIGHT_SOURCE_WORDS = { sim = "wowsims Forever", pawn = "published Forever scales", healer_rule = "healing power and Intellect" }
 HPI.WEIGHTS_FALLBACK = {}
 HPI.WEIGHTS = {
   DRUID = {
-    ["Balance"] = { src = "pawn", w = { AGI = 0.083, STA = 0.167, INT = 1, SPI = 0.933, SPELL_POWER = 1.667, MP5 = 1.667, CRIT = 28, HIT = 16.137, SPELL_CRIT = 28, SPELL_HIT = 16.137, DEFENSE = 0.125, DODGE = 0.786, PARRY = 0.786, ARMOR = 0.008, ARCANE_DAMAGE = 1.067, NATURE_DAMAGE = 0.716 } },
-    ["Feral Combat"] = { src = "pawn", w = { STR = 1, AGI = 0.769, STA = 0.231, INT = 0.077, SPI = 0.038, ATTACK_POWER = 0.308, HEALING = 0.019, MP5 = 0.231, CRIT = 3.923, HIT = 4.401, HASTE = 2.656, DEFENSE = 0.058, DODGE = 0.363, PARRY = 0.363, ARMOR = 0.015, MH_DPS = 4.615, OH_DPS = 4.615 } },
-    ["Restoration"] = { src = "pawn", w = { AGI = 0.063, STA = 0.125, INT = 1, SPI = 0.938, HEALING = 1.513, MP5 = 1.75, CRIT = 6, SPELL_CRIT = 6 } },
+    ["Balance"] = { src = "sim", w = { INT = 1, SPI = 0.1279, SPELL_POWER = 4.529, MP5 = 0.252, CRIT = 45.54, HIT = 43.59, SPELL_CRIT = 45.54, SPELL_HIT = 43.59, HASTE = 42.89, ARCANE_DAMAGE = 3.003, NATURE_DAMAGE = 1.526 } },
+    ["Feral Combat"] = { src = "sim", w = { STR = 0.9315, AGI = 1, ATTACK_POWER = 0.3841, CRIT = 10.46, HIT = 7.448, HASTE = 4.418, EXPERTISE = 0.6, MH_DPS = 3.392 } },
+    ["Restoration"] = { src = "sim", w = { INT = 1, SPI = 1.042, HEALING = 0.5283, MP5 = 1.277, CRIT = 5.611, SPELL_CRIT = 5.611, HASTE = 1.466 } },
+    ["Bear"] = { src = "sim", w = { AGI = 0.7148, STA = 1, EXPERTISE = 0.4918, DEFENSE = 1.624, DODGE = 11.93, ARMOR = 0.1467, MH_DPS = 0.03337 } },
   },
   HUNTER = {
-    ["Beast Mastery"] = { src = "pawn", w = { STR = 0.05, AGI = 1, STA = 0.1, INT = 0.8, SPI = 0.7, ATTACK_POWER = 0.43, RANGED_ATTACK_POWER = 0.43, MP5 = 1.3, CRIT = 6.8, HIT = 9.379, HASTE = 4.015, DEFENSE = 0.075, DODGE = 0.472, PARRY = 0.472, ARMOR = 0.005, MH_DPS = 2, OH_DPS = 2, RANGED_DPS = 6 } },
-    ["Marksmanship"] = { src = "pawn", w = { STR = 0.05, AGI = 1, STA = 0.1, INT = 0.8, SPI = 0.7, ATTACK_POWER = 0.55, RANGED_ATTACK_POWER = 0.55, MP5 = 1.3, CRIT = 5.1, HIT = 9.379, HASTE = 3.212, DEFENSE = 0.075, DODGE = 0.472, PARRY = 0.472, ARMOR = 0.005, MH_DPS = 2, OH_DPS = 2, RANGED_DPS = 6.5 } },
-    ["Survival"] = { src = "pawn", w = { STR = 0.3, AGI = 1, STA = 0.3, INT = 0.8, SPI = 0.35, ATTACK_POWER = 0.55, RANGED_ATTACK_POWER = 0.55, MP5 = 2, CRIT = 5.525, HIT = 9.379, HASTE = 3.212, DEFENSE = 0.075, DODGE = 0.472, PARRY = 0.472, ARMOR = 0.005, MH_DPS = 6, OH_DPS = 6, RANGED_DPS = 6 } },
+    ["Beast Mastery"] = { src = "sim", w = { AGI = 1, INT = 0.3664, RANGED_ATTACK_POWER = 0.3316, MP5 = 0.05391, CRIT = 13.05, HIT = 13.36, HASTE = 9.82, EXPERTISE = 0.4522, MH_DPS = 0.3957, OH_DPS = 0.1978, RANGED_DPS = 2.411 } },
+    ["Marksmanship"] = { src = "sim", w = { AGI = 1, INT = 0.3716, RANGED_ATTACK_POWER = 0.3352, MP5 = 0.05856, CRIT = 12.77, HIT = 13.2, HASTE = 8.922, EXPERTISE = 0.2031, MH_DPS = 0, OH_DPS = 0, RANGED_DPS = 2.506 } },
+    ["Survival"] = { src = "sim", w = { STR = 0.3914, AGI = 1, INT = 0.5558, ATTACK_POWER = 0.3558, RANGED_ATTACK_POWER = 0.1328, MP5 = 0.0376, CRIT = 16.36, HIT = 15.29, HASTE = 10.41, EXPERTISE = 0.9875, MH_DPS = 5.941, OH_DPS = 0.5022, RANGED_DPS = 0.3586 } },
   },
   MAGE = {
-    ["Arcane"] = { src = "pawn", w = { AGI = 0.083, STA = 0.167, INT = 1, SPI = 0.833, SPELL_POWER = 1.667, MP5 = 1.25, CRIT = 15, HIT = 11.6, SPELL_CRIT = 15, SPELL_HIT = 11.6, DEFENSE = 0.125, DODGE = 0.787, PARRY = 0.787, ARMOR = 0.008, ARCANE_DAMAGE = 1.583, FIRE_DAMAGE = 0.167, FROST_DAMAGE = 0.167 } },
-    ["Fire"] = { src = "pawn", w = { AGI = 0.111, STA = 0.222, INT = 1, SPI = 0.944, SPELL_POWER = 2.222, MP5 = 1.667, CRIT = 16, HIT = 16.533, SPELL_CRIT = 16, SPELL_HIT = 16.533, DEFENSE = 0.167, DODGE = 1.049, PARRY = 1.049, ARMOR = 0.011, ARCANE_DAMAGE = 0.373, FIRE_DAMAGE = 2.111, FROST_DAMAGE = 0.711 } },
-    ["Frost"] = { src = "pawn", w = { AGI = 0.111, STA = 0.222, INT = 1, SPI = 0.611, SPELL_POWER = 2.222, MP5 = 1.667, CRIT = 15, HIT = 21.689, SPELL_CRIT = 15, SPELL_HIT = 21.689, DEFENSE = 0.167, DODGE = 1.049, PARRY = 1.049, ARMOR = 0.011, ARCANE_DAMAGE = 0.289, FIRE_DAMAGE = 0.111, FROST_DAMAGE = 2.111 } },
+    ["Arcane"] = { src = "sim", w = { INT = 1, SPI = 0.3702, SPELL_POWER = 0.9997, MP5 = 0.3487, CRIT = 11.92, HIT = 15.32, SPELL_CRIT = 11.92, SPELL_HIT = 15.32, HASTE = 10.37, ARCANE_DAMAGE = 0.8918 } },
+    ["Fire"] = { src = "sim", w = { INT = 1, SPI = 0.5964, SPELL_POWER = 1.452, MP5 = 1.025, CRIT = 20.15, HIT = 27.48, SPELL_CRIT = 20.15, SPELL_HIT = 27.48, HASTE = 11.37, FIRE_DAMAGE = 1.279 } },
+    ["Frost"] = { src = "sim", w = { INT = 1, SPI = 0.3717, SPELL_POWER = 4.236, MP5 = 0.8357, CRIT = 41.16, HIT = 70.19, SPELL_CRIT = 41.16, SPELL_HIT = 70.19, HASTE = 57.79, FROST_DAMAGE = 4.236 } },
   },
   PALADIN = {
-    ["Holy"] = { src = "pawn", w = { AGI = 0.05, STA = 0.1, INT = 1, SPI = 0.4, HEALING = 0.54, MP5 = 0.95, CRIT = 6, SPELL_CRIT = 6 } },
-    ["Protection"] = { src = "pawn", w = { STR = 0.4, AGI = 0.6, STA = 1, INT = 0.5, SPI = 0.05, ATTACK_POWER = 0.13, SPELL_POWER = 0.44, MP5 = 1, CRIT = 6.075, HIT = 7.741, SPELL_CRIT = 4.8, SPELL_HIT = 6.24, HASTE = 4.015, DEFENSE = 1.05, DODGE = 6.608, PARRY = 5.664, BLOCK = 5.52, BLOCK_VALUE = 0.15, ARMOR = 0.02, HOLY_DAMAGE = 0.44, MH_DPS = 5 } },
-    ["Retribution"] = { src = "pawn", w = { STR = 1, AGI = 0.4, STA = 0.3, INT = 0.6, SPI = 0.05, ATTACK_POWER = 0.45, SPELL_POWER = 0.5, MP5 = 1, CRIT = 6.91, HIT = 9.559, SPELL_CRIT = 0.96, SPELL_HIT = 1.68, HASTE = 2.008, DEFENSE = 0.075, DODGE = 0.472, PARRY = 0.472, ARMOR = 0.005, HOLY_DAMAGE = 0.5, MH_DPS = 6, OH_DPS = 6 } },
+    ["Holy"] = { src = "sim", w = { INT = 1, SPI = 0.3429, HEALING = 0.464, MP5 = 1.468, CRIT = 10.31, SPELL_CRIT = 10.31, HASTE = 2.225 } },
+    ["Protection"] = { src = "sim", w = { STR = 0.4612, AGI = 1, STA = 0.9218, ATTACK_POWER = 0.1967, SPELL_POWER = 0.6999, CRIT = 5.104, HIT = 13.34, HASTE = 4.579, EXPERTISE = 1.596, DEFENSE = 1.372, DODGE = 9.227, PARRY = 9.784, BLOCK = 5.915, BLOCK_VALUE = 0.2032, ARMOR = 0.03709, HOLY_DAMAGE = 0.6999, MH_DPS = 1.726 } },
+    ["Retribution"] = { src = "sim", w = { STR = 1, AGI = 0.7062, INT = 0.4514, ATTACK_POWER = 0.4124, SPELL_POWER = 0.595, CRIT = 13.61, HIT = 24.33, HASTE = 9.919, EXPERTISE = 1.037, HOLY_DAMAGE = 0.595, MH_DPS = 6.862 } },
   },
   PRIEST = {
-    ["Discipline"] = { src = "pawn", w = { AGI = 0.056, STA = 0.111, INT = 1, SPI = 0.889, HEALING = 0.778, MP5 = 3, CRIT = 6.222, SPELL_CRIT = 6.222 } },
-    ["Holy"] = { src = "pawn", w = { AGI = 0.05, STA = 0.1, INT = 0.9, SPI = 1, HEALING = 0.7, MP5 = 2.7, CRIT = 5.6, SPELL_CRIT = 5.6 } },
-    ["Shadow Magic"] = { src = "pawn", w = { AGI = 0.071, STA = 0.143, INT = 0.714, SPI = 1, SPELL_POWER = 1.429, MP5 = 2.143, CRIT = 15, HIT = 10.286, SPELL_CRIT = 15, SPELL_HIT = 10.286, DEFENSE = 0.107, DODGE = 0.674, PARRY = 0.674, ARMOR = 0.007, SHADOW_DAMAGE = 1.429 } },
+    ["Discipline"] = { src = "sim", w = { INT = 1, SPI = 0.6922, HEALING = 0.329, MP5 = 1.715, CRIT = 2.8, SPELL_CRIT = 2.8 } },
+    ["Holy"] = { src = "sim", w = { INT = 1, SPI = 0.7845, HEALING = 0.7279, MP5 = 1.678, CRIT = 6.428, SPELL_CRIT = 6.428, HASTE = 0.5466 } },
+    ["Shadow Magic"] = { src = "sim", w = { INT = 1, SPELL_POWER = 3.621, CRIT = 51.76, HIT = 29.52, SPELL_CRIT = 51.76, SPELL_HIT = 29.52, HASTE = 15.91, SHADOW_DAMAGE = 3.621 } },
   },
   ROGUE = {
-    ["Assassination"] = { src = "pawn", w = { STR = 0.9, AGI = 1, STA = 0.3, SPI = 0.05, ATTACK_POWER = 0.8, CRIT = 7.65, HIT = 9.379, HASTE = 5.621, DEFENSE = 0.075, DODGE = 0.472, PARRY = 1.133, ARMOR = 0.005, MH_DPS = 6, OH_DPS = 4 } },
-    ["Combat"] = { src = "pawn", w = { STR = 0.9, AGI = 1, STA = 0.3, SPI = 0.05, ATTACK_POWER = 0.8, CRIT = 7.65, HIT = 9.379, HASTE = 5.621, DEFENSE = 0.075, DODGE = 0.472, PARRY = 1.133, ARMOR = 0.005, MH_DPS = 6, OH_DPS = 4 } },
-    ["Subtlety"] = { src = "pawn", w = { STR = 0.9, AGI = 1, STA = 0.3, SPI = 0.05, ATTACK_POWER = 0.8, CRIT = 7.65, HIT = 9.379, HASTE = 5.621, DEFENSE = 0.075, DODGE = 0.472, PARRY = 1.133, ARMOR = 0.005, MH_DPS = 6, OH_DPS = 4 } },
+    ["Assassination"] = { src = "sim", w = { STR = 0.5274, AGI = 1, ATTACK_POWER = 0.4794, CRIT = 13.94, HIT = 9.894, HASTE = 5.152, EXPERTISE = 0.9036, MH_DPS = 2.59, OH_DPS = 1.6 } },
+    ["Combat"] = { src = "sim", w = { STR = 0.5741, AGI = 1, ATTACK_POWER = 0.5219, CRIT = 12.09, HIT = 10.65, HASTE = 6.757, EXPERTISE = 0.6028, MH_DPS = 9.86, OH_DPS = 1.89 } },
+    ["Subtlety"] = { src = "sim", w = { STR = 0.5558, AGI = 1, ATTACK_POWER = 0.5053, CRIT = 12.23, HIT = 12.09, HASTE = 4.594, EXPERTISE = 0.7674, MH_DPS = 8.13, OH_DPS = 0.2726 } },
   },
   SHAMAN = {
-    ["Elemental Combat"] = { src = "pawn", w = { AGI = 0.084, STA = 0.167, INT = 1, SPI = 0.8, SPELL_POWER = 1.667, MP5 = 2.167, CRIT = 15, HIT = 9.333, SPELL_CRIT = 15, SPELL_HIT = 9.333, DEFENSE = 0.125, DODGE = 0.787, PARRY = 1.888, BLOCK = 0.115, ARMOR = 0.008, NATURE_DAMAGE = 1.667 } },
-    ["Enhancement"] = { src = "pawn", w = { STR = 1, AGI = 0.3, STA = 0.3, INT = 0.6, SPI = 0.5, ATTACK_POWER = 0.42, SPELL_POWER = 0.3, MP5 = 1.2, CRIT = 10.258, HIT = 8.35, SPELL_CRIT = 2.608, SPELL_HIT = 1.784, HASTE = 4.818, DEFENSE = 0.075, DODGE = 0.472, PARRY = 0.472, ARMOR = 0.005, NATURE_DAMAGE = 0.3, MH_DPS = 6, OH_DPS = 6 } },
-    ["Restoration"] = { src = "pawn", w = { AGI = 0.05, STA = 0.1, INT = 1, SPI = 0.9, HEALING = 0.9, MP5 = 1.4, CRIT = 15, SPELL_CRIT = 15 } },
+    ["Elemental Combat"] = { src = "sim", w = { INT = 1, SPELL_POWER = 4.486, MP5 = 0.2533, CRIT = 50.29, HIT = 63.87, SPELL_CRIT = 50.29, SPELL_HIT = 63.87, HASTE = 60.11, NATURE_DAMAGE = 4.01 } },
+    ["Enhancement"] = { src = "sim", w = { STR = 1, AGI = 0.6531, INT = 0.9543, ATTACK_POWER = 0.4545, SPELL_POWER = 0.6369, MP5 = 0.04555, CRIT = 17.88, HIT = 31.7, HASTE = 13.14, EXPERTISE = 1.484, MH_DPS = 7.221, OH_DPS = 3.61 } },
+    ["Restoration"] = { src = "sim", w = { INT = 1, SPI = 0.8197, HEALING = 1.089, MP5 = 1.968, CRIT = 8.042, SPELL_CRIT = 8.042, HASTE = 9.093 } },
   },
   WARLOCK = {
-    ["Affliction"] = { src = "pawn", w = { AGI = 0.083, STA = 0.167, INT = 1, SPI = 0.667, SPELL_POWER = 1.667, MP5 = 1.667, CRIT = 15, HIT = 10.667, SPELL_CRIT = 15, SPELL_HIT = 10.667, DEFENSE = 0.125, DODGE = 0.787, PARRY = 0.787, ARMOR = 0.008, FIRE_DAMAGE = 0.583, SHADOW_DAMAGE = 1.517 } },
-    ["Demonology"] = { src = "pawn", w = { AGI = 0.083, STA = 0.167, INT = 1, SPI = 0.667, SPELL_POWER = 1.667, MP5 = 1.667, CRIT = 15, HIT = 10.667, SPELL_CRIT = 15, SPELL_HIT = 10.667, DEFENSE = 0.125, DODGE = 0.787, PARRY = 0.787, ARMOR = 0.008, FIRE_DAMAGE = 1.333, SHADOW_DAMAGE = 1.333 } },
-    ["Destruction"] = { src = "pawn", w = { AGI = 0.083, STA = 0.167, INT = 1, SPI = 0.667, SPELL_POWER = 1.667, MP5 = 1.667, CRIT = 15, HIT = 10.667, SPELL_CRIT = 15, SPELL_HIT = 10.667, DEFENSE = 0.125, DODGE = 0.787, PARRY = 0.787, ARMOR = 0.008, FIRE_DAMAGE = 1, SHADOW_DAMAGE = 1.333 } },
+    ["Affliction"] = { src = "sim", w = { INT = 1, SPELL_POWER = 4.433, MP5 = 0.2571, CRIT = 48.41, HIT = 21.51, SPELL_CRIT = 48.41, SPELL_HIT = 21.51, HASTE = 15.61, SHADOW_DAMAGE = 4.433 } },
+    ["Demonology"] = { src = "sim", w = { INT = 1, SPI = 0.3429, SPELL_POWER = 2.008, MP5 = 0.9523, CRIT = 21.87, HIT = 27.21, SPELL_CRIT = 21.87, SPELL_HIT = 27.21, HASTE = 21.1, FIRE_DAMAGE = 0.1725, SHADOW_DAMAGE = 1.836 } },
+    ["Destruction"] = { src = "sim", w = { INT = 1, SPI = 0.377, SPELL_POWER = 3.02, MP5 = 0.9677, CRIT = 30.7, HIT = 28.05, SPELL_CRIT = 30.7, SPELL_HIT = 28.05, HASTE = 24.69, FIRE_DAMAGE = 2.043, SHADOW_DAMAGE = 0.9769 } },
   },
   WARRIOR = {
-    ["Arms"] = { src = "sim", w = { STR = 1, AGI = 0.802, ATTACK_POWER = 0.455, CRIT = 14.843, HIT = 22.881, HASTE = 6.639, EXPERTISE = 0.814, MH_DPS = 7.596 } },
-    ["Fury"] = { src = "sim", w = { STR = 1, AGI = 0.794, ATTACK_POWER = 0.455, CRIT = 14.844, HIT = 13.756, HASTE = 8.318, EXPERTISE = 1.107, MH_DPS = 4.782, OH_DPS = 1.618 } },
-    ["Protection"] = { src = "sim", w = { STR = 0.539, AGI = 0.574, STA = 1, ATTACK_POWER = 0.235, CRIT = 5.235, HIT = 0.348, HASTE = 1.478, EXPERTISE = 2.043, DEFENSE = 0.461, DODGE = 3.026, PARRY = 3.391, BLOCK_VALUE = 0.661, ARMOR = 0.052, MH_DPS = 1.235 } },
+    ["Arms"] = { src = "sim", w = { STR = 1, AGI = 0.8445, ATTACK_POWER = 0.4545, CRIT = 16.14, HIT = 22.8, HASTE = 6.846, EXPERTISE = 0.7008, MH_DPS = 7.3 } },
+    ["Fury"] = { src = "sim", w = { STR = 1, AGI = 0.9106, ATTACK_POWER = 0.4545, CRIT = 17.15, HIT = 13.3, HASTE = 9.493, EXPERTISE = 0.9771, MH_DPS = 13.56, OH_DPS = 1.836 } },
+    ["Protection"] = { src = "sim", w = { STR = 0.1335, AGI = 0.8407, STA = 1, HIT = 0.8388, EXPERTISE = 1.389, DEFENSE = 1.721, DODGE = 13.85, PARRY = 14.21, BLOCK_VALUE = 0.2385, ARMOR = 0.0482, MH_DPS = 0.4274 } },
   },
 }

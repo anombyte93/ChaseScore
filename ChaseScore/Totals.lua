@@ -166,6 +166,8 @@ function HPI.ItemStatsFor(item, slot, reader, enchCounted, ctx)
     local e = HPI.ENCHANT_STATS and plainNum(item.ench) and HPI.ENCHANT_STATS[item.ench]
     for t, v in pairs(e or {}) do stats[t] = (stats[t] or 0) + v end
   end
+  local sim = HPI.SIM_ITEM and HPI.SIM_ITEM[tonumber(item.id) or tonumber(item.link:match("item:(%d+)")) or -1]
+  if sim then stats[sim] = 1 end
   if dps then
     if slot == 16 then stats.MH_DPS = dps
     elseif slot == 17 and item.cls == HPI.Rules.CLASS_WEAPON then stats.OH_DPS = dps
@@ -293,7 +295,7 @@ local function enchValue(eid, w)
   local st = HPI.ENCHANT_STATS and HPI.ENCHANT_STATS[eid]
   if type(st) ~= "table" then return nil end
   local v = 0
-  for k, wt in pairs(w) do if plainNum(st[k]) and plainNum(wt) then v = v + st[k] * wt end end
+  for k, n in pairs(st) do if plainNum(n) and plainNum(w[k]) then v = v + n * w[k] end end
   return v
 end
 
@@ -322,7 +324,7 @@ function HPI.EnchantBest(class, spec, insp)
       if w and key and mine then
         local bestId, bestV = nil, -1
         for _, e in ipairs((HPI.ENCHANT_OPTIONS or {})[key] or {}) do
-          if fits(key, e, it) then
+          if fits(key, e, it) and not (HPI.NotInGame and HPI.NotInGame("enchant", e)) then
             local v = enchValue(e, w)
             if v and v > bestV + 1e-9 then bestId, bestV = e, v end
           end

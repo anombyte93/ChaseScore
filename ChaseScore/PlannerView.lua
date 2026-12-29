@@ -155,9 +155,13 @@ local function paintTop()
   local SW = HPI.SpecWord or function(s) return s end
   f.title:SetText(hx(GOLD, "Gear planner: ") .. tostring(st.name or st.key) .. hx(GREY, "  (" .. SW(st.spec or "?") .. ")"))
   local specs = HPI.PlanSpecs(st.class)
+  local step = #specs > 3 and 66 or 88
   for i, c in ipairs(f.specChips) do
     local sp = specs[i]
     c.spec = sp
+    c:SetWidth(step - 4)
+    c:ClearAllPoints()
+    c:SetPoint("TOPLEFT", f, "TOPLEFT", 12 + (i - 1) * step, -30)
     if sp then
       c.label:SetText(SW(sp))
       c:Show()
@@ -228,7 +232,7 @@ local function build()
   f.close = close
 
   f.specChips = {}
-  for i = 1, 3 do
+  for i = 1, 4 do
     local c = chip(f, "", 84, function(self)
       if self.spec then HPI.PlanSpec(st, self.spec); paint() end
     end)
@@ -367,7 +371,7 @@ local function build()
 
     if self.soon then return end
     self.soon = true
-    HPI.After(1, function() self.soon = nil; if self:IsShown() then pcall(paint) end end)
+    HPI.After(1, function() self.soon = nil; if self:IsShown() then pcall(paint) end end, "PlannerView:paint")
   end)
   f:Hide()
   return f

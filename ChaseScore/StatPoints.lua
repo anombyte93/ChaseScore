@@ -17,6 +17,10 @@ HPI.EXPERTISE_RATING_PER_PCT = 10
 
 
 HPI.CARD_V = 8
+
+
+
+HPI.BEST_PICK_V = 2
 HPI.WEAPON_SKILL_STEPS = { WARRIOR = {
   Fury = { mh = { 5.59, 2.76, 1.47 }, oh = { 3.91, 1.90, 0.19 } },
   Arms = { mh = { 5.34, 2.97, 0.54 } },
@@ -42,7 +46,10 @@ local SHORT = { Protection = "Prot", ["Shadow Magic"] = "Shadow", ["Feral Combat
 function HPI.SpecFor(rec)
   if type(rec) ~= "table" then return nil, true end
   local v = rec.verdict
-  if type(v) == "table" and type(v.spec) == "string" and v.spec ~= "" then return v.spec, v.specGuessed == true end
+  if type(v) == "table" and type(v.spec) == "string" and v.spec ~= "" then
+    if rec.bear and v.spec == "Feral Combat" and rec.class == "DRUID" then return "Bear", v.specGuessed == true end
+    return v.spec, v.specGuessed == true
+  end
   local row = HPI.Rubric and HPI.Rubric.classes and rec.class and HPI.Rubric.classes[rec.class]
   local first = row and row.tree_order and row.tree_order[1]
   return first, true
@@ -70,13 +77,39 @@ end
 
 local function round(x) return math.floor(x + 0.5) end
 
+local NOTHING = {}
+
+
+function HPI.HitOver(t, w)
+  local cap = w and HPI.HIT_CAP and HPI.HIT_CAP[w]
+  local h = cap and type(t) == "table" and t.HIT
+  return type(h) == "number" and h > cap and (h - cap) * (1 - (HPI.HIT_PAST and HPI.HIT_PAST[w] or 0)) or 0
+end
+
+function HPI.SimToken(tok) return type(tok) == "string" and tok:byte(1) == 35 end
+
+
+function HPI.HandsLoss(m, o, w)
+  local L = w and HPI.HANDS_LOSS and HPI.HANDS_LOSS[w]
+  if not L then return 0 end
+  local K = HPI.SIM_ONEHAND or NOTHING
+  local a = type(m) == "table" and K[tonumber(m.id) or -1]
+  if a == 0 then return L.mh end
+  if a == 1 and type(o) == "table" and K[tonumber(o.id) or -1] == 0 then return L.oh end
+  return 0
+end
+
+function HPI.HandsValue(m, o, a, b, w) return (a or 0) + (b or 0) + HPI.HandsLoss(m, o, w) end
 
 function HPI.StatPointsRaw(t, w)
+
   local sum = 0
-  for k, wt in pairs(w or {}) do
-    local v = t and t[k]
-    if type(v) == "number" and v == v then sum = sum + v * wt end
+  w = w or NOTHING
+  for k, v in pairs(t or NOTHING) do
+    local wt = w[k]
+    if wt and type(v) == "number" and v == v then sum = sum + v * wt end
   end
+  if HPI.HIT_CAP and HPI.HIT_CAP[w] then sum = sum - HPI.HitOver(t, w) * (w.HIT or 0) end
   return sum
 end
 
@@ -168,7 +201,10 @@ local function bisItem(ref, id)
   local ex = HPI.EQUIP_EXPERTISE and HPI.EQUIP_EXPERTISE[id]
   if type(ex) == "number" and not t.EXPERTISE then t.EXPERTISE = ex * HPI.EXPERTISE_RATING_PER_PCT end
 
-  for tok, v in pairs(HPI.KIT_USE and HPI.KIT_USE[id] or {}) do t[tok] = (t[tok] or 0) + v end
+
+  local sim = HPI.SIM_ITEM and HPI.SIM_ITEM[id]
+  if sim then t[sim] = 1
+  else for tok, v in pairs(HPI.KIT_USE and HPI.KIT_USE[id] or {}) do t[tok] = (t[tok] or 0) + v end end
 
   if t.SPELL_POWER and not t.HEALING then t.HEALING = t.SPELL_POWER end
   return t
@@ -218,12 +254,37 @@ end
 local kitCache = {}
 function HPI.BisKit(class, spec)
   local w = HPI.WeightsFor(class, spec)
+  local ck = tostring(class) .. ":" .. tostring(spec) .. ":" .. tostring(HPI.WEIGHTS_VERSION)
+  if w and kitCache[ck] then return kitCache[ck] end
+
+  local sim = w and HPI.SIM_SPECS and HPI.SIM_SPECS[tostring(class) .. ":" .. tostring(spec)]
+  if sim and sim.kit and not (HPI.WeightsMineFor and HPI.WeightsMineFor(class, spec)) then
+    kitCache[ck] = HPI.SimKit(sim.kit)
+    return kitCache[ck]
+  end
   local list = listOf(class, spec)
   if not (w and type(list) == "table" and type(list.slots) == "table") then return nil end
-  local ck = tostring(class) .. ":" .. tostring(spec) .. ":" .. tostring(HPI.WEIGHTS_VERSION)
-  if kitCache[ck] then return kitCache[ck] end
   local kit = HPI.KitFrom(class, list, w)
   kitCache[ck] = kit
+  return kit
+end
+
+
+function HPI.SimKit(rows)
+  local kit = {}
+  for slot, r in pairs(rows) do
+    local t = {}
+    for tok, n in pairs(r.st or {}) do t[tok] = n end
+    local sim = HPI.SIM_ITEM[r.id]
+    if sim then t[sim] = 1 end
+    local k = { id = r.id, totals = t }
+    local e = r.e and HPI.ENCHANT_STATS and HPI.ENCHANT_STATS[r.e]
+    if e then
+      for tok, n in pairs(e) do t[tok] = (t[tok] or 0) + n end
+      k.ench = { ids = { r.e }, st = e }
+    end
+    kit[slot] = k
+  end
   return kit
 end
 
@@ -304,9 +365,34 @@ function HPI.KitFrom(class, list, w, noRaid)
   end
   return kit
 end
+
+
+function HPI.SetPoints(items, w, stats)
+  local out = {}
+  local ok, sets = pcall(HPI.SetsWorn or function() return {} end, items)
+  for _, set in ipairs(ok and type(sets) == "table" and sets or {}) do
+    local st = {}
+    for tok, v in pairs(type(set.st) == "table" and set.st or {}) do st[tok] = v end
+    if HPI.SIM_SET and HPI.SIM_SET[set.id] then
+      for _, b in ipairs(set.active or {}) do st["#S" .. set.id .. "_" .. tostring(b.k)] = 1 end
+    end
+    if stats then for tok, v in pairs(st) do if type(v) == "number" then stats[tok] = (stats[tok] or 0) + v end end end
+    local v = HPI.StatPointsRaw(st, w)
+    if v ~= 0 then out[set.id] = v end
+  end
+  return out
+end
 function HPI.KitRaw(kit, w)
   local sum = 0
-  for slot, k in pairs(kit or {}) do sum = sum + value(k.totals, w, slot) end
+
+  local hit, items = 0, {}
+  for slot, k in pairs(kit or {}) do
+    sum = sum + value(k.totals, w, slot)
+    hit, items[slot] = hit + (k.totals and k.totals.HIT or 0), k
+  end
+  sum = sum - HPI.HitOver({ HIT = hit }, w) * (w and w.HIT or 0)
+  for _, v in pairs(HPI.SetPoints(items, w)) do sum = sum + v end
+  sum = sum + HPI.HandsLoss(items[16], items[17], w)
   return sum > 0 and sum or nil
 end
 
@@ -397,9 +483,12 @@ function HPI.ScoreExtras(items, class, spec, w, reader, enchCounted)
     if setId then e.sets[setId] = (e.sets[setId] or 0) + n end
   end
 
+  for id, v in pairs(HPI.SetPoints(items, w)) do addSet(id, v) end
+  out.hands = HPI.HandsLoss(items[16], items[17], w)
+  local K = HPI.SIM_ONEHAND or NOTHING
+  if out.hands ~= 0 then addSlot(K[tonumber(items[16].id) or -1] == 0 and 16 or 17, out.hands) end
   local okS, sets = pcall(HPI.SetsWorn or function() return {} end, items)
   for _, set in ipairs(okS and type(sets) == "table" and sets or {}) do
-    addSet(set.id, HPI.StatPointsRaw(type(set.st) == "table" and set.st or {}, w))
     for _, b in ipairs(set.active or {}) do
       local ws = type(b.st) == "table" and b.st.WEAPON_SKILL
       local kind = type(b.t) == "string" and b.t:match("Increased ([%a%- ]-) %+%d+")
@@ -440,8 +529,35 @@ function HPI.ScoreExtras(items, class, spec, w, reader, enchCounted)
   return out
 end
 
+
+
+
+HPI.BEAR_DEFENSE = 15
+local function bearOrCat(rec, reader, enchCounted)
+  rec.bear = nil
+  local insp = rec.inspect
+  if rec.class ~= "DRUID" or type(insp) ~= "table" or HPI.SpecFor(rec) ~= "Feral Combat" or (tonumber(rec.level) or 60) < 60 or
+    not HPI.WeightsFor("DRUID", "Bear") then return end
+  local function scoreAs(spec)
+    local best = insp
+    if HPI.BestInspect then
+      local ok, b = pcall(HPI.BestInspect, rec, rec.key, { reader = reader, enchCounted = enchCounted, class = "DRUID", spec = spec })
+      if ok and type(b) == "table" then best = b end
+    end
+    local tot = HPI.GearTotals(best, reader, enchCounted, { class = "DRUID", spec = spec })
+    local w, bis = HPI.WeightsFor("DRUID", spec), HPI.BisRaw("DRUID", spec)
+    if tot.partial or not (w and bis) then return nil, tot end
+    return (HPI.StatPointsRaw(tot.t, w) + HPI.ScoreExtras(best.items, "DRUID", spec, w, reader, enchCounted).total) / bis, tot
+  end
+  local b, tot = scoreAs("Bear")
+  if not b or (tot.t.DEFENSE or 0) < HPI.BEAR_DEFENSE then return end
+  local c = scoreAs("Feral Combat")
+  if c and b > c then rec.bear = true end
+end
+
 function HPI.BuildCard(rec, reader, enchCounted)
   reader = onceReader(reader)
+  if type(rec) == "table" and rec.class == "DRUID" then pcall(bearOrCat, rec, reader, enchCounted) end
   local insp = rec and rec.inspect
   local class = rec and rec.class
   local spec, guessed = HPI.SpecFor(rec)
@@ -480,9 +596,17 @@ function HPI.BuildCard(rec, reader, enchCounted)
     raw, bis = round(sum), b and round(b) or nil
     points, scoreRaw = HPI.ScoreOf(class, spec, sum)
   end
+  local ss
+  if type(insp) == "table" and type(insp.items) == "table" and w then
+    ss = {}
+    HPI.SetPoints(insp.items, w, ss)
+    if not next(ss) then ss = nil end
+  end
   return { v = HPI.CARD_V, wv = HPI.WEIGHTS_VERSION, ev = HPI.ENCHANT_DATA_VERSION, ec = enchCounted == true,
+    bp = HPI.BEST_PICK_V,
     t = type(insp) == "table" and insp.t or nil, class = class, spec = spec, guessed = guessed, words = words, lv = rec and rec.level or nil,
-    points = points, scoreRaw = scoreRaw, raw = raw, bis = bis, partial = tot.partial, ilvl = ilvl, ilvlPartial = ilvlPartial, x = x, y = y,
+    specBy = type(rec) == "table" and type(rec.verdict) == "table" and rec.verdict.specBy == true or nil,
+    ss = ss, points = points, scoreRaw = scoreRaw, raw = raw, bis = bis, partial = tot.partial, ilvl = ilvl, ilvlPartial = ilvlPartial, x = x, y = y,
     eb = eb, ed = ed, totals = tot.t, need = tot.need, onUse = tot.onUse,
     extra = next(tot.extra or {}) ~= nil and tot.extra or nil,
     sx = HPI.CardStatExtras and HPI.CardStatExtras(insp, enchCounted) or nil,

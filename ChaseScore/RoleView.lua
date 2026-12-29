@@ -53,7 +53,7 @@ HPI.ROLEVIEW_TITLE = {
   heal = "Healers, ranked by " .. HPI.BRAND .. " with their spec's weights",
 }
 HPI.ROLEVIEW_HOW = {
-  tank = "Tank weights: Prot Warrior wowsims Forever; Prot Paladin and Feral bear the published Forever scales.",
+  tank = "Tank weights: wowsims Forever, by our own rule: enough threat first, then the most health and avoidance.",
   dps = HPI.BRAND .. " 1,000 = the best gear for their spec: at 60 raid gear, under 60 the best for their level.",
   heal = nil,
 }

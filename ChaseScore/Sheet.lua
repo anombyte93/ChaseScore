@@ -397,6 +397,7 @@ end
 
 local function rankWords(class, spec, guid, value, key, level)
   if not (HPI.RankIn and HPI.RecIdx and plainNum(value) and class and spec) then return nil end
+  if not HPI.RankReady() then return nil end
 
   local ok, r, n = pcall(HPI.RankInLevel, HPI.RecIdx, class, spec, guid or key, value, key, level)
   if not ok or not plainNum(r) or not plainNum(n) then return nil end
@@ -1368,8 +1369,10 @@ local function paintBadge(st)
     f.rankMove:SetText(b.move and hex(b.move, b.up and GREEN or RED) or "")
     f.rankIlvl:SetText(b.ilvl or "")
   else
-    f.rankMain:SetText(hex("Not ranked yet", GREY))
-    local why = "Needs a full look at the gear"
+    local counting = not HPI.RankReady() and not st.nums.guessed and plainNum(st.nums.points)
+    f.rankMain:SetText(hex(counting and "Counting players..." or "Not ranked yet", GREY))
+    local why = counting and "Your place shows when everyone is counted" or "Needs a full look at the gear"
+    if counting and not st.own then why = "Their place shows when everyone is counted" end
     if st.reading then
       why = HPI.SheetReadFailed(st.key) and "Some items have not loaded yet" or "Reading their gear"
     elseif st.nums.guessed then why = "Spec not known yet" end

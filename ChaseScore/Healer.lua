@@ -194,7 +194,7 @@ function HPI.HealerScore(card, class, spec)
   end
   local w = HPI.WeightsFor and HPI.WeightsFor(class, spec)
   if not w or not HPI.ScoreOf then return nil, about end
-  local score, raw = HPI.ScoreOf(class, spec, HPI.StatPointsRaw(card.totals, w))
+  local score, raw = HPI.ScoreOf(class, spec, HPI.StatPointsRaw(card.totals, w) + HPI.StatPointsRaw(card.ss, w))
   return score, about, raw
 end
 

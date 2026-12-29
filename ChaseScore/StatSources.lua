@@ -221,7 +221,7 @@ local PAIRS = { { 11, 12 }, { 13, 14 } }
 local codeCache, codeN = {}, 0
 
 
-local function itemsOfCode(code, cachedOnly)
+local function itemsOfCode(code, cachedOnly, kept)
   if type(code) ~= "string" then return nil end
   local c = codeCache[code]
   if c then return c end
@@ -236,7 +236,11 @@ local function itemsOfCode(code, cachedOnly)
       out[slot] = { id = p.id, ench = p.ench, link = str }
       whole = false
     else
-      local ok, it = pcall(HPI.ReadItem, str, slot)
+
+
+      local ok, it
+      if kept then ok, it = pcall(HPI.ReadItemKept, str, slot, kept, cachedOnly)
+      else ok, it = pcall(HPI.ReadItem, str, slot) end
       if ok and type(it) == "table" then
         out[slot] = it
         if it.q == nil then whole = false end
@@ -252,11 +256,44 @@ local function itemsOfCode(code, cachedOnly)
 end
 
 
-local function history(key)
+
+
+
+local histCache, histGen, histBuilds = {}, {}, 0
+
+
+local HIST_CACHE_MAX = 256
+local histOrder = {}
+local function histTouch(key)
+  for i, k in ipairs(histOrder) do if k == key then table.remove(histOrder, i); break end end
+  histOrder[#histOrder + 1] = key
+  while #histOrder > HIST_CACHE_MAX do histCache[table.remove(histOrder, 1)] = nil end
+end
+local function history(key, L)
   local out = {}
   local db = HPI.db
   if type(key) ~= "string" or type(db) ~= "table" then return out end
-  local L = HPI.SnapList and HPI.SnapList(db, key)
+  L = L or (HPI.SnapList and HPI.SnapList(db, key))
+  local marks = type(L) == "table" and L.marks
+  local curT = type(L) == "table" and L.cur and L.cur.t
+  local ol = type(db.outfits) == "table" and db.outfits[key]
+  local nOl = type(ol) == "table" and #ol or 0
+
+  local parts = { tostring(curT) }
+  if type(marks) == "table" then
+    for i, m in ipairs(marks) do parts[#parts + 1] = type(m) == "table" and tostring(m.t) or "?" end
+  else
+    parts[#parts + 1] = "0"
+  end
+  local sets = type(L) == "table" and type(L.sets) == "table" and L.sets or {}
+  local setSpecs = {}
+  for sp in pairs(sets) do setSpecs[#setSpecs + 1] = sp end
+  table.sort(setSpecs)
+  for _, sp in ipairs(setSpecs) do parts[#parts + 1] = sp .. tostring(type(sets[sp]) == "table" and sets[sp].t) end
+  for i, o in ipairs(type(ol) == "table" and ol or {}) do parts[#parts + 1] = type(o) == "table" and tostring(o.last) or "?" end
+  local stamp = table.concat(parts, "|")
+  local c = histCache[key]
+  if c and c.stamp == stamp and c.gen == (histGen[key] or 0) then return c.out end
   local seen = {}
   local function put(code, t)
     if type(code) == "string" and not seen[code] then seen[code] = true; out[#out + 1] = { code = code, t = n0(t) } end
@@ -265,13 +302,41 @@ local function history(key)
     if type(L.cur) == "table" then put(L.cur.gear, L.cur.t) end
     for i = #(L.marks or {}), 1, -1 do local m = L.marks[i]; if type(m) == "table" then put(m.gear, m.t) end end
   end
-  local ol = type(db.outfits) == "table" and db.outfits[key]
   for _, o in ipairs(type(ol) == "table" and ol or {}) do if type(o) == "table" then put(o.gear, o.last) end end
+  for _, sp in ipairs(setSpecs) do if type(sets[sp]) == "table" then put(sets[sp].gear, sets[sp].t) end end
   table.sort(out, function(a, b) return a.t > b.t end)
+  histBuilds = histBuilds + 1
+  histCache[key] = { stamp = stamp, gen = histGen[key] or 0, out = out }
+  histTouch(key)
   return out
 end
 
-local bestCache = setmetatable({}, { __mode = "k" })
+function HPI.HistoryLooks(key)
+  local out = {}
+  for _, h in ipairs(history(key) or {}) do out[#out + 1] = h.code end
+  return out
+end
+function HPI.HistoryForget(key)
+  if key ~= nil then
+    histCache[key], histGen[key] = nil, (histGen[key] or 0) + 1
+    for i, k in ipairs(histOrder) do if k == key then table.remove(histOrder, i); break end end
+  else histCache, histGen, histOrder = {}, {}, {} end
+end
+
+function HPI.HistoryBuilds() return histBuilds end
+
+function HPI.HistCacheSize() return #histOrder end
+
+
+
+
+
+
+local BEST_CACHE_MAX = 64
+local bestCache = {}
+local bestOrder = {}
+local bestBuilds = 0
+
 
 
 
@@ -283,7 +348,15 @@ function HPI.BestInspect(rec, key, opts)
   if type(insp) ~= "table" or type(insp.items) ~= "table" then return insp end
   opts = opts or {}
   key = key or rec.key
-  local reader = opts.reader or HPI.ReadCachedStats or HPI.ReadRawStats
+
+
+
+
+  local kept = opts.kept or (HPI.KeptFor and HPI.KeptFor(rec)) or nil
+  local fallback = opts.reader or HPI.ReadCachedStats or HPI.ReadRawStats
+  local reader = kept and HPI.KeptReader and HPI.KeptReader(kept, fallback) or fallback
+  local cachedOnly = opts.cachedOnly
+  if cachedOnly == nil then cachedOnly = fallback == HPI.ReadCachedStats end
   local ec = opts.enchCounted
   if ec == nil and HPI.EnchantCounted then ec = HPI.EnchantCounted() end
   local wantBest = setting("bestGear") ~= false
@@ -291,8 +364,9 @@ function HPI.BestInspect(rec, key, opts)
   local stamp = tostring(insp.t) .. ":" .. tostring(key) .. ":" .. tostring(wantBest) .. ":" ..
     tostring(type(L) == "table" and #(L.marks or {}) or 0) .. ":" .. tostring(type(L) == "table" and L.cur and L.cur.t) ..
     ":" .. tostring(opts.spec) .. ":" .. tostring(HPI.WEIGHTS_VERSION)
-  local c = bestCache[rec]
-  if c and c.stamp == stamp and c.items == insp.items then return c.out end
+  local ck = tostring(key) .. "\1" .. stamp
+  local c = bestCache[ck]
+  if c and c.items == insp.items then return c.out end
   local w = opts.spec and HPI.WeightsFor and HPI.WeightsFor(opts.class or rec.class, opts.spec) or nil
   local function value(it, slot)
     local ok, st = pcall(HPI.ItemStatsFor, it, slot, reader, ec)
@@ -310,8 +384,8 @@ function HPI.BestInspect(rec, key, opts)
   table.sort(util, function(a, b) return a.slot < b.slot end)
   local looks = {}
   if wantBest then
-    for _, h in ipairs(history(key)) do
-      local items = itemsOfCode(h.code, reader == HPI.ReadCachedStats)
+    for _, h in ipairs(history(key, L)) do
+      local items = itemsOfCode(h.code, reader == HPI.ReadCachedStats or cachedOnly, kept)
       if items then looks[#looks + 1] = { items = items, t = h.t } end
     end
   end
@@ -347,7 +421,9 @@ function HPI.BestInspect(rec, key, opts)
         if not v then return end
         local id = tonumber(x.id) or 0
         for _, e in ipairs(pool) do
-          if e.id == id then
+
+
+          if e.id == id and not (isCur and e.cur) then
             if v > e.v + 1e-9 then e.it, e.v, e.t, e.cur = x, v, t, isCur end
             return
           end
@@ -372,7 +448,7 @@ function HPI.BestInspect(rec, key, opts)
     if okCur and (mh or oh) then
       local v1, v2 = mh and value(mh, 16), oh and value(oh, 17)
       bm, bo = mh, oh
-      if (mh and v1 == nil) or (oh and v2 == nil) then bv = nil else bv = n0(v1) + n0(v2) end
+      if (mh and v1 == nil) or (oh and v2 == nil) then bv = nil else bv = HPI.HandsValue(mh, oh, v1, v2, w) end
     end
     if not ((bm or bo) and bv == nil) then
       for _, lk in ipairs(looks) do
@@ -380,7 +456,7 @@ function HPI.BestInspect(rec, key, opts)
         if (m or o) and (m == nil or usable(m)) and (o == nil or usable(o)) then
           local v1, v2 = m and value(m, 16), o and value(o, 17)
           if not ((m and v1 == nil) or (o and v2 == nil)) then
-            local v = n0(v1) + n0(v2)
+            local v = HPI.HandsValue(m, o, v1, v2, w)
             if not bv or v > bv + 1e-9 then bm, bo, bv, bt = m, o, v, lk.t end
           end
         end
@@ -395,20 +471,41 @@ function HPI.BestInspect(rec, key, opts)
   for _, slot in ipairs(HPI.Rules.READ_SLOTS) do
     if items[slot] then np[slot] = true
     elseif type(cur[slot]) == "table" and HPI.IsUtility(cur[slot]) then ne[slot] = true
+
+
+
+
+
+
+
+
+    elseif type(cur[slot]) == "table" then ne[slot] = true
     elseif present[slot] and cur[slot] == nil then np[slot] = true
     elseif empty[slot] then ne[slot] = true end
   end
   for slot in pairs(from) do if items[slot] then bestN = bestN + 1 end end
   out.items, out.present, out.empty, out.util, out.from, out.bestN = items, np, ne, util, from, bestN > 0 and bestN or nil
-  bestCache[rec] = { stamp = stamp, items = insp.items, out = out }
+
+
+  if bestCache[ck] == nil then
+    bestOrder[#bestOrder + 1] = ck
+    while #bestOrder > BEST_CACHE_MAX do bestCache[table.remove(bestOrder, 1)] = nil end
+  end
+  bestCache[ck] = { items = insp.items, out = out }
+  bestBuilds = bestBuilds + 1
   return out
 end
 
+function HPI.BestBuilds() return bestBuilds end
 
-function HPI.ScoredGearCode(rec, key)
+function HPI.BestCacheSize() return #bestOrder end
+
+
+
+function HPI.ScoredGearCode(rec, key, kept)
   if type(rec) ~= "table" or type(rec.inspect) ~= "table" then return nil end
   local spec = HPI.SpecFor and HPI.SpecFor(rec) or nil
-  local best = HPI.BestInspect(rec, key, { class = rec.class, spec = spec })
+  local best = HPI.BestInspect(rec, key, { class = rec.class, spec = spec, kept = kept, cachedOnly = true })
   return best and HPI.GearCode and HPI.GearCode(best) or nil
 end
 function HPI.OwnScoredGearCode()
@@ -458,9 +555,10 @@ end
 
 
 
-function HPI.RevalueCards(db)
+function HPI.RevalueCards(db, y)
   local out = {}
   for key, p in pairs(type(db) == "table" and type(db.players) == "table" and db.players or {}) do
+    if y then y() end
     local c = type(p) == "table" and p.pts
     if type(c) == "table" and c.v == HPI.CARD_V and not c.partial then
       local h = { card = c, key = key, guid = p.guid, level = p.level,
@@ -577,6 +675,10 @@ function HPI.StatSourceModel(items, tok, opts)
             row.onUse, row.onuse = u, pick(u.stats, tok, class, w)
           end
         end
+        if tok == "points" and w then
+          local sim = HPI.SIM_ITEM and HPI.SIM_ITEM[tonumber(it.id) or -1]
+          if sim and w[sim] then row.onuse, row.simmed = n0(row.onuse) + w[sim], true end
+        end
         if tok == "EXPERTISE" then row.equip = n0((HPI.EQUIP_EXPERTISE or {})[tonumber(it.id) or -1]) end
         if tok == "WEAPON_SKILL" then
           for _, k in ipairs(skillsOf(it.id) or {}) do
@@ -629,6 +731,7 @@ function HPI.StatSourceModel(items, tok, opts)
     local okE, ex = pcall(HPI.ScoreExtras, items, class, opts.spec, w, reader, ec)
     if okE and type(ex) == "table" then
       for slot, v in pairs(ex.slots) do if rowBy[slot] then rowBy[slot].equip = rowBy[slot].equip + v * scale end end
+      if (ex.hands or 0) ~= 0 then res.hands = ex.hands * scale end
       for _, e in ipairs(res.sets) do
         local v = (ex.sets[e.id] or 0) * scale
         if v ~= 0 and #e.slots > 0 then
@@ -648,6 +751,14 @@ function HPI.StatSourceModel(items, tok, opts)
     end
     r.total = r.base + r.suffix + r.ench + r.set + r.equip + n0(r.onuse)
     res.total = res.total + r.total
+  end
+  if tok == "points" and w and scale and HPI.HIT_CAP and HPI.HIT_CAP[w] then
+    local okT, tot = pcall(HPI.GearTotals, { items = items }, reader, ec, { class = class, spec = opts.spec })
+    if okT and type(tot) == "table" then
+      res.overHit = HPI.HitOver(tot.t, w)
+      res.over = res.overHit * (w.HIT or 0) * scale
+      res.total = res.total - res.over
+    end
   end
   return res
 end

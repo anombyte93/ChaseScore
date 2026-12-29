@@ -119,7 +119,7 @@ local function enchValue(eid, w)
   local st = HPI.ENCHANT_STATS and HPI.ENCHANT_STATS[eid]
   if type(st) ~= "table" then return nil end
   local v = 0
-  for k, wt in pairs(w or {}) do if num(st[k]) and num(wt) then v = v + st[k] * wt end end
+  for k, n in pairs(st) do if num(n) and w and num(w[k]) then v = v + n * w[k] end end
   return v
 end
 local function fitsWeapon(key, eid, it)
@@ -137,7 +137,7 @@ function HPI.WhyBestEnchant(slot, it, w)
   if not key or type(w) ~= "table" then return nil end
   local bestId, bestV
   for _, e in ipairs((HPI.ENCHANT_OPTIONS or {})[key] or {}) do
-    if fitsWeapon(key, e, it) then
+    if fitsWeapon(key, e, it) and not (HPI.NotInGame and HPI.NotInGame("enchant", e)) then
       local v = enchValue(e, w)
       if v and v > 0 and (not bestV or v > bestV + 1e-9) then bestId, bestV = e, v end
     end
@@ -201,6 +201,9 @@ local function enchCell(slot, it, detail, w)
     return { missing = true, text = bn and ("missing: " .. bn) or "missing" }
   end
   local worn = HPI.WhyEnchantName(slot, it, d.id) or "enchanted"
+  if d.best == false and HPI.NotInGame and HPI.NotInGame("enchant", d.better) then
+    return { has = true, best = true, text = worn }
+  end
   if d.best == false and num(d.better) then
     local bn = HPI.WhyEnchantName(slot, it, d.better)
     return { has = true, best = false, text = worn, better = bn }
@@ -266,6 +269,7 @@ function HPI.WhySlots(rec, card, opts)
       end
       rows[slot] = r
       against[slot] = kit and kit[slot] or nil
+      if against[slot] and HPI.NotInGame and HPI.NotInGame("item", against[slot].id) then against[slot] = nil end
     end
   end
 
@@ -274,6 +278,9 @@ function HPI.WhySlots(rec, card, opts)
     local ka, kb = kit and kit[a], kit and kit[b]
     local ia, ib = rows[a] and rows[a].item and rows[a].item.id, rows[b] and rows[b].item and rows[b].item.id
     if (ka and ib == ka.id) or (kb and ia == kb.id) then against[a], against[b] = kb, ka end
+    for _, s2 in ipairs(pr) do
+      if against[s2] and HPI.NotInGame and HPI.NotInGame("item", against[s2].id) then against[s2] = nil end
+    end
   end
 
   local mh, oh = rows[16], rows[17]
@@ -439,8 +446,6 @@ local function itemNameOf(id)
 end
 
 
-
-
 function HPI.WhyEntries(st)
   local E = {}
   local function head(text, right) E[#E + 1] = { kind = "head", text = text, right = right } end
@@ -489,17 +494,37 @@ function HPI.WhyEntries(st)
     end
     local rawScore = type(card) == "table" and HPI.ShowCardRaw(card, st.nums and st.nums.lv) or (st.nums and st.nums.points)
     if num(rawScore) and rawScore > 1000 then line("raw CS " .. HPI.Thousands(rawScore), GREY) end
-    line(HPI.BRAND .. " " .. HPI.Thousands(pts) .. (HPI.WeightsCardMark and HPI.WeightsCardMark(card) or "") ..
-      "  (" .. word .. " band, " .. range .. ")",
+    local sim = HPI.SimOf and HPI.SimOf(card)
+    if sim then pts = math.floor(card.simScore + 0.5) end
+    line(HPI.BRAND .. " " .. HPI.Thousands(pts) .. (sim and " by sim" or "") ..
+      (sim and "" or (HPI.WeightsCardMark and HPI.WeightsCardMark(card) or "")) ..
+      (HPI.SimMark and HPI.SimMark(card) or "") .. "  (" .. word .. " band, " .. range .. ")",
       HPI.RatScoreHex and HPI.RatScoreHex(pts) or WHITE, right, GREY)
+    if sim then for _, l in ipairs(HPI.WhySimGlance(card, sim)) do line(l[1], l[2]) end end
   else
     line(hl[3] and hl[3].text or (HPI.BRAND .. " not known yet"), GREY, specLabel, GREY)
   end
-  if type(card) == "table" and num(card.raw) and num(card.bis) then
+  if type(card) == "table" and num(card.raw) and num(card.bis) and not (HPI.SimOf and HPI.SimOf(card)) then
     line("Stat points " .. HPI.Thousands(card.raw) .. " of " .. HPI.Thousands(card.bis / HPI.LevelScale(card.class, card.spec, st.nums and st.nums.lv or card.lv)) .. " for the best gear" .. HPI.LevelWords(st.nums and st.nums.lv or card.lv),
       WHITE, str(card.words) and ("Weights: " .. card.words) or nil, GREY)
   elseif type(card) == "table" and card.partial then
     line("Stat points: still reading their gear", GREY)
+  end
+  do
+    local spec = type(card) == "table" and card.spec
+    local w = spec and HPI.WeightsFor and HPI.WeightsFor(st.class, spec)
+    if w and HPI.HANDS_LOSS and HPI.HANDS_LOSS[w] and type(rec) == "table" and type(rec.inspect) == "table" then
+      local ok, g = pcall(HPI.BestInspect, rec, rec.key or st.key, { class = st.class, spec = spec })
+      local it = ok and type(g) == "table" and g.items or {}
+      local loss, bis = HPI.HandsLoss(it[16], it[17], w), HPI.BisRawFor(st.class, spec, level)
+      if loss < 0 and num(bis) then line("No Mutilate without two daggers: " .. round(loss / bis * 1000) .. " points", GREY) end
+    end
+  end
+  if HPI.LogsLine then
+    local lk = st.own and HPI.OwnKey and HPI.OwnKey() or st.key
+    if not lk and type(rec) == "table" and str(rec.name) and str(rec.sur) then lk = rec.name .. "-" .. rec.sur end
+    local lt, ls = HPI.LogsLine(lk, level)
+    if lt then line(lt, ls == "parse" and WHITE or GREY) end
   end
 
   local now = HPI.Now and HPI.Now() or 0
@@ -515,6 +540,13 @@ function HPI.WhyEntries(st)
   else
     head("Why this score")
     line("No 0 to 100 score yet: " .. tostring(why or "not enough data"), GREY)
+  end
+
+  if HPI.SimOf and HPI.SimOf(card) and (not HPI.FeatureOn or HPI.FeatureOn("simWhy")) then
+    HPI.WhySimGear(E, rec, card, head, line)
+    head("How the score works")
+    for _, l in ipairs(HPI.WhySimHow()) do line(l, "c8c8c8") end
+    return E
   end
 
   local res = HPI.WhySlots(rec or { class = st.class }, card, { reader = HPI.ReadRawStats,
@@ -561,7 +593,7 @@ function HPI.WhyText(entries)
   for _, e in ipairs(entries or {}) do
     if e.kind == "head" then out[#out + 1] = "== " .. e.text .. (e.right and ("  " .. e.right) or "")
     elseif e.kind == "line" then out[#out + 1] = e.text .. (e.right and ("   " .. e.right) or "")
-    elseif e.kind == "cols" then out[#out + 1] = "Slot | Item | iLvl | Enchant | Points | Verdict"
+    elseif e.kind == "cols" then out[#out + 1] = e.labels and table.concat(e.labels, " | ") or "Slot | Item | iLvl | Enchant | Points | Verdict"
     elseif e.kind == "note" then out[#out + 1] = "      " .. e.text
     else out[#out + 1] = table.concat(e.cells or {}, " | ") end
   end
@@ -692,7 +724,7 @@ local function setText(w, e)
   elseif e.kind == "line" then texts = { hx(e.hex or WHITE, e.text), e.right and hx(e.rhex or GREY, e.right) or "" }
   elseif e.kind == "note" then texts = { hx(e.hex or GREY, e.text) }
   elseif e.kind == "cols" then texts = {}
-    for i, c in ipairs(WV.COLS) do texts[i] = hx(GOLD, c) end
+    for i, c in ipairs(e.labels or WV.COLS) do texts[i] = hx(GOLD, c) end
   else texts = e.cells or {} end
   for i, c in ipairs(w.cells) do
     local t = texts[i] or ""

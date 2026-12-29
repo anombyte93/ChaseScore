@@ -26,7 +26,7 @@ HPI.ROLE_ORDER = { "tank", "dps", "heal" }
 HPI.ROLE_LABEL = { tank = "Tank", dps = "DPS", heal = "Healer" }
 HPI.ROLE_PLURAL = { tank = "tanks", dps = "damage dealers", heal = "healers" }
 
-HPI.ROLE_TANK_SPECS = { WARRIOR = { Protection = true }, PALADIN = { Protection = true }, DRUID = { ["Feral Combat"] = true } }
+HPI.ROLE_TANK_SPECS = { WARRIOR = { Protection = true }, PALADIN = { Protection = true }, DRUID = { ["Feral Combat"] = true, Bear = true } }
 HPI.ROLE_EITHER = { DRUID = { ["Feral Combat"] = true } }
 HPI.ROLE_BANDS = {
   { key = "all", label = "All levels" },
@@ -42,6 +42,10 @@ HPI.ROLE_BEAR_WORDS = "published Forever scales (Feral tank)"
 
 HPI.ROLE_BEAR_WEIGHTS = { STR = 0.3, AGI = 0.48, STA = 1, INT = 0.1, SPI = 0.05, ATTACK_POWER = 0.1, HEALING = 0.025, MP5 = 0.3, CRIT = 3.4, HIT = 3.001, HASTE = 2.489, DEFENSE = 0.9, DODGE = 3.587, ARMOR = 0.1, NATURE_DAMAGE = 0.025, MH_DPS = 5, OH_DPS = 5 }
 
+
+if HPI.WEIGHTS and HPI.WEIGHTS.DRUID and HPI.WEIGHTS.DRUID.Bear then
+  HPI.ROLE_BEAR_WEIGHTS, HPI.ROLE_BEAR_WORDS = HPI.WEIGHTS.DRUID.Bear.w, HPI.WEIGHT_SOURCE_WORDS and HPI.WEIGHT_SOURCE_WORDS.sim
+end
 
 local function specsOf(class)
   local c = HPI.Rubric and HPI.Rubric.classes and class and HPI.Rubric.classes[class]
@@ -84,6 +88,7 @@ end
 
 local bearKit, bearBis
 function HPI.RoleBearKit()
+  if HPI.SIM_SPECS and HPI.SIM_SPECS["DRUID:Bear"] then return HPI.BisKit("DRUID", "Bear") or {} end
   if not bearKit then
     local L = HPI.BiS and HPI.BiS.lists and HPI.BiS.lists["druid/tank"]
     bearKit = L and L[60] and HPI.KitFrom and HPI.KitFrom("DRUID", L[60], HPI.ROLE_BEAR_WEIGHTS) or {}
@@ -96,9 +101,12 @@ function HPI.RoleBearBisRaw()
 end
 
 
-local function scoreWith(totals, w, bis)
+local function scoreWith(totals, w, bis, ss, sx)
   if type(totals) ~= "table" or type(w) ~= "table" or not num(bis) or bis <= 0 or not HPI.StatPointsRaw then return nil end
-  local raw = HPI.StatPointsRaw(totals, w)
+  local raw = HPI.StatPointsRaw(totals, w) + HPI.StatPointsRaw(ss, w)
+
+  local ex = type(sx) == "table" and not totals.EXPERTISE and num(sx.EXPERTISE) and sx.EXPERTISE or 0
+  raw = raw + ex * (HPI.EXPERTISE_RATING_PER_PCT or 0) * (w.EXPERTISE or 0)
   return num(raw) and round(raw / bis * 1000) or nil
 end
 
@@ -130,7 +138,7 @@ function HPI.RoleTankScore(class, card)
   if not totals then return nil end
   if class == "DRUID" then
     local v = cached(card, "bear", HPI.ROLE_BEAR_WEIGHTS, function()
-      return scoreWith(totals, HPI.ROLE_BEAR_WEIGHTS, HPI.RoleBearBisRaw())
+      return scoreWith(totals, HPI.ROLE_BEAR_WEIGHTS, HPI.RoleBearBisRaw(), card.ss, card.sx)
     end)
     return v, "Feral Combat", about
   end
@@ -138,7 +146,7 @@ function HPI.RoleTankScore(class, card)
   local spec = t and next(t)
   if not spec then return nil end
   local w = HPI.WeightsFor and HPI.WeightsFor(class, spec)
-  local v = cached(card, "tank", w, function() return scoreWith(totals, w, HPI.BisRaw and HPI.BisRaw(class, spec)) end)
+  local v = cached(card, "tank", w, function() return scoreWith(totals, w, HPI.BisRaw and HPI.BisRaw(class, spec), card.ss, card.sx) end)
   return v, spec, about
 end
 
@@ -151,7 +159,7 @@ function HPI.RoleDpsScore(class, card)
     if HPI.RolesOfSpec(class, spec).dps then
       local w = HPI.WeightsFor and HPI.WeightsFor(class, spec)
       local v = cached(card, "dps:" .. spec, w, function()
-        return scoreWith(totals, w, HPI.BisRaw and HPI.BisRaw(class, spec))
+        return scoreWith(totals, w, HPI.BisRaw and HPI.BisRaw(class, spec), card.ss, card.sx)
       end)
       if num(v) and (not best or v > best) then best, bestSpec = v, spec end
     end

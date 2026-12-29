@@ -79,6 +79,7 @@ function HPI.RunEnchantProbe()
     local link = HPI.Plain(HPI.Safe(GetInventoryItemLink, "player", slot), "string")
     local ench = link and enchOf(link)
     local e = ench and HPI.ENCHANT_STATS and HPI.ENCHANT_STATS[ench]
+    if e and next(e) and HPI.SimToken(next(e)) and next(e, next(e)) == nil then e = nil end
     local blank = e and HPI.BlankEnchant(link)
     local a, b = blank and HPI.ReadRawStats(link), blank and HPI.ReadRawStats(blank)
     if a and b then
@@ -89,7 +90,7 @@ function HPI.RunEnchantProbe()
         local keys = {}
         for k in pairs(ma) do keys[k] = true end
         for k in pairs(mb) do keys[k] = true end
-        for k in pairs(e) do keys[k] = true end
+        for k in pairs(e) do if not HPI.SimToken(k) then keys[k] = true end end
         for k in pairs(keys) do
           local d = (ma[k] or 0) - (mb[k] or 0)
           if math.abs(d) > 1e-6 then isSame = false end
@@ -657,6 +658,7 @@ function HPI.StartSeed()
               function() if ok then pcall(HPI.RebuildPartials, "login") end end,
               function()
                 hook("BoardRefresh")
+                hook("SheetRefresh")
                 if HPI.PlateCardsChanged then HPI.PlateCardsChanged() end
               end,
               function() if HPI.PlatesRefresh then pcall(HPI.PlatesRefresh) end end,

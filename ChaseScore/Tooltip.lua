@@ -67,6 +67,7 @@ end
 
 local function rankFor(card, guid, rec, key)
   if not (card and card.points and not card.partial and HPI.RankIn and HPI.RecIdx) then return nil end
+  if not HPI.RankReady() then return nil end
   local v = HPI.ScoreRaw(card)
   local lvl = HPI.RowLevel(rec, card)
   if rec and HPI.RankValue then v = HPI.RankValue(rec, card) or v

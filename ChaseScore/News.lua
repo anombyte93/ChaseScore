@@ -24,6 +24,23 @@ local function lfm() return type(HPI.LFM) == "table" and HPI.LFM or {} end
 local function openLfm() if lfm().Open then lfm().Open() end end
 
 HPI.NEWS = {
+  { n = 6, title = "1,000 now comes from the simulator", date = "29 December 2026", items = {
+    { icon = ICON .. "INV_Crown_01", title = "A better 1,000, so most scores drop",
+      line = "We simulated thousands of sets for each spec. 1,000 is now the best one a player can really wear.",
+      has = function() return type(HPI.SIM_SPECS) == "table" end },
+    { icon = ICON .. "INV_Jewelry_Talisman_07", title = "Procs, trinkets and set bonuses count",
+      line = "What an item does by itself is now in its points, and so are the new raid tier set bonuses.",
+      has = function() return type(HPI.SIM_SPECS) == "table" end },
+    { icon = ICON .. "Ability_Marksmanship", title = "Hit counts until you stop missing",
+      line = "Once your abilities never miss a raid boss, more hit adds nothing, or about half with two weapons.",
+      has = function() return type(HPI.HitOver) == "function" end },
+    { icon = ICON .. "Ability_Racial_BearForm", title = "Bears have their own score",
+      line = "A druid in tank gear is scored and ranked as a bear, no longer against cats.",
+      has = function() return HPI.WEIGHTS and HPI.WEIGHTS.DRUID and HPI.WEIGHTS.DRUID.Bear ~= nil end },
+    { icon = ICON .. "Ability_Warrior_Challange", title = "Expertise counts for every melee spec",
+      line = "It only counted for warriors. Now rogues, cats, shamans, paladins and hunters in melee get it too.",
+      has = function() return type(HPI.SIM_SPECS) == "table" end },
+  } },
   { n = 5, title = "The full player list", date = "23 December 2026", items = {
     { icon = ICON .. "INV_Misc_GroupLooking", title = "Over 35,000 scores from the start",
       line = "The board, ranks and colours now count the whole list, not only the players you have met.",

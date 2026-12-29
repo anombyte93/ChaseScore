@@ -157,7 +157,10 @@ end
 
 function HPI.PlanSpecs(class)
   local row = HPI.Rubric and HPI.Rubric.classes and HPI.Rubric.classes[class]
-  return row and row.tree_order or {}
+  local out = {}
+  for i, s in ipairs(row and row.tree_order or {}) do out[i] = s end
+  if class == "DRUID" and HPI.WEIGHTS and HPI.WEIGHTS.DRUID and HPI.WEIGHTS.DRUID.Bear then out[#out + 1] = "Bear" end
+  return out
 end
 
 
@@ -287,7 +290,7 @@ local function estLines(st, a, b, spec)
   if not (a and b and num(a.raw) and num(b.raw)) then return out end
   local w = HPI.WeightsFor and HPI.WeightsFor(st.class, spec) or {}
   local d = b.raw - a.raw
-  local tank = spec == "Protection"
+  local tank = spec == "Protection" or spec == "Bear"
   if st.class == "WARRIOR" or st.class == "ROGUE" or st.class == "HUNTER" or (st.class == "PALADIN" and spec == "Retribution") or
     (st.class == "SHAMAN" and spec == "Enhancement") or (st.class == "DRUID" and spec == "Feral") then
     local ap = num(w.ATTACK_POWER) and w.ATTACK_POWER > 0 and w.ATTACK_POWER or nil
@@ -327,7 +330,7 @@ function HPI.PlanDelta(st)
   local stats, seen = {}, {}
   for _, t in ipairs({ a.totals, b.totals }) do
     for tok in pairs(t or {}) do
-      if not seen[tok] then
+      if not seen[tok] and not HPI.SimToken(tok) then
         seen[tok] = true
         local x, y = (a.totals[tok] or 0), (b.totals[tok] or 0)
         if math.abs(y - x) > 1e-6 then

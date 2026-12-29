@@ -32,6 +32,7 @@ local function specsOf(class)
   local out = {}
   local row = HPI.Rubric and HPI.Rubric.classes and HPI.Rubric.classes[class]
   for _, s in ipairs(row and row.tree_order or {}) do if HPI.WEIGHTS[class] and HPI.WEIGHTS[class][s] then out[#out + 1] = s end end
+  if class == "DRUID" and HPI.WEIGHTS.DRUID and HPI.WEIGHTS.DRUID.Bear then out[#out + 1] = "Bear" end
   if not out[1] then for s in pairs(HPI.WEIGHTS[class] or {}) do out[#out + 1] = s end; table.sort(out) end
   return out
 end

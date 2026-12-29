@@ -174,6 +174,12 @@ local function tipLinesRaw(link)
       return out
     end
   end
+
+
+
+
+
+
   local tip = HPI.TrinketScanTip and HPI.TrinketScanTip() or nil
   if type(tip) == "table" and type(tip.SetHyperlink) == "function" and type(tip.NumLines) == "function" then
     pcall(tip.SetOwner, tip, rawget(_G, "WorldFrame") or rawget(_G, "UIParent"), "ANCHOR_NONE")
@@ -253,6 +259,10 @@ function HPI.TrinketOnUse(it, slot, opts)
   if type(it) ~= "table" or not HPI.TRINKET_SLOTS[slot] then return nil end
   local id = tonumber(it.id) or tonumber(tostring(it.link or ""):match("item:(%d+)"))
   if not id then return nil end
+
+  if HPI.SIM_ITEM and HPI.SIM_ITEM[id] then
+    return { stats = {}, source = "sim", how = "measured in the simulator", lines = {}, id = id }
+  end
   local w = HPI.WeightsFor and HPI.WeightsFor(opts.class, opts.spec) or nil
 
   local m = measured(id)

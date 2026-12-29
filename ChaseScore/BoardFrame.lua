@@ -666,7 +666,16 @@ local function paintControls()
   end
   local cls = S.class and HPI.Rubric and HPI.Rubric.classes and HPI.Rubric.classes[S.class]
   local specs = cls and cls.tree_order or {}
+  if S.class == "DRUID" and HPI.WEIGHTS and HPI.WEIGHTS.DRUID and HPI.WEIGHTS.DRUID.Bear then
+    specs = { specs[1], specs[2], specs[3], "Bear" }
+  end
+  local cx, four, WIDE = 290 + 30 + 2, specs[4] ~= nil, { 50, 40, 44, 38 }
   for i, b in ipairs(board.specChips) do
+    if i > 1 then
+      local w = four and WIDE[i - 1] or 58
+      b:SetWidth(w); b:ClearAllPoints(); b:SetPoint("TOPLEFT", board.page or b:GetParent(), "TOPLEFT", cx, -38)
+      cx = cx + w + 2
+    end
     if not S.class then b:Hide()
     elseif i == 1 then b.spec = false; b:Show(); setPicked(b, S.spec == nil)
     else
@@ -870,7 +879,7 @@ local function buildPlayers(pg)
 
   f.specChips = {}
   local sx = 290
-  for i = 1, 4 do
+  for i = 1, 5 do
     local w = i == 1 and 30 or 58
     local b = chip(pg, i == 1 and "All" or "", w, 20, nil)
     b.spec = false

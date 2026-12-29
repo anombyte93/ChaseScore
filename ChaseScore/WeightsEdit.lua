@@ -180,7 +180,7 @@ local function rescore(card)
   card.words = words
   card.points, card.raw, card.bis, card.scoreRaw = nil, nil, nil, nil
   if w and not card.partial and type(card.totals) == "table" then
-    local sum = HPI.StatPointsRaw(card.totals, w)
+    local sum = HPI.StatPointsRaw(card.totals, w) + HPI.StatPointsRaw(card.ss, w)
     local b = HPI.BisRaw and HPI.BisRaw(card.class, card.spec)
     card.raw, card.bis = round(sum), b and round(b) or nil
     card.scoreRaw = b and round(sum / b * 1000) or nil
@@ -295,7 +295,7 @@ end
 function HPI.WeightsReseed()
   if not HPI.StartSeed then return false end
   if HPI.recState and HPI.recState.seeding then
-    if HPI.After then HPI.After(2, HPI.WeightsReseed) end
+    if HPI.After then HPI.After(2, HPI.WeightsReseed, "WeightsEdit:reseed") end
     return false
   end
   pcall(HPI.StartSeed)
@@ -393,7 +393,7 @@ function HPI.WeightsEvidenceOf(class, spec)
     local ok = ev.src == row.src
     for tok, v in pairs(row.w) do
       local e = ev.stats and ev.stats[tok]
-      if not (e and e.n == v) then ok = false end
+      if not HPI.SimToken(tok) and not (e and e.n == v) then ok = false end
     end
     f = { w = row.w, ok = ok }
     fits[row] = f
