@@ -157,6 +157,19 @@ function HPI.SnapsInit(db)
   return s
 end
 
+function HPI.SnapMine(db)
+  local S = type(db) == "table" and type(db.snaps) == "table" and db.snaps or nil
+  if not S then return {} end
+  if type(S.mine) ~= "table" then
+    S.mine = {}
+    for _, f in ipairs({ "ownSpec", "ownSpecSets", "ownSpecHint" }) do
+      for k in pairs(type(db[f]) == "table" and db[f] or {}) do if type(k) == "string" then S.mine[k] = true end end
+    end
+  end
+  if type(S.own) == "string" then S.mine[S.own] = true end
+  return S.mine
+end
+
 local function entryOf(db, key, make)
   local S = make and HPI.SnapsInit(db) or (type(db) == "table" and type(db.snaps) == "table" and db.snaps)
   if not S or type(S.by) ~= "table" or type(key) ~= "string" then return nil end
@@ -257,7 +270,7 @@ mergeOne = function(db, key, snap)
   if type(key) ~= "string" or key == "" or not validSnap(snap) then return nil end
   local e = entryOf(db, key, true)
   if not e then return nil end
-  local own = type(db.snaps) == "table" and db.snaps.own == key
+  local own = HPI.SnapMine(db)[key] == true
   local marks, cur = e.marks, e.cur
   local gap = own and HPI.SNAP_GAP_OWN or HPI.SNAP_GAP
   local max = own and HPI.SNAP_OWN_MAX or HPI.SNAP_MAX
@@ -320,6 +333,30 @@ keepSpec = function(e, snap)
   if type(old) ~= "table" or not num(old.t) or snap.t >= old.t then e.specs[snap.spec] = specCopy(snap) end
 end
 HPI.SnapKeepSpec = keepSpec
+
+
+function HPI.SnapKeepSet(db, key, card, rec)
+  if type(card) ~= "table" or card.partial or card.guessed or type(card.spec) ~= "string" then return false end
+  local insp = type(rec) == "table" and rec.inspect
+  local gear, raw = HPI.GearCode(insp), HPI.ScoreRaw(card)
+  if not gear or not num(raw) or not num(insp.t) then return false end
+  local e = entryOf(db, key, false)
+  if not e then return false end
+  if type(e.sets) ~= "table" then e.sets = {} end
+  local old = e.sets[card.spec]
+  if type(old) == "table" and old.wv ~= card.wv then
+    local items, present, empty = HPI.SnapItems(old), {}, {}
+    for _, slot in ipairs(HPI.Rules.READ_SLOTS) do if items[slot] then present[slot] = true else empty[slot] = true end end
+    local ok, c = pcall(HPI.BuildCard, { class = card.class, level = old.level, verdict = { spec = card.spec, specGuessed = false },
+      inspect = { t = old.t, level = old.level, items = items, present = present, empty = empty } }, HPI.ReadRawStats, HPI.EnchantCounted())
+    if not ok or type(c) ~= "table" or c.partial or not num(HPI.ScoreRaw(c)) then return false end
+    old.points, old.scoreRaw, old.wv = c.points, HPI.ScoreRaw(c), card.wv
+  end
+  if type(old) == "table" and num(old.scoreRaw) and old.scoreRaw >= raw then return false end
+  e.sets[card.spec] = { t = insp.t, level = rec.level, spec = card.spec, ilvl = card.ilvl, points = card.points,
+    scoreRaw = raw, wv = card.wv, gear = gear }
+  return true
+end
 
 
 function HPI.SnapSpecs(e)
@@ -413,9 +450,9 @@ function HPI.SnapPrune(db, ownKey)
     if ok then ownKey = k end
   end
   local players = type(db.players) == "table" and db.players or {}
-  local n = 0
+  local n, mine = 0, HPI.SnapMine(db)
   for key in pairs(S.by) do
-    if key ~= ownKey and players[key] == nil then S.by[key] = nil; n = n + 1 end
+    if key ~= ownKey and not mine[key] and players[key] == nil then S.by[key] = nil; n = n + 1 end
   end
   return n
 end

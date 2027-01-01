@@ -192,9 +192,9 @@ end
 
 function HPI.OutfitPrune(db)
   if type(db) ~= "table" or type(db.outfits) ~= "table" then return 0 end
-  local n = 0
+  local n, mine = 0, HPI.SnapMine and HPI.SnapMine(db) or {}
   for key in pairs(db.outfits) do
-    if type(db.players) ~= "table" or type(db.players[key]) ~= "table" then db.outfits[key] = nil; n = n + 1 end
+    if not mine[key] and (type(db.players) ~= "table" or type(db.players[key]) ~= "table") then db.outfits[key] = nil; n = n + 1 end
   end
   return n
 end

@@ -364,6 +364,9 @@ function HPI.BestInspect(rec, key, opts)
   local stamp = tostring(insp.t) .. ":" .. tostring(key) .. ":" .. tostring(wantBest) .. ":" ..
     tostring(type(L) == "table" and #(L.marks or {}) or 0) .. ":" .. tostring(type(L) == "table" and L.cur and L.cur.t) ..
     ":" .. tostring(opts.spec) .. ":" .. tostring(HPI.WEIGHTS_VERSION)
+  local ownSet = opts.spec and type(L) == "table" and type(L.sets) == "table" and L.sets[opts.spec] or nil
+  if type(ownSet) ~= "table" or type(ownSet.gear) ~= "string" then ownSet = nil end
+  if ownSet then stamp = stamp .. ":" .. tostring(ownSet.t) end
   local ck = tostring(key) .. "\1" .. stamp
   local c = bestCache[ck]
   if c and c.items == insp.items then return c.out end
@@ -464,6 +467,44 @@ function HPI.BestInspect(rec, key, opts)
     end
     items[16], items[17] = bm, bo
     if bt then from[16], from[17] = bt, bt end
+  end
+
+
+
+  if (ownSet or rec.own) and w then
+    local class = opts.class or rec.class
+    local function sum(its)
+      local p, e = {}, {}
+      for _, slot in ipairs(HPI.Rules.READ_SLOTS) do if its[slot] then p[slot] = true else e[slot] = true end end
+      local okT, tot = pcall(HPI.GearTotals, { t = insp.t, level = insp.level, items = its, present = p, empty = e }, reader, ec,
+        { class = class, spec = opts.spec })
+      if not okT or type(tot) ~= "table" or tot.partial then return nil end
+      local okX, ex = pcall(HPI.ScoreExtras, its, class, opts.spec, w, reader, ec)
+      return okX and HPI.StatPointsRaw(tot.t, w) + ex.total or nil
+    end
+    local function whole(its)
+      if type(its) ~= "table" then return nil end
+      local clean = {}
+      for _, slot in ipairs(HPI.Rules.READ_SLOTS) do
+        if its == cur and present[slot] and not cur[slot] then return nil end
+        if usable(its[slot]) then clean[slot] = its[slot] end
+      end
+      return sum(clean), clean
+    end
+    local top = sum(items)
+    local function offer(its, t)
+      if not top then return end
+      local v, clean = whole(its)
+      if not v or v <= top + 1e-9 then return end
+      top, items, from = v, clean, {}
+      local function on(slot, x) local c = cur[slot]; return type(c) == "table" and c.id == x.id and (c.ench or 0) == (x.ench or 0) end
+      for slot, x in pairs(t and clean or {}) do
+        local twin = slot == 11 and 12 or slot == 12 and 11 or slot == 13 and 14 or slot == 14 and 13 or slot
+        if not on(slot, x) and not on(twin, x) then from[slot] = t end
+      end
+    end
+    offer(cur, nil)
+    if ownSet then offer(itemsOfCode(ownSet.gear, reader == HPI.ReadCachedStats or cachedOnly, kept), ownSet.t) end
   end
   local out = {}
   for k, v in pairs(insp) do out[k] = v end

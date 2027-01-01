@@ -507,10 +507,15 @@ local function ownSnap(card)
   local snap = HPI.SnapOf(HPI.OwnRecord(), card, key)
   if not snap then return end
   local S = HPI.SnapsInit(HPI.db)
+  HPI.SnapMine(HPI.db)[key] = true
   S.own = key
   local e = S.by[key]
   local prev = type(e) == "table" and (e.cur or (type(e.marks) == "table" and e.marks[#e.marks])) or nil
   local res = HPI.SnapMerge(HPI.db, key, snap)
+  if HPI.SnapKeepSet and HPI.OwnWornCard then
+    local okw, worn, rec = pcall(HPI.OwnWornCard)
+    if okw and worn then pcall(HPI.SnapKeepSet, HPI.db, key, worn, rec) end
+  end
   if not res then return end
   if not prev or prev.gear ~= snap.gear or prev.points ~= snap.points or prev.level ~= snap.level or prev.tal ~= snap.tal then
     hook("SyncOnOwn")

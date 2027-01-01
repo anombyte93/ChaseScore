@@ -93,6 +93,18 @@ end
 
 
 local cardCache, cardAt
+function HPI.OwnWornCard()
+  local own, rec = HPI.OwnCard(), recCache
+  if type(own) ~= "table" or not own.spec or type(rec) ~= "table" or type(rec.inspect) ~= "table" or not HPI.CanCompute() then return nil end
+  local insp = {}
+  for f, v in pairs(rec.inspect) do insp[f] = v end
+  insp.empty = {}
+  for _, slot in ipairs(HPI.Rules.READ_SLOTS) do if not insp.present[slot] then insp.empty[slot] = true end end
+  local ok, card = pcall(HPI.BuildCard, { class = rec.class, level = rec.level, inspect = insp,
+    verdict = { spec = own.spec, specGuessed = own.guessed == true } }, HPI.ReadRawStats, HPI.EnchantCounted())
+  if not ok or type(card) ~= "table" or card.partial then return nil end
+  return card, rec
+end
 function HPI.OwnCard(force)
   local now = HPI.Clock()
   if not force and cardAt and now - cardAt < 10 and cardCache then return cardCache end

@@ -2,9 +2,27 @@
 
 ChaseScore shows a score for each player's gear, using the stat weights for their spec. It is a gear comparison, not a promise about how well someone plays.
 
-This is the newest build, 0.7.0-alpha12. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
+This is the newest build, 0.7.0-alpha13. It is an alpha. Expect bugs, incomplete item reads and changes between builds.
 
-## What is new in alpha12
+## What is new in alpha13
+
+**Your own score now counts the best set you have worn.**
+
+### Fixed
+
+- Your score could be lower than a full set you had really worn, because set bonuses and the hit limit were not weighed for the set as a whole. It now keeps the best set you wear in each spec, on every character you play, and does not go below it. If this affected you, your score goes up.
+- On your own card, an older day showed the score of your best gear beside whatever you wore that day, such as PvP gear. Each day now shows the score of the gear in the picture.
+
+### Also new
+
+- A newer player list: almost 50,000 scores for over 40,000 players.
+
+### Good to know
+
+- The scoring has not changed. Other players are scored as before.
+- After updating, wear your best set once in each spec so it can be kept.
+
+## What was new in alpha12
 
 **Your score will probably change. Your gear did not get worse.** 1,000 is now the best gear set a player can really wear, found by simulating thousands of sets for each spec. With the same gear, about three in four level 60s score lower, usually by about 35 points. Hunters drop the most, by about 90 to 130. Fury Warriors go up by about 45.
 
@@ -100,7 +118,7 @@ This is the newest build, 0.7.0-alpha12. It is an alpha. Expect bugs, incomplete
 ## Install
 
 1. Open this repository's Releases page.
-2. Download `ChaseScore-0.7.0-alpha12.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
+2. Download `ChaseScore-0.7.0-alpha13.zip` from the release's Assets. Do not download GitHub's automatic Source code zip.
 3. Unzip it. Inside is one folder named `ChaseScore`.
 4. Put that folder in `World of Warcraft/_forever_/Interface/AddOns/`.
 5. Restart the game, or type `/reload` if it is already running. Enable ChaseScore in the AddOns list.

@@ -300,6 +300,7 @@ local function readGuild()
 end
 local function ownKeys(db, out)
   if type(db.snaps) == "table" and type(db.snaps.own) == "string" then out[db.snaps.own] = true end
+  for k in pairs(HPI.SnapMine and HPI.SnapMine(db) or {}) do out[k] = true end
   if HPI.OwnKeys then
     local ok, keys = pcall(HPI.OwnKeys)
     for _, k in ipairs(ok and type(keys) == "table" and keys or {}) do out[k] = true end

@@ -213,7 +213,7 @@ function HPI.SheetSnapButtons(list, opts)
       local m = marks[i]
       if best[i] and not used[i] and type(m) == "table" and not (cur and (m == cur or m.t == cur.t)) and #out < SH.SNAP_MAX then
         out[#out + 1] = { label = snapLabel(m.t), index = i, snap = m,
-          title = "Best yet on " .. snapLabel(m.t) .. (m.spec and (", " .. tostring(m.spec)) or "") }
+          title = "Your " .. (m.spec and (tostring(m.spec) .. " ") or "") .. "gear, " .. snapLabel(m.t) }
       end
     end
     return out
@@ -352,9 +352,10 @@ local function cardNums(card, lv)
 end
 
 
+local aloneCache = {}
 local function snapTotals(key, class, snap, items)
-  local ck = tostring(key) .. ":" .. tostring(snap.t)
-  if totalsCache[ck] then return totalsCache[ck] end
+  local ck = tostring(key) .. ":" .. tostring(snap.t) .. ":" .. tostring(HPI.WEIGHTS_VERSION)
+  if totalsCache[ck] then return totalsCache[ck], aloneCache[ck] end
   if not HPI.CanCompute() or type(items) ~= "table" or not HPI.BuildCard then return nil end
   local present, empty = {}, {}
   for slot in pairs(items) do present[slot] = true end
@@ -364,14 +365,21 @@ local function snapTotals(key, class, snap, items)
   local ok, card = pcall(HPI.BuildCard, rec, HPI.ReadRawStats, HPI.EnchantCounted())
   if not ok or type(card) ~= "table" or card.partial then return nil end
   local shown = HPI.ShowTotals and HPI.ShowTotals(card) or card.totals
-  totalsCache[ck] = shown
-  return shown
+  totalsCache[ck], aloneCache[ck] = shown, { score = HPI.ScoreRaw(card), ilvl = card.ilvl, x = card.x, y = card.y }
+  return shown, aloneCache[ck]
 end
 
 local function snapNums(key, class, snap, items)
+  local totals, alone = snapTotals(key, class, snap, items)
+  if type(key) == "string" and HPI.SnapMine and HPI.SnapMine(HPI.db)[key] and alone and plainNum(alone.score) then
+    local c = {}
+    for k, v in pairs(snap) do c[k] = v end
+    c.points, c.scoreRaw, c.ilvl, c.x, c.y = alone.score, alone.score, alone.ilvl or snap.ilvl, alone.x, alone.y
+    snap = c
+  end
   return { ilvl = snap.ilvl, points = HPI.CapScore(HPI.LevelValue(HPI.ScoreRaw(snap), class, snap.spec, snap.level)), lv = snap.level, scoreRaw = snap.scoreRaw or snap.points,
     x = snap.x, y = snap.y, spec = snap.spec, guessed = snap.guessed,
-    totals = snapTotals(key, class, snap, items) }
+    totals = totals }
 end
 
 local function snapItems(snap)
